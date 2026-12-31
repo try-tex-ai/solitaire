@@ -67,12 +67,21 @@
   color-scheme: dark;
 }
 
-html { -webkit-text-size-adjust: 100%; }
+html {
+  -webkit-text-size-adjust: 100%;
+  /* A dragged or flying card may pass the window edge: cut it off there, so it can
+     never grow the page or bring in a scroll bar. */
+  overflow-x: clip;
+  overflow-y: auto;
+}
 
 body {
   margin: 0;
   min-height: 100vh;
   min-height: 100dvh;
+  /* The root's clipping above keeps this from spreading to the viewport, so the page
+     still scrolls for a column too tall to fit; anything past the window is clipped. */
+  overflow: clip;
   background-color: var(--felt);
   background-image: var(--table-background);
   background-attachment: fixed;
@@ -80,6 +89,25 @@ body {
   font-family: var(--font-body);
   font-size: 16px;
   line-height: 1.4;
+}
+
+/* On a computer the only page scroll bar is for a column too tall to fit. Keep it slim
+   and in the theme's colours, and reserve its space so the table never shifts sideways
+   when it comes or goes. Phones keep their own overlay scrolling. */
+@media (hover: hover) and (pointer: fine) {
+  html {
+    scrollbar-gutter: stable;
+    scrollbar-width: thin;
+    scrollbar-color: var(--highlight) var(--rail);
+  }
+  html::-webkit-scrollbar { width: 10px; height: 10px; }
+  html::-webkit-scrollbar-track { background: var(--rail); }
+  html::-webkit-scrollbar-thumb {
+    border: 2px solid var(--rail);
+    border-radius: 5px;
+    background: var(--highlight);
+  }
+  html::-webkit-scrollbar-corner { background: var(--rail); }
 }
 
 .toolbar {

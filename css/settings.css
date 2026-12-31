@@ -2,10 +2,13 @@
 
 #slot-settings { flex-wrap: wrap; }
 
-/* The panels are native <dialog> elements appended to the page by js/persistence/panels.js. */
+/* The panels are native <dialog> elements appended to the page by js/persistence/panels.js.
+   The header (title and X close button) and any footer actions stay fixed; only the body
+   scrolls, and only when a very small or sideways screen cannot hold all of it. */
 .panel {
   width: min(92vw, 420px);
-  max-height: min(85vh, 640px);
+  max-height: min(88vh, 680px);
+  max-height: min(94dvh, 720px);
   margin: auto;
   padding: 0;
   border: 0;
@@ -14,17 +17,49 @@
   color: var(--panel-ink);
   color-scheme: var(--panel-scheme);
   box-shadow: var(--panel-shadow);
-  overflow: auto;
+  overflow: hidden;
   overscroll-behavior: contain;
 }
+.panel[open] { display: flex; flex-direction: column; }
 .panel::backdrop { background: var(--panel-backdrop); }
 .panel.is-fallback { position: fixed; inset: 0; z-index: 100; }
 
-.panel-inner { display: flex; flex-direction: column; gap: 14px; padding: 16px; }
+.panel-inner {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  max-height: 100%;
+  padding: 14px 16px 16px;
+}
+.panel-header {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
 .panel-title { margin: 0; font-size: 1.25rem; line-height: 1.2; }
 .panel-title:focus { outline: none; }
-.panel-body { display: flex; flex-direction: column; gap: 14px; }
-.panel-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+
+.panel-body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  margin: -6px;
+  padding: 6px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.panel-actions {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
 
 .panel button {
   min-height: 44px;
@@ -41,36 +76,143 @@
 .panel button.danger:hover { background: var(--panel-danger-background-hover); }
 .panel :focus-visible { outline: 3px solid var(--panel-focus); outline-offset: 2px; }
 
-.settings-group { margin: 0; padding: 0; border: 0; }
+/* The X is a real button in the panel header. Themes style ".panel button", so this rule is
+   specific enough to keep it square without losing the theme's border, fill, shadow or hover. */
+:root[data-theme] .panel button.panel-close {
+  display: inline-grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  min-height: 36px;
+  padding: 0;
+  line-height: 0;
+}
+.panel-close-icon {
+  position: relative;
+  display: block;
+  width: 16px;
+  height: 16px;
+  pointer-events: none;
+}
+.panel-close-icon::before,
+.panel-close-icon::after {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 16px;
+  height: 2px;
+  border-radius: 1px;
+  background: currentColor;
+  content: "";
+}
+.panel-close-icon::before { transform: translate(-50%, -50%) rotate(45deg); }
+.panel-close-icon::after { transform: translate(-50%, -50%) rotate(-45deg); }
+
+/* Settings is wider so every choice fits in one calm view. */
+#settings-panel {
+  width: min(94vw, 760px);
+  max-height: min(92vh, 720px);
+  max-height: min(94dvh, 720px);
+}
+
+.settings-group { min-width: 0; margin: 0; padding: 0; border: 0; }
+.settings-group[hidden] { display: none; }
 .settings-group legend { padding: 0; margin-bottom: 4px; font-weight: 600; }
-.theme-choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+
+/* Cards to draw: a two-part switch with the note beside it. */
+.draw-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+}
+.draw-switch {
+  display: inline-flex;
+  flex: 0 0 auto;
+  padding: 3px;
+  border: 1px solid var(--panel-border);
+  border: 1px solid color-mix(in srgb, currentColor 26%, transparent);
+  border-radius: 10px;
+  background: var(--panel-choice-hover);
+  background: color-mix(in srgb, currentColor 5%, transparent);
+}
+.draw-option {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 38px;
+  padding: 0 14px;
+  border-radius: 7px;
+  cursor: pointer;
+  font-weight: 500;
+  white-space: nowrap;
+  user-select: none;
+}
+.draw-option:hover { background: color-mix(in srgb, currentColor 9%, transparent); }
+.draw-option:has(input:checked) {
+  background: color-mix(in srgb, currentColor 14%, transparent);
+  box-shadow: inset 0 0 0 1px currentColor;
+  font-weight: 700;
+}
+.draw-option input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+.draw-option:has(input:focus-visible) { outline: 3px solid currentColor; outline-offset: 2px; }
+.settings-note { margin: 0; color: var(--panel-note); font-size: .95rem; }
+
+/* Theme: small preview tiles, each showing the theme's table, a card and its back. */
+.theme-choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+  gap: 8px;
+}
 .theme-choice {
   position: relative;
   display: flex;
-  align-items: center;
-  gap: 10px;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 5px;
+  min-width: 0;
   min-height: 56px;
-  padding: 8px 10px;
+  padding: 5px;
   border: 1px solid var(--panel-border);
-  border-radius: 8px;
+  border: 1px solid color-mix(in srgb, currentColor 22%, transparent);
+  border-radius: 9px;
+  background: color-mix(in srgb, currentColor 3%, transparent);
   cursor: pointer;
+  user-select: none;
 }
-.theme-choice:hover { background: var(--panel-choice-hover); }
+.theme-choice:hover {
+  background: var(--panel-choice-hover);
+  background: color-mix(in srgb, currentColor 8%, transparent);
+}
 .theme-choice input { position: absolute; width: 1px; height: 1px; margin: 0; opacity: 0; }
-.theme-choice:focus-within { outline: 3px solid var(--panel-focus); outline-offset: 2px; }
-.theme-choice:has(input:checked) { border-color: var(--panel-focus); background: var(--panel-choice-hover); }
+.theme-choice:has(input:focus-visible) { outline: 3px solid currentColor; outline-offset: 2px; }
+.theme-choice:has(input:checked) {
+  border-color: currentColor;
+  background: color-mix(in srgb, currentColor 10%, transparent);
+  box-shadow: inset 0 0 0 1px currentColor;
+}
 .theme-swatch {
   --swatch-table: var(--felt);
   --swatch-card: #fffdf6;
   --swatch-ink: #b3261e;
   --swatch-back: #1f3b63;
   position: relative;
-  flex: 0 0 auto;
-  width: 52px;
-  height: 38px;
+  display: block;
+  width: 100%;
+  height: clamp(44px, 8vh, 68px);
   overflow: hidden;
-  border: 1px solid var(--panel-border);
-  border-radius: 7px;
+  border: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+  border-radius: 6px;
   background:
     radial-gradient(ellipse at 50% 28%, rgb(255 255 255 / 18%), transparent 70%),
     var(--swatch-table);
@@ -78,29 +220,29 @@
 }
 .theme-swatch-card {
   position: absolute;
-  top: 5px;
-  left: 8px;
+  top: 15%;
+  left: 20%;
   display: grid;
-  width: 20px;
-  height: 29px;
+  height: 62%;
+  aspect-ratio: 5 / 7;
   place-items: center;
   border-radius: 3px;
   background: var(--swatch-card);
   box-shadow: 0 1px 3px rgb(0 0 0 / 35%);
 }
 .theme-swatch-card::before {
-  width: 8px;
-  height: 8px;
+  width: 34%;
+  aspect-ratio: 1;
   content: "";
   background: var(--swatch-ink);
   clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
 }
 .theme-swatch::after {
   position: absolute;
-  top: 8px;
-  left: 27px;
-  width: 18px;
-  height: 26px;
+  top: 22%;
+  left: 52%;
+  width: 22%;
+  height: 54%;
   content: "";
   border: 2px solid var(--swatch-card);
   border-radius: 3px;
@@ -108,26 +250,41 @@
   box-shadow: 0 1px 3px rgb(0 0 0 / 35%);
   transform: rotate(5deg);
 }
-.theme-choice input:checked + .theme-swatch {
-  box-shadow: 0 0 0 2px var(--panel-focus), 0 1px 4px rgb(0 0 0 / 30%);
+.theme-choice-name {
+  font-size: .95rem;
+  font-weight: 500;
+  line-height: 1.15;
+  text-align: center;
+  overflow-wrap: break-word;
 }
-.theme-choice-name { font-weight: 500; }
 .theme-choice input:checked ~ .theme-choice-name { font-weight: 700; }
-.celebration-row { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px 12px; }
-.celebration-choices { flex: 1 1 160px; }
+
+/* Win celebration: compact grid of choices with Preview beside it. */
+.celebration-row {
+  display: flex;
+  align-items: center;
+  gap: 8px 10px;
+}
+.celebration-choices {
+  display: grid;
+  flex: 1 1 auto;
+  grid-template-columns: repeat(auto-fit, minmax(126px, 1fr));
+  gap: 2px 6px;
+  min-width: 0;
+}
 .celebration-row > button { flex: 0 0 auto; }
 .choice {
   display: flex;
   align-items: center;
-  gap: 10px;
-  min-height: 44px;
-  padding: 0 8px;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 4px;
   border-radius: 6px;
   cursor: pointer;
+  font-size: .94rem;
 }
 .choice:hover { background: var(--panel-choice-hover); }
-.choice input { width: 20px; height: 20px; margin: 0; accent-color: var(--felt); }
-.settings-note { margin: 0; color: var(--panel-note); }
+.choice input { flex: 0 0 auto; width: 18px; height: 18px; margin: 0; accent-color: var(--felt); }
 
 .stats-list { display: grid; grid-template-columns: 1fr auto; gap: 8px 16px; margin: 0; }
 .stats-list dt { color: var(--panel-note); }
@@ -146,3 +303,78 @@
 .confirm-box[hidden] { display: none; }
 .confirm-box p { flex: 1 1 100%; margin: 0; font-weight: 600; color: var(--confirm-ink); }
 .confirm-box button { flex: 1 1 auto; }
+
+/* Phones: keep every target at least 44px, keep the four theme tiles in one row, and let the
+   celebration names wrap rather than overflow their two columns. */
+@media (pointer: coarse), (max-width: 520px) {
+  :root[data-theme] .panel button.panel-close {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+  }
+  :root[data-theme] .panel button:not(.panel-close) { min-height: 44px; }
+  .draw-option { min-height: 44px; padding: 0 12px; }
+  .theme-choices {
+    grid-template-columns: repeat(auto-fit, minmax(56px, 1fr));
+    gap: 5px;
+  }
+  .theme-choice { padding: 4px; gap: 4px; }
+  .theme-swatch { height: 44px; }
+  .theme-choice-name { font-size: .8rem; }
+  .celebration-row { flex-direction: column; align-items: stretch; gap: 8px; }
+  .celebration-choices {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 6px;
+  }
+  .celebration-row > button { align-self: flex-end; }
+  .choice { min-height: 44px; padding: 0 4px; gap: 6px; font-size: .88rem; }
+  .choice input { width: 16px; height: 16px; }
+}
+
+/* Phones: two rows of compact landscape tiles keep names readable. */
+@media (max-width: 440px) {
+  .theme-choices { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .theme-choice { flex-direction: row; align-items: center; padding: 4px 5px; gap: 6px; }
+  .theme-swatch { flex: 0 0 auto; width: 46px; height: 36px; }
+  .theme-choice-name { font-size: .88rem; text-align: left; }
+}
+
+/* Very narrow phones: stack the Preview button under the two-column celebration grid. */
+@media (max-width: 350px) {
+  #settings-panel .panel-inner { gap: 4px; padding: 8px 10px; }
+  #settings-panel .panel-body { gap: 7px; }
+  #settings-panel .settings-group legend { margin-bottom: 2px; }
+  #settings-panel .settings-note { font-size: .82rem; }
+  .theme-swatch { width: 42px; height: 30px; }
+  .theme-choice { padding: 3px 4px; }
+  .theme-choice-name { font-size: .82rem; }
+  .choice { font-size: .84rem; }
+}
+
+/* Short sideways screens: two columns fit the whole panel without scrolling. */
+@media (max-height: 480px) and (min-width: 600px) {
+  #settings-panel .panel-inner { gap: 8px; padding: 10px 14px 12px; }
+  #settings-panel .panel-body {
+    display: grid;
+    grid-template-areas:
+      "draw celebration"
+      "theme celebration";
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+    column-gap: 18px;
+    row-gap: 8px;
+  }
+  #settings-panel .settings-draw { grid-area: draw; }
+  #settings-panel .settings-theme { grid-area: theme; }
+  #settings-panel .settings-celebration { grid-area: celebration; }
+  .theme-choices { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
+  .theme-choice { padding: 3px; gap: 3px; }
+  .theme-swatch { height: 34px; }
+  .theme-choice-name { font-size: .78rem; line-height: 1.1; }
+  .celebration-row { flex-direction: row; align-items: center; gap: 8px; }
+  .celebration-choices { grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); }
+  .celebration-row > button { align-self: center; }
+  #stats-panel .panel-inner { gap: 6px; padding: 10px 14px 12px; }
+  #stats-panel .stats-list { gap: 4px 16px; }
+}

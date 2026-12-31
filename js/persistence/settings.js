@@ -71,14 +71,20 @@ export function installSettings(game, { themes = THEMES, celebrations = CELEBRAT
   settingsButton.setAttribute('aria-haspopup', 'dialog');
 
   const fieldset = document.createElement('fieldset');
-  fieldset.className = 'settings-group';
+  fieldset.className = 'settings-group settings-draw';
   const legend = document.createElement('legend');
   legend.textContent = 'Cards to draw';
   fieldset.append(legend);
 
+  const drawRow = document.createElement('div');
+  drawRow.className = 'draw-row';
+
+  const drawSwitch = document.createElement('div');
+  drawSwitch.className = 'draw-switch';
+
   const radios = DRAW_COUNTS.map((n) => {
     const label = document.createElement('label');
-    label.className = 'choice';
+    label.className = 'draw-option';
     const input = document.createElement('input');
     input.type = 'radio';
     input.name = 'draw-count';
@@ -86,16 +92,18 @@ export function installSettings(game, { themes = THEMES, celebrations = CELEBRAT
     const text = document.createElement('span');
     text.textContent = `Draw ${n === 1 ? 'one' : 'three'}`;
     label.append(input, text);
-    fieldset.append(label);
+    drawSwitch.append(label);
     return input;
   });
 
   const note = document.createElement('p');
   note.className = 'settings-note';
   note.textContent = 'This counts from the next new game.';
+  drawRow.append(drawSwitch, note);
+  fieldset.append(drawRow);
 
   const themeFieldset = document.createElement('fieldset');
-  themeFieldset.className = 'settings-group';
+  themeFieldset.className = 'settings-group settings-theme';
   themeFieldset.hidden = themes.length < 2;
   const themeLegend = document.createElement('legend');
   themeLegend.textContent = 'Theme';
@@ -141,7 +149,7 @@ export function installSettings(game, { themes = THEMES, celebrations = CELEBRAT
   themeFieldset.append(themeLegend, themeChoicesBox);
 
   const celebrationFieldset = document.createElement('fieldset');
-  celebrationFieldset.className = 'settings-group';
+  celebrationFieldset.className = 'settings-group settings-celebration';
   const celebrationLegend = document.createElement('legend');
   celebrationLegend.textContent = 'Win celebration';
 
@@ -172,17 +180,11 @@ export function installSettings(game, { themes = THEMES, celebrations = CELEBRAT
   celebrationRow.append(celebrationChoicesBox, previewButton);
   celebrationFieldset.append(celebrationLegend, celebrationRow);
 
-  const closeButton = document.createElement('button');
-  closeButton.type = 'button';
-  closeButton.textContent = 'Close';
-
   const panel = createPanel({
     id: 'settings-panel',
     title: 'Settings',
-    content: [fieldset, note, themeFieldset, celebrationFieldset],
-    footer: [closeButton],
+    content: [fieldset, themeFieldset, celebrationFieldset],
   });
-  closeButton.addEventListener('click', panel.close);
 
   function sync() {
     select.value = String(values.drawCount);
