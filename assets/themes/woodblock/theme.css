@@ -1,0 +1,538 @@
+/* Woodblock print theme: warm washi paper, ink, vermilion and indigo.
+   Every rule is scoped to :root[data-theme="woodblock"] so the theme can be
+   loaded beside the classic stylesheet without leaking into other themes. */
+
+:root[data-theme="woodblock"] {
+  --wb-paper: #fbf2dc;
+  --wb-paper-light: #fdf8ec;
+  --wb-paper-deep: #f1e2c4;
+  --wb-paper-edge: #d4bc92;
+  --wb-ink: #1f2b37;
+  --wb-ink-soft: #455666;
+  --wb-vermilion: #bd3a24;
+  --wb-vermilion-dark: #8d2617;
+  --wb-ochre: #d79a3a;
+  --wb-ochre-dark: #96621a;
+  --wb-indigo: #244f73;
+  --wb-indigo-dark: #17344d;
+  --wb-indigo-light: #6592ac;
+  --wb-foam: #fbf4e4;
+
+  /* Override the shared palette tokens so any piece that reads them joins the theme. */
+  --felt: #ead8b3;
+  --felt-light: #f3e6cc;
+  --felt-dark: #d8bf92;
+  --rail: #e6d3ad;
+  --rail-light: #f6ebd3;
+  --ink-on-felt: #1f2b37;
+  --ink-muted: #4d5c69;
+  --highlight: #bd3a24;
+
+  color-scheme: light;
+}
+
+:root[data-theme="woodblock"] body {
+  margin: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background-color: #ecdab7;
+  background-image: url("table.svg");
+  background-repeat: no-repeat;
+  background-position: center center;
+  background-size: cover;
+  background-attachment: fixed;
+  color: var(--wb-ink);
+  font-family: "Hiragino Mincho ProN", "Yu Mincho", "Iowan Old Style", Georgia, "Times New Roman", serif;
+  font-size: 16px;
+  line-height: 1.4;
+}
+
+:root[data-theme="woodblock"] a {
+  color: var(--wb-vermilion-dark);
+  text-underline-offset: 2px;
+}
+
+:root[data-theme="woodblock"] a:hover {
+  color: var(--wb-ink);
+}
+
+:root[data-theme="woodblock"] ::selection {
+  background: var(--wb-ochre);
+  color: var(--wb-ink);
+}
+
+/* --- Toolbar: a washi paper label with an ink line and a red seal edge. --- */
+
+:root[data-theme="woodblock"] .toolbar {
+  background-color: #f8eed8;
+  background-image:
+    linear-gradient(180deg, rgb(255 251 241 / 88%), rgb(240 225 196 / 90%)),
+    repeating-linear-gradient(0deg, rgb(150 112 60 / 6%) 0 1px, transparent 1px 11px);
+  border-bottom: 2px solid var(--wb-ink);
+  box-shadow: 0 3px 0 rgb(189 58 36 / 78%), 0 8px 18px rgb(58 38 16 / 24%);
+}
+
+:root[data-theme="woodblock"] .toolbar h1 {
+  margin: 0 8px 0 2px;
+  color: var(--wb-ink);
+  font-family: inherit;
+  font-size: clamp(1.08rem, 2.4vw, 1.36rem);
+  font-weight: 700;
+  letter-spacing: .07em;
+  text-shadow: none;
+  white-space: nowrap;
+}
+
+:root[data-theme="woodblock"] .toolbar h1::after {
+  content: "";
+  display: inline-block;
+  width: .58em;
+  height: .58em;
+  margin-left: .42em;
+  border-radius: 2px;
+  background: var(--wb-vermilion);
+  box-shadow: inset 0 0 0 2px #f8eed8, inset 0 0 0 3px var(--wb-vermilion);
+  vertical-align: .02em;
+}
+
+/* --- Buttons and selects: cream paper labels, with the New game button as a red seal. --- */
+
+:root[data-theme="woodblock"] button,
+:root[data-theme="woodblock"] select {
+  min-height: 40px;
+  padding: 0 11px;
+  border: 1.5px solid var(--wb-ink);
+  border-radius: 4px;
+  background-color: var(--wb-paper-light);
+  background-image: linear-gradient(180deg, rgb(255 252 243 / 94%), rgb(242 229 203 / 94%));
+  color: var(--wb-ink);
+  font-family: inherit;
+  font-weight: 600;
+  letter-spacing: .01em;
+  box-shadow: inset 0 1px 0 #fffaf0, 0 2px 0 var(--wb-paper-edge), 0 3px 6px rgb(60 40 18 / 20%);
+}
+
+:root[data-theme="woodblock"] button:hover:not(:disabled) {
+  background-color: #fff4da;
+  background-image: linear-gradient(180deg, #fffaf0, #f0dab0);
+  border-color: var(--wb-ink);
+  box-shadow: inset 0 1px 0 #fffaf0, 0 2px 0 var(--wb-ochre), 0 4px 10px rgb(60 40 18 / 26%);
+}
+
+:root[data-theme="woodblock"] button:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: inset 0 2px 3px rgb(60 40 18 / 26%);
+}
+
+:root[data-theme="woodblock"] button:disabled {
+  opacity: .45;
+  box-shadow: none;
+}
+
+:root[data-theme="woodblock"] select {
+  padding-right: 27px;
+  appearance: none;
+  -webkit-appearance: none;
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--wb-ink) 50%),
+    linear-gradient(135deg, var(--wb-ink) 50%, transparent 50%),
+    linear-gradient(180deg, rgb(255 252 243 / 94%), rgb(242 229 203 / 94%));
+  background-position: right 13px center, right 7px center, 0 0;
+  background-size: 6px 6px, 6px 6px, 100% 100%;
+  background-repeat: no-repeat;
+}
+
+:root[data-theme="woodblock"] select:hover {
+  border-color: var(--wb-ink);
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--wb-ink) 50%),
+    linear-gradient(135deg, var(--wb-ink) 50%, transparent 50%),
+    linear-gradient(180deg, #fffaf0, #f0dab0);
+  box-shadow: inset 0 1px 0 #fffaf0, 0 2px 0 var(--wb-ochre), 0 4px 10px rgb(60 40 18 / 26%);
+}
+
+:root[data-theme="woodblock"] select option {
+  background: var(--wb-paper-light);
+  color: var(--wb-ink);
+}
+
+:root[data-theme="woodblock"] #new-game {
+  border-color: var(--wb-vermilion-dark);
+  border-radius: 5px;
+  background-color: var(--wb-vermilion);
+  background-image: linear-gradient(180deg, rgb(255 255 255 / 13%), rgb(80 15 5 / 10%));
+  color: #fff8e8;
+  font-weight: 700;
+  letter-spacing: .04em;
+  text-shadow: 0 1px 0 rgb(80 20 10 / 45%);
+  box-shadow: inset 0 0 0 2px rgb(255 244 226 / 32%), 0 2px 0 #74200f, 0 4px 9px rgb(80 25 10 / 30%);
+}
+
+:root[data-theme="woodblock"] #new-game:hover:not(:disabled) {
+  background-color: #c9462e;
+  background-image: linear-gradient(180deg, rgb(255 255 255 / 17%), rgb(80 15 5 / 7%));
+  border-color: var(--wb-vermilion-dark);
+  box-shadow: inset 0 0 0 2px rgb(255 244 226 / 46%), 0 2px 0 #74200f, 0 5px 12px rgb(80 25 10 / 38%);
+}
+
+:root[data-theme="woodblock"] #new-game:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: inset 0 2px 4px rgb(60 10 5 / 42%);
+}
+
+:root[data-theme="woodblock"] :focus-visible {
+  outline: 3px solid var(--wb-indigo);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 6px rgb(215 154 58 / 55%);
+}
+
+/* --- Score: a small paper tag in the toolbar. --- */
+
+:root[data-theme="woodblock"] #slot-score {
+  color: var(--wb-ink);
+}
+
+:root[data-theme="woodblock"] .score-panel {
+  gap: 10px;
+  padding: 3px 8px;
+  border: 1px solid rgb(31 43 55 / 36%);
+  border-radius: 3px;
+  background: rgb(253 247 234 / 76%);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 55%);
+}
+
+:root[data-theme="woodblock"] .score-label {
+  color: var(--wb-ink-soft);
+  opacity: 1;
+  font-size: .76rem;
+  letter-spacing: .03em;
+}
+
+:root[data-theme="woodblock"] .score-value {
+  color: var(--wb-ink);
+  font-weight: 700;
+}
+
+/* --- Status line: ink on a small paper slip when it has something to say. --- */
+
+:root[data-theme="woodblock"] .status {
+  color: var(--wb-ink);
+  font-weight: 600;
+  text-shadow: 0 1px 0 rgb(255 250 238 / 75%);
+  padding-bottom: 14px;
+}
+
+:root[data-theme="woodblock"] .status:not(:empty) {
+  width: fit-content;
+  max-width: calc(100% - 24px);
+  margin: 0 auto 10px;
+  padding: 5px 14px;
+  border: 1.5px solid var(--wb-ink);
+  border-radius: 4px;
+  background: #fbf2dc;
+  box-shadow: 0 2px 0 var(--wb-paper-edge);
+  text-shadow: none;
+}
+
+/* --- Table piles: stamped ink outlines on the washi. --- */
+
+:root[data-theme="woodblock"] .table {
+  background: transparent;
+}
+
+:root[data-theme="woodblock"] .pile::before {
+  border: 1.5px solid transparent;
+  border-radius: calc(var(--card-w) * .064);
+  background: transparent;
+  box-shadow: none;
+  color: rgb(31 43 55 / 56%);
+  font-family: inherit;
+  font-weight: 600;
+}
+
+:root[data-theme="woodblock"] .pile.is-empty::before {
+  border: 1.5px solid rgb(31 43 55 / 46%);
+  border-color: rgb(31 43 55 / 55%);
+  border-style: dashed;
+  background: rgb(250 241 222 / 36%);
+  box-shadow: inset 0 0 0 1px rgb(255 250 238 / 34%), inset 0 2px 6px rgb(60 40 18 / 13%);
+}
+
+:root[data-theme="woodblock"] .pile-stock.can-recycle::before {
+  content: "\21BB";
+  border-color: var(--wb-vermilion);
+  border-style: solid;
+  background: rgb(189 58 36 / 14%);
+  color: var(--wb-vermilion);
+}
+
+:root[data-theme="woodblock"] .pile-stock.can-recycle:hover::before {
+  border-color: var(--wb-vermilion-dark);
+  background: rgb(189 58 36 / 25%);
+}
+
+/* --- Cards: cream paper with a firm ink shadow so they lift off the washi. --- */
+
+:root[data-theme="woodblock"] .card {
+  border-radius: calc(var(--card-w) * .064);
+}
+
+:root[data-theme="woodblock"] .card-face,
+:root[data-theme="woodblock"] .card-back {
+  background: var(--wb-paper);
+  border-radius: inherit;
+  box-shadow:
+    0 1px 2px rgb(45 28 10 / 42%),
+    0 5px 12px rgb(45 28 10 / 25%);
+}
+
+/* --- Selection and hints: vermilion brush strokes. --- */
+
+:root[data-theme="woodblock"] .card.is-selected {
+  box-shadow: none;
+}
+
+:root[data-theme="woodblock"] .card.is-selected:not(.is-top) > .card-face,
+:root[data-theme="woodblock"] .card.is-selected:not(.is-top) > .card-back {
+  box-shadow:
+    inset 0 0 0 3px var(--wb-vermilion),
+    0 1px 2px rgb(45 28 10 / 42%),
+    0 5px 12px rgb(45 28 10 / 25%);
+}
+
+:root[data-theme="woodblock"] .card.is-selected.is-top::after {
+  content: "";
+  position: absolute;
+  inset: -5px;
+  border: 4px solid var(--wb-vermilion);
+  border-radius: 12px 7px 11px 8px / 8px 12px 7px 11px;
+  box-shadow: 0 0 0 1px rgb(255 246 228 / 72%), 0 2px 0 rgb(141 38 23 / 38%);
+  pointer-events: none;
+}
+
+:root[data-theme="woodblock"] .card.is-hint-source {
+  z-index: 3;
+  box-shadow: none;
+}
+
+:root[data-theme="woodblock"] .card.is-hint-source:not(.is-top) > .card-face,
+:root[data-theme="woodblock"] .card.is-hint-source:not(.is-top) > .card-back {
+  box-shadow:
+    inset 0 0 0 4px var(--wb-vermilion),
+    0 1px 2px rgb(45 28 10 / 42%),
+    0 5px 12px rgb(45 28 10 / 25%);
+}
+
+:root[data-theme="woodblock"] .card.is-hint-source.is-top::after {
+  content: "";
+  position: absolute;
+  inset: -5px;
+  border: 5px solid var(--wb-vermilion);
+  border-radius: 14px 6px 12px 8px / 7px 13px 6px 12px;
+  box-shadow: 0 0 0 3px rgb(215 154 58 / 68%);
+  pointer-events: none;
+}
+
+:root[data-theme="woodblock"] .pile.is-hint-source,
+:root[data-theme="woodblock"] .pile.is-hint-destination {
+  z-index: 2;
+}
+
+:root[data-theme="woodblock"] .pile.is-hint-source::after,
+:root[data-theme="woodblock"] .pile.is-hint-destination::after {
+  content: "";
+  position: absolute;
+  inset: -5px;
+  z-index: 4;
+  border: 4px solid var(--wb-vermilion);
+  border-radius: 12px 7px 10px 6px / 7px 11px 6px 10px;
+  box-shadow: 0 0 0 3px rgb(215 154 58 / 48%);
+  pointer-events: none;
+  animation: none;
+}
+
+:root[data-theme="woodblock"] .pile.is-drop-target {
+  border-radius: calc(var(--card-w) * .08);
+  box-shadow: 0 0 0 3px var(--wb-vermilion), 0 0 0 6px rgb(215 154 58 / 42%);
+}
+
+:root[data-theme="woodblock"] .pile.is-drop-hover {
+  border-radius: calc(var(--card-w) * .08);
+  box-shadow: 0 0 0 4px var(--wb-vermilion), 0 0 0 8px rgb(24 52 77 / 30%);
+}
+
+:root[data-theme="woodblock"] .card:focus-visible,
+:root[data-theme="woodblock"] .pile:focus-visible {
+  z-index: 20;
+  outline: 3px solid var(--wb-indigo);
+  outline-offset: 3px;
+  border-radius: calc(var(--card-w) * .08);
+  box-shadow: 0 0 0 6px rgb(215 154 58 / 74%);
+}
+
+/* --- Settings and statistics panels: layered paper labels with a seal edge. --- */
+
+:root[data-theme="woodblock"] .panel {
+  border: 2px solid var(--wb-ink);
+  border-radius: 7px;
+  background-color: #f8eed8;
+  background-image:
+    linear-gradient(180deg, rgb(255 251 241 / 88%), rgb(242 228 201 / 88%)),
+    repeating-linear-gradient(90deg, rgb(150 112 60 / 5%) 0 1px, transparent 1px 14px);
+  color: var(--wb-ink);
+  color-scheme: light;
+  box-shadow: 0 0 0 3px var(--wb-vermilion), 0 18px 50px rgb(30 20 8 / 46%);
+}
+
+:root[data-theme="woodblock"] .panel::backdrop {
+  background: rgb(24 36 48 / 64%);
+}
+
+:root[data-theme="woodblock"] .panel-title {
+  padding-bottom: 8px;
+  border-bottom: 2px solid var(--wb-vermilion);
+  color: var(--wb-ink);
+  font-size: 1.3rem;
+  font-weight: 700;
+  letter-spacing: .04em;
+}
+
+:root[data-theme="woodblock"] .panel-actions {
+  gap: 10px;
+}
+
+:root[data-theme="woodblock"] .panel button {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1.5px solid var(--wb-ink);
+  border-radius: 4px;
+  background-color: var(--wb-paper-light);
+  background-image: linear-gradient(180deg, #fffaf0, #f3e3c3);
+  color: var(--wb-ink);
+  font-family: inherit;
+  font-weight: 600;
+  box-shadow: 0 2px 0 var(--wb-paper-edge);
+}
+
+:root[data-theme="woodblock"] .panel button:hover {
+  background-color: #fff4db;
+  background-image: linear-gradient(180deg, #fff9ec, #efd7ac);
+  box-shadow: 0 2px 0 var(--wb-ochre);
+}
+
+:root[data-theme="woodblock"] .panel button:disabled {
+  opacity: .45;
+  box-shadow: none;
+}
+
+:root[data-theme="woodblock"] .panel button.danger {
+  border-color: var(--wb-vermilion-dark);
+  background-color: var(--wb-vermilion);
+  background-image: linear-gradient(180deg, rgb(255 255 255 / 13%), rgb(80 15 5 / 10%));
+  color: #fff8e8;
+  box-shadow: inset 0 0 0 2px rgb(255 244 226 / 30%), 0 2px 0 #74200f;
+}
+
+:root[data-theme="woodblock"] .panel button.danger:hover {
+  background-color: #c9462e;
+  background-image: linear-gradient(180deg, rgb(255 255 255 / 17%), rgb(80 15 5 / 7%));
+}
+
+:root[data-theme="woodblock"] .panel :focus-visible {
+  outline: 3px solid var(--wb-indigo);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 5px rgb(215 154 58 / 58%);
+}
+
+:root[data-theme="woodblock"] .settings-group legend {
+  color: var(--wb-ink);
+  font-weight: 700;
+  letter-spacing: .02em;
+}
+
+:root[data-theme="woodblock"] .choice {
+  border-radius: 4px;
+  min-height: 44px;
+  padding: 0 8px;
+}
+
+:root[data-theme="woodblock"] .choice:hover {
+  background: rgb(215 154 58 / 18%);
+}
+
+:root[data-theme="woodblock"] .choice input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--wb-vermilion);
+}
+
+:root[data-theme="woodblock"] .settings-note {
+  color: var(--wb-ink-soft);
+  font-size: .92rem;
+}
+
+:root[data-theme="woodblock"] .stats-list dt {
+  color: var(--wb-ink-soft);
+}
+
+:root[data-theme="woodblock"] .stats-list dd {
+  color: var(--wb-ink);
+  font-weight: 700;
+}
+
+:root[data-theme="woodblock"] .confirm-box {
+  border: 1.5px solid var(--wb-vermilion);
+  border-radius: 5px;
+  background: rgb(189 58 36 / 9%);
+}
+
+:root[data-theme="woodblock"] .confirm-box p {
+  color: var(--wb-vermilion-dark);
+}
+
+/* --- Win message: a paper slip with a seal and a vermilion stamp button. --- */
+
+:root[data-theme="woodblock"] .win-message {
+  border: 2px solid var(--wb-ink);
+  border-radius: 6px;
+  background-color: var(--wb-paper);
+  background-image: linear-gradient(180deg, #fffaf0, #f1e1bf);
+  color: var(--wb-ink);
+  padding: 16px 22px 18px;
+  box-shadow: 0 0 0 3px var(--wb-vermilion), 0 14px 34px rgb(30 20 8 / 42%);
+}
+
+:root[data-theme="woodblock"] .win-message::before {
+  content: "";
+  width: 24px;
+  height: 24px;
+  border-radius: 3px;
+  background: var(--wb-vermilion);
+  box-shadow: inset 0 0 0 3px var(--wb-paper), inset 0 0 0 5px var(--wb-vermilion);
+}
+
+:root[data-theme="woodblock"] .win-message h2 {
+  color: var(--wb-ink);
+  font-size: 1.45rem;
+  letter-spacing: .05em;
+}
+
+:root[data-theme="woodblock"] .win-message p {
+  color: var(--wb-ink-soft);
+}
+
+:root[data-theme="woodblock"] .win-message button {
+  min-width: 9em;
+  border: 1.5px solid var(--wb-vermilion-dark);
+  border-radius: 5px;
+  background-color: var(--wb-vermilion);
+  background-image: linear-gradient(180deg, rgb(255 255 255 / 14%), rgb(80 15 5 / 8%));
+  color: #fff8e8;
+  font-weight: 700;
+  box-shadow: inset 0 0 0 2px rgb(255 244 226 / 32%), 0 2px 0 #74200f;
+}
+
+:root[data-theme="woodblock"] .win-message button:hover {
+  background-color: #c9462e;
+  background-image: linear-gradient(180deg, rgb(255 255 255 / 18%), rgb(80 15 5 / 6%));
+}
