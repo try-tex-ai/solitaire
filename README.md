@@ -21,7 +21,24 @@ Move all 52 cards to the four foundations, each suit in order from ace to king.
   top card back to a column.
 - **Draw one or draw three**: choose in the bar at the top. It counts from the next new game.
 
-Add `?seed=123` to the address to deal a known game.
+A new game is picked from deals that have been proven winnable for the chosen draw setting, so
+every new game has a winning line (not every line wins). A deal picked lately in the same visit
+is not offered again. Add `?seed=123` to the address to deal a known game; a game named by its
+seed may not be winnable.
+
+## Winnable deals
+
+The seeds in `js/deals/winnable.js` were found offline for draw one and draw three by
+`scripts/find-winnable.js`, which uses `scripts/solver.js`. A seed is kept only after its
+winning moves have been replayed through the game's own rules (`applyMove`) to a win (`isWon`).
+The browser picks from the list and never solves a deal.
+
+```
+node scripts/find-winnable.js --draw 1 --count 2000 --out /tmp/winnable-1.txt
+node scripts/find-winnable.js --draw 3 --count 2000 --out /tmp/winnable-3.txt
+node scripts/build-winnable.js /tmp/winnable-1.txt /tmp/winnable-3.txt
+node scripts/check-winnable.js    # solve and replay every listed seed again
+```
 
 ## Keyboard
 

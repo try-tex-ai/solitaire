@@ -8,9 +8,9 @@ import { installAnimations } from './animations/index.js';
 import { installHistory } from './history/index.js';
 import { installScore } from './score/index.js';
 import { installInput } from './input/index.js';
+import { pickSeed } from './deals/pick.js';
 
 const byId = (id) => document.getElementById(id);
-const randomSeed = () => Math.floor(Math.random() * 2 ** 32);
 
 const game = {
   store: createStore(),
@@ -24,9 +24,9 @@ const game = {
   announce(text) {
     byId('status').textContent = text;
   },
-  /** Deal a new game. Without a drawCount it uses the setting. */
-  newGame({ seed = randomSeed(), drawCount = game.settings.get('drawCount') } = {}) {
-    game.store.newGame({ seed, drawCount });
+  /** Deal a new game. Without a seed it picks a winnable deal for the draw setting. */
+  newGame({ seed, drawCount = game.settings.get('drawCount') } = {}) {
+    game.store.newGame({ seed: seed ?? pickSeed(drawCount), drawCount });
   },
 };
 

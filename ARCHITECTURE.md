@@ -64,6 +64,25 @@ None of them changes what it is given. `whyIllegal`, `isLegalMove` and `statePro
 nonsense without throwing. `applyMove` throws on an illegal move. `turnedOverCard` wants the
 state *before* a legal move. `legalMoves` includes moves that do not help.
 
+## Deals: `js/deals/`
+
+| File | Exports |
+| --- | --- |
+| `winnable.js` | `WINNABLE_SEEDS` → `{ 1: [seed...], 3: [seed...] }`, generated offline |
+| `pick.js` | `RECENT_LIMIT`, `createSeedPicker({ lists, random, recentLimit })` → `{ pick(drawCount), recent() }`, `pickSeed(drawCount)` |
+
+`WINNABLE_SEEDS` holds seeds proven offline for each draw setting by `scripts/solver.js` and
+`scripts/find-winnable.js`: a seed is kept only when its winning moves replayed through
+`applyMove` end in `isWon`. `scripts/build-winnable.js` assembles the module from the two seed
+files, and `scripts/check-winnable.js` checks the whole list again.
+
+A new game picks a seed from the list for its draw setting with `pickSeed(drawCount)`, which
+does not repeat one of the last `RECENT_LIMIT` picks in this visit (kept in `sessionStorage`,
+with an in-memory fallback). If a list is missing or empty for a setting, the picker falls back
+to a random seed so the game still deals. The page never runs the solver. `?seed=` in the
+address and any seed passed to `game.newGame` or `store.newGame` still deal exactly that game,
+which may not be winnable.
+
 ## Store: `js/store.js`
 
 `createStore()` gives an empty store: `getState()` is `null` until the first game.
@@ -102,7 +121,7 @@ On an undo, `change.state` is the state before `change.move` and `change.previou
 | `game.board` | the `#board` element | main |
 | `game.slots` | `{ history, settings, score }`: places in the toolbar | main |
 | `game.announce(text)` | shows one sentence in the status line, which screen readers read out. Every change clears it | main |
-| `game.newGame({ seed, drawCount })` | deals; both are optional: a random seed, and the `drawCount` setting | main |
+| `game.newGame({ seed, drawCount })` | deals; both are optional: without a seed it picks a proven winnable seed for the draw setting (recent ones avoided), without `drawCount` it uses the setting | main |
 | `game.settings` | `get(name)`, `set(name, value)`; `drawCount` is the one setting so far | (f) |
 | `game.renderer` | `render(state)`, `cardElement(cardId)`, `pileElement(pileId)` | (b) |
 | `game.animations` | `beforeRender(change)`, `afterRender(change)` | (e) |
