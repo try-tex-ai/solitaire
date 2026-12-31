@@ -16,6 +16,12 @@ export const DEFAULT_UP_STEP = 0.29; // share of card height a face-up card show
 export const MIN_DOWN_STEP = 0.08; // never squeeze face-down cards to nothing
 export const MIN_UP_STEP = 0.2; // keep the top fifth of every face-up card showing
 
+// How far each of the three spread waste cards in draw three shifts to the right, as
+// a share of the card width. The corner rank and suit of the widest rank span 52.7%
+// of the card art, so a step that narrow shows the rank but hides the suit. Two steps
+// still fit in the two columns left of foundation-0.
+export const WASTE_FAN_STEP = 0.53;
+
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 
 /**

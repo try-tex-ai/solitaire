@@ -4,7 +4,7 @@
 import { createDeck } from '../rules/cards.js';
 import { FOUNDATIONS, PILES, TABLEAUS, getPile, pileKind } from '../rules/piles.js';
 import { createCardElement, updateCardElement } from './card-view.js';
-import { boardMetrics, columnSteps } from './layout.js';
+import { boardMetrics, columnSteps, WASTE_FAN_STEP } from './layout.js';
 
 const LABELS = { stock: 'Stock', waste: 'Waste', foundation: 'Foundation', tableau: 'Column' };
 
@@ -45,6 +45,7 @@ export function createRenderer(root) {
     root.style.setProperty('--gap', `${metrics.gap}px`);
     root.style.setProperty('--card-w', `${metrics.cardW}px`);
     root.style.setProperty('--card-h', `${metrics.cardH}px`);
+    root.style.setProperty('--fan-step', `${WASTE_FAN_STEP}`);
 
     const tableauRow = root.querySelector('.row-tableau');
     const status = document.querySelector('.status');
