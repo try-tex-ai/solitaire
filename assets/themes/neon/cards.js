@@ -14,7 +14,8 @@ const GLASS = '#0b0824';
 const GLASS_DEEP = '#120a35';
 const WHITE = '#ffffff';
 
-// Hot pink hearts, neon orange diamonds, electric cyan clubs, ultraviolet spades.
+// Two neon colours only, as in solitaire: hot pink for hearts and diamonds,
+// electric cyan for clubs and spades. Shapes tell the suits apart.
 const SUITS = {
   hearts: {
     color: '#ff2d8a',
@@ -23,7 +24,7 @@ const SUITS = {
       'C3 -40 10 -45 19 -45C32 -45 45 -33 45 -14C45 12 12 30 0 47Z',
   },
   diamonds: {
-    color: '#ff8a1e',
+    color: '#ff2d8a',
     shape: 'M0 -50L14 -32L41 0L14 32L0 50L-14 32L-41 0L-14 -32Z',
   },
   clubs: {
@@ -35,7 +36,7 @@ const SUITS = {
       'M-8 6H8L13 42C13 46 10 49 6 49H-6C-10 49 -13 46 -13 42Z',
   },
   spades: {
-    color: '#9b5cff',
+    color: '#19e6ff',
     shape:
       'M0 -50C13 -30 44 -15 44 10C44 26 34 35 23 35C14 35 7 30 3 21' +
       'C4 32 8 40 17 47H-17C-8 40 -4 32 -3 21C-7 30 -14 35 -23 35' +
