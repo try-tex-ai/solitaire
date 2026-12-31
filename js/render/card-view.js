@@ -1,36 +1,43 @@
 // PIECE (b): what one card looks like. Styled by css/cards.css.
 import { cardName, colorOf } from '../rules/cards.js';
+import { cardBackSvg, cardFaceSvg } from '../../assets/cards/card-art.js';
 
-// U+FE0E asks for the plain text form of the symbol, not an emoji.
-const SYMBOLS = { spades: '\u2660\uFE0E', hearts: '\u2665\uFE0E', diamonds: '\u2666\uFE0E', clubs: '\u2663\uFE0E' };
-const LETTERS = { 1: 'A', 11: 'J', 12: 'Q', 13: 'K' };
+let backMarkup;
 
-function span(className, text) {
-  const el = document.createElement('span');
-  el.className = className;
-  el.textContent = text;
-  return el;
-}
-
-/** Make the element for a card, once. It must keep class "card" and data-card. */
+/**
+ * Make the element for a card, once. It must keep class "card" and data-card.
+ * The SVG is drawn once here; rendering only switches the face and back with CSS.
+ */
 export function createCardElement(card) {
   const el = document.createElement('div');
   el.className = `card ${colorOf(card)}`;
   el.dataset.card = card.id;
   el.setAttribute('role', 'img');
-  const rank = LETTERS[card.rank] ?? String(card.rank);
+
   const face = document.createElement('div');
   face.className = 'card-face';
-  face.append(span('card-corner', rank + SYMBOLS[card.suit]), span('card-pip', SYMBOLS[card.suit]));
+  face.setAttribute('aria-hidden', 'true');
+  face.innerHTML = cardFaceSvg({ suit: card.suit, rank: card.rank });
+
   const back = document.createElement('div');
   back.className = 'card-back';
+  back.setAttribute('aria-hidden', 'true');
+  backMarkup ??= cardBackSvg();
+  back.innerHTML = backMarkup;
+
   el.append(face, back);
+  el.setAttribute('aria-label', card.faceUp ? cardName(card) : 'Face-down card');
   return el;
 }
 
-/** Bring the element up to date with the card. Called on every render. */
+/** Bring the element up to date with the card. Called on every render; never redraws it. */
 export function updateCardElement(el, card) {
-  el.classList.toggle('is-face-up', card.faceUp);
-  el.classList.toggle('is-face-down', !card.faceUp);
-  el.setAttribute('aria-label', card.faceUp ? cardName(card) : 'Face-down card');
+  const hasUp = el.classList.contains('is-face-up');
+  const hasDown = el.classList.contains('is-face-down');
+  if (hasUp !== card.faceUp || hasDown === card.faceUp) {
+    el.classList.toggle('is-face-up', card.faceUp);
+    el.classList.toggle('is-face-down', !card.faceUp);
+  }
+  const label = card.faceUp ? cardName(card) : 'Face-down card';
+  if (el.getAttribute('aria-label') !== label) el.setAttribute('aria-label', label);
 }
