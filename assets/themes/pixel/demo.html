@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en" data-theme="pixel">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pixel Quest theme preview</title>
+  <!-- Original Pixel Quest demo artwork and layout, released under CC0-1.0. -->
+  <link rel="stylesheet" href="./theme.css">
+  <style>
+    body { padding: 18px; min-height: 100vh; }
+    .demo-wrap { max-width: 1180px; margin: 0 auto; }
+    .demo-title {
+      display: inline-block;
+      margin: 0 0 18px;
+      padding: 10px 16px;
+      border: 4px solid #182443;
+      background: #fff3c9;
+      color: #17213d;
+      font-weight: 900;
+      letter-spacing: .05em;
+      text-transform: uppercase;
+      box-shadow: 0 0 0 4px #ffd04a, 0 0 0 8px #182443;
+    }
+    .demo-panel {
+      margin: 0 0 24px;
+      padding: 16px;
+      border: 4px solid #182443;
+      background: rgb(255 243 201 / 92%);
+      box-shadow: 0 0 0 4px #ffd04a, 0 0 0 8px #182443;
+      color: #17213d;
+    }
+    .demo-panel h2 { margin: 0 0 12px; font-size: 1rem; text-transform: uppercase; }
+    .cards { display: flex; flex-wrap: wrap; gap: 7px; align-items: flex-start; }
+    .card { width: var(--w); height: calc(var(--w) * 1.4); position: relative; }
+    .card > svg { display: block; width: 100%; height: 100%; }
+    .phone { --w: 45px; }
+    .desktop { --w: 116px; }
+    .grey { filter: grayscale(1); }
+    .columns { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 28px; }
+    .column { position: relative; width: calc(var(--w) * 1.9); }
+    .column .stack { position: relative; height: 310px; }
+    .column .card { position: absolute; left: 0; }
+    .column .card + .card { margin-top: 0; }
+    .fan { position: relative; height: calc(var(--w) * 1.4); width: calc(var(--w) * 2.06); }
+    .fan .card { position: absolute; left: calc(var(--i) * var(--w) * .53); }
+    .demo-note { margin: 0 0 12px; color: #3f321f; }
+  </style>
+</head>
+<body>
+  <div class="demo-wrap">
+    <h1 class="demo-title">Pixel Quest card art</h1>
+    <div class="demo-panel">
+      <h2>45 px deck</h2>
+      <p class="demo-note">All 52 cards and the back at column and draw-three size.</p>
+      <div class="cards phone" data-deck></div>
+    </div>
+    <div class="demo-panel">
+      <h2>Draw-three fan at 45 px</h2>
+      <div class="fan phone" id="fan"></div>
+    </div>
+    <div class="demo-panel">
+      <h2>Stacked columns, top fifth showing</h2>
+      <div class="columns" id="columns"></div>
+    </div>
+    <div class="demo-panel">
+      <h2>45 px without colour</h2>
+      <div class="cards phone grey" data-deck></div>
+    </div>
+    <div class="demo-panel">
+      <h2>Large cards</h2>
+      <div class="cards desktop" data-deck></div>
+    </div>
+  </div>
+  <script type="module">
+    import { cardFaceSvg, cardBackSvg } from './cards.js';
+
+    const suits = ['spades', 'hearts', 'clubs', 'diamonds'];
+    const wrap = (svg) => `<div class="card">${svg}</div>`;
+    const deck = suits.flatMap((suit) =>
+      Array.from({ length: 13 }, (_, i) => wrap(cardFaceSvg({ suit, rank: i + 1 }))));
+    deck.push(wrap(cardBackSvg()));
+    for (const place of document.querySelectorAll('[data-deck]')) place.innerHTML = deck.join('');
+
+    document.getElementById('fan').innerHTML = [
+      ['hearts', 10], ['spades', 9], ['clubs', 8],
+    ].map(([suit, rank], i) =>
+      `<div class="card" style="--i:${i}">${cardFaceSvg({ suit, rank })}</div>`).join('');
+
+    const column = (first) => wrap(cardBackSvg()).repeat(3) + Array.from({ length: 13 }, (_, i) =>
+      wrap(cardFaceSvg({ suit: suits[(first + i) % 4], rank: 13 - i }))).join('');
+    const columns = [0, 1, 2, 3].map((first) => {
+      const cards = column(first);
+      const markup = [...cards.matchAll(/<div class="card">[\s\S]*?<\/div>/g)].map((m) => m[0]);
+      const stacked = markup.map((card, i) => card.replace('class="card"', `class="card" style="top:${i * 30}px"`)).join('');
+      return `<div class="column phone"><div class="stack">${stacked}</div></div>`;
+    });
+    document.getElementById('columns').innerHTML = columns.join('');
+  </script>
+</body>
+</html>
