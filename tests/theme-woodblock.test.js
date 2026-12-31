@@ -224,6 +224,21 @@ test('theme.css uses only local resources and stays cheap to drag over', () => {
   assert.doesNotMatch(css, /\b(?:backdrop-)?filter\s*:/, 'no filters over the board');
 });
 
+test('table backgrounds are self-contained SVG, and phones get their own drawing', () => {
+  const desktop = readFileSync(join(themeDir, 'table.svg'), 'utf8');
+  const portrait = readFileSync(join(themeDir, 'table-portrait.svg'), 'utf8');
+  for (const [name, svg] of [['table.svg', desktop], ['table-portrait.svg', portrait]]) {
+    assert.match(svg, /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" width="\d+" height="\d+" viewBox="0 0 \d+ \d+"/);
+    assert.doesNotMatch(svg, /<script|<image|<text|<foreignObject|href=|\bfilter=|NaN|undefined/i, `${name} is self-contained`);
+    assert.equal((svg.match(/https?:\/\//g) || []).length, 1, `${name} only names the SVG namespace`);
+  }
+  assert.match(
+    css,
+    /@media \(max-aspect-ratio: 4\/5\)\s*\{\s*:root\[data-theme="woodblock"\] body\s*\{[^}]*url\("table-portrait\.svg"\)/,
+    'portrait screens switch to the vertical drawing',
+  );
+});
+
 test('theme.css overrides the game surface and keeps text contrast', () => {
   assert.match(css, /--wb-paper:\s*#[0-9a-f]{6}/i);
   assert.match(css, /--wb-ink:\s*#[0-9a-f]{6}/i);
