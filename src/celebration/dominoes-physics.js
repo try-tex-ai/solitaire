@@ -46,13 +46,13 @@ function signedAngle(angle) {
   return a - Math.PI;
 }
 
-/** One card of each rank, alternating suits, so the fallen line is varied. */
+/** One card of each rank, top card first and alternating suits. */
 export function orderCards(cards = []) {
   return cards
     .filter((card) => card && Number.isFinite(card.rank) && typeof card.suit === 'string')
     .map((card, original) => ({ card, original }))
     .sort((a, b) =>
-      a.card.rank - b.card.rank
+      b.card.rank - a.card.rank
       || suitIndex(a.card.suit) - suitIndex(b.card.suit)
       || a.original - b.original)
     .map(({ card }) => card);

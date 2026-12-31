@@ -37,13 +37,13 @@ function corners(pose) {
 
 // ---- Motion ----
 
-test('the line alternates suits by rank and does not touch the input', () => {
+test('the line alternates suits from kings down to aces and does not touch the input', () => {
   const before = structuredClone(deck);
   const ordered = orderCards(deck);
   assert.deepEqual(ordered.slice(0, 4).map(name),
-    ['clubs 1', 'diamonds 1', 'hearts 1', 'spades 1']);
-  assert.deepEqual(ordered.slice(-4).map(name),
     ['clubs 13', 'diamonds 13', 'hearts 13', 'spades 13']);
+  assert.deepEqual(ordered.slice(-4).map(name),
+    ['clubs 1', 'diamonds 1', 'hearts 1', 'spades 1']);
   assert.equal(new Set(ordered.map(name)).size, 52);
   assert.deepEqual(deck, before);
 });
@@ -256,6 +256,7 @@ function pretendPage({
     frames,
     timers,
     canvas: () => container.children[0],
+    time: () => now,
     pass(ms, { frameMs = 16, withFrames = true } = {}) {
       const end = now + ms;
       while (now < end) {
@@ -319,6 +320,154 @@ function assertEndedOnce({ page, count, celebration }) {
   assert.equal(count.done, 1);
   page.assertClean();
 }
+
+function playWithLeave(options = {}, pageOptions = {}) {
+  const page = pretendPage(pageOptions);
+  const startTime = page.time();
+  const leaves = [];
+  const count = { done: 0 };
+  const celebration = startCelebration({
+    container: page.container,
+    cards: deck,
+    origins: originsFor(page.container.clientWidth || 800),
+    onCardLeave: (card) => { leaves.push({ card, at: page.time() }); },
+    onDone: () => { count.done += 1; },
+    ...options,
+  });
+  return { page, count, celebration, leaves, startTime };
+}
+
+const topDownRanks = [13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1];
+
+function assertTopDown(leaves) {
+  for (const suit of SUIT_ORDER) {
+    assert.deepEqual(
+      leaves.filter((entry) => entry.card.suit === suit).map((entry) => entry.card.rank),
+      topDownRanks,
+      `${suit} did not leave from king to ace`,
+    );
+  }
+}
+
+test('onCardLeave reports every card once, top down, at its take-off', () => {
+  const run = playWithLeave();
+  run.page.pass(16);
+  const frameOrigin = run.page.time();
+  run.page.pass(4000);
+
+  assert.equal(run.leaves.length, 52);
+  assert.equal(new Set(run.leaves.map(({ card }) => name(card))).size, 52);
+  assertTopDown(run.leaves);
+
+  const sim = createSimulation({
+    cards: deck, origins: originsFor(800), width: 800, height: 600,
+  });
+  const byName = new Map(sim.items.map((item) => [name(item.card), item]));
+  for (const entry of run.leaves) {
+    const item = byName.get(name(entry.card));
+    const elapsed = entry.at === run.startTime ? 0 : (entry.at - frameOrigin) / 1000;
+    assert.ok(elapsed + 1e-9 >= item.hopDelay,
+      `${name(entry.card)} reported before its take-off`);
+    if (elapsed > 0) {
+      assert.ok(elapsed - 0.016 + 1e-9 < item.hopDelay,
+        `${name(entry.card)} reported in a frame after its take-off`);
+    }
+    assert.equal(poseAt(sim, item, elapsed).visible, true);
+    if (elapsed > 0) assert.equal(poseAt(sim, item, elapsed - 0.016).visible, false);
+  }
+  run.celebration.stop();
+  assertEndedOnce(run);
+});
+
+test('a late frame reports every card due since the previous frame', () => {
+  const run = playWithLeave();
+  run.page.pass(16);
+  run.page.pass(250, { frameMs: 250 });
+  const frameAt = run.page.time();
+  const sim = createSimulation({
+    cards: deck, origins: originsFor(800), width: 800, height: 600,
+  });
+  const due = sim.items.filter((item) => item.hopDelay <= 0.25 + 1e-9);
+  assert.equal(run.leaves.length, due.length);
+  const late = run.leaves.filter((entry) => entry.at === frameAt);
+  assert.ok(late.length > 1);
+  assert.deepEqual(late.map(({ card }) => name(card)), due.slice(1).map((item) => name(item.card)));
+  run.celebration.stop();
+  assertEndedOnce(run);
+});
+
+test('reduced motion reports every card in the still picture on its first frame', () => {
+  const run = playWithLeave({ reducedMotion: true });
+  assert.equal(run.leaves.length, 52);
+  assert.equal(new Set(run.leaves.map(({ card }) => name(card))).size, 52);
+  assert.ok(run.leaves.every((entry) => entry.at === run.startTime));
+  assertTopDown(run.leaves);
+  run.page.pass(TIMING.still + 100);
+  assert.equal(run.leaves.length, 52);
+  assertEndedOnce(run);
+});
+
+test('stop() and onDone stop all later card reports', () => {
+  const stopped = playWithLeave();
+  stopped.page.pass(1000);
+  const beforeStop = stopped.leaves.length;
+  assert.ok(beforeStop > 0 && beforeStop < 52);
+  stopped.celebration.stop();
+  assertEndedOnce(stopped);
+  assert.equal(stopped.leaves.length, beforeStop);
+
+  const finished = playWithLeave();
+  finished.page.pass(13_000);
+  assert.equal(finished.count.done, 1);
+  assert.equal(finished.leaves.length, 52);
+  finished.page.pass(20_000);
+  assert.equal(finished.leaves.length, 52);
+  assertEndedOnce(finished);
+});
+
+test('stopping inside onCardLeave prevents any later reports', () => {
+  const page = pretendPage();
+  let stop = null;
+  let done = 0;
+  const calls = [];
+  const handle = startCelebration({
+    container: page.container,
+    cards: deck,
+    origins: originsFor(800),
+    onCardLeave: (card) => {
+      calls.push(card);
+      stop?.stop();
+    },
+    onDone: () => { done += 1; },
+  });
+  stop = handle;
+  page.pass(500);
+  assert.equal(calls.length, 2);
+  assert.equal(done, 1);
+  page.pass(20_000);
+  assert.equal(calls.length, 2);
+  page.assertClean();
+});
+
+test('an error in onCardLeave does not break or freeze the show', () => {
+  const page = pretendPage();
+  let calls = 0;
+  let done = 0;
+  startCelebration({
+    container: page.container,
+    cards: deck,
+    origins: originsFor(800),
+    onCardLeave: () => {
+      calls += 1;
+      throw new Error('callback failed');
+    },
+    onDone: () => { done += 1; },
+  });
+  page.pass(13_000);
+  assert.equal(calls, 52);
+  assert.equal(done, 1);
+  page.assertClean();
+});
 
 test('the canvas covers the table, is hidden from assistive tech and lasts 8 to 12 seconds', () => {
   const run = play();
@@ -454,7 +603,7 @@ test('drawCard draws every card once, even across a resize', () => {
   assert.equal(drawn.length, 52);
   assert.equal(new Set(drawn.map(([cardName]) => cardName)).size, 52);
   assert.deepEqual(drawn.slice(0, 4).map(([cardName]) => cardName),
-    ['clubs 1', 'diamonds 1', 'hearts 1', 'spades 1']);
+    ['clubs 13', 'diamonds 13', 'hearts 13', 'spades 13']);
   for (const [, width, height] of drawn) {
     assert.ok(width > 0 && height > width);
   }
