@@ -80,14 +80,17 @@ celebration**, pick **Surprise me** (the default) or one celebration by name. Su
 random without repeating the last one when there is more than one, and remembers the last one
 across reloads. The named choice is remembered between visits. **Preview** plays the chosen
 celebration straight away without changing the game, score, moves, timer or statistics. Classic
-cascade is the first celebration. A click, tap or Escape ends any celebration. There is no sound.
+cascade, Fireworks, Dominoes, Whirlwind and Flock are the celebrations available today. A click, tap or
+Escape ends any celebration. There is no sound.
 
 ## Themes
 
 Classic is the default and is the look built into `css/base.css`. It has no folder. In **Settings**,
 under **Theme**, the other themes are shown as small visual previews; choosing one applies it at
 once, even in the middle of a game, without changing the game. The choice is remembered between
-visits. The active theme is the `data-theme="<id>"` attribute on the `<html>` element.
+visits. The Theme group is hidden while Classic is the only theme, and appears once
+`js/themes/registry.js` lists at least two themes. The active theme is the
+`data-theme="<id>"` attribute on the `<html>` element.
 
 A theme lives in `assets/themes/<id>/` and has two required files:
 

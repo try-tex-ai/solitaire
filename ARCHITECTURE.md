@@ -88,7 +88,7 @@ which may not be winnable.
 
 | File | Exports |
 | --- | --- |
-| `src/celebration/registry.js` | `CELEBRATIONS`: the list of `{ id, name, start }`, first `classic` / `Classic cascade` |
+| `src/celebration/registry.js` | `CELEBRATIONS`: the list of `{ id, name, start }`, first `classic` / `Classic cascade`; today also `fireworks`, `dominoes`, `whirlwind` and `flock` |
 | `js/animations/choice.js` | `SURPRISE`, `SURPRISE_NAME`, `LAST_CELEBRATION_KEY`, `celebrationChoices()`, `isValidCelebrationChoice()`, `normalizeCelebrationChoice()`, `pickCelebration()`, `createCelebrationChooser()` |
 
 Every celebration has the same interface as `startCelebration` in `src/celebration/celebration.js`:
@@ -139,7 +139,8 @@ loaders so the loading rules run in Node tests.
 and `onChange(fn)` → unsubscribe. The renderer redraws every card face and back in place on a
 theme change without replacing card elements or touching the store. The animations module clears
 its preloaded images and rebuilds them for the new art. The settings panel lists the registry
-with visual swatches and persists `theme` in `solitaire.settings`.
+with visual swatches and persists `theme` in `solitaire.settings`; the Theme group stays hidden
+until the registry lists at least two themes.
 
 The colours and style hooks for themes are the custom properties on `:root` in `css/base.css`
 (listed in README.md). A theme can also override component rules with
@@ -250,7 +251,8 @@ Two parts are made apart from the pieces, in folders of their own: the card artw
 
 - Artwork: `assets/cards/card-art.js` is the Classic theme's art; `js/render/card-view.js` draws
   whichever theme is active and redraws the same card elements in place when it changes.
-- Celebration: `src/celebration/registry.js` lists the celebrations (today just Classic cascade);
+- Celebration: `src/celebration/registry.js` lists the celebrations (Classic cascade, Fireworks,
+  Dominoes, Whirlwind and Flock);
   `js/animations/index.js` picks one through `js/animations/choice.js` and starts it where the win
   message is, and stops it when the next change comes. It wants `origins` in the order clubs,
   diamonds, hearts, spades, but here any suit may be on any foundation, so sort them by the suit of

@@ -442,16 +442,31 @@ test('resizing refits the canvas, also through nothing and back', () => {
   }
 });
 
-test('drawCard replaces the face art, once per card, and backs are drawn by code', () => {
+test('drawCard replaces the face art, once per card, and drawCardBack replaces the backs', () => {
   const drawn = [];
-  const run = play({ drawCard: (ctx, card, w, h) => drawn.push([name(card), w, h]) });
+  const backs = [];
+  const run = play({
+    drawCard: (ctx, card, w, h) => drawn.push([name(card), w, h]),
+    drawCardBack: (ctx, w, h) => backs.push([w, h]),
+  });
   const canvas = run.page.canvas();
   run.page.pass(TIMING.total * 1000 + 500);
   assert.equal(drawn.length, 52);
   assert.equal(new Set(drawn.map(([key]) => key)).size, 52);
   assert.ok(drawn.every(([, w, h]) => w > 0 && h > 0 && Math.abs(h / w - 1.4) < 1e-6));
+  assert.equal(backs.length, 1, 'the back sprite is drawn once and reused');
+  assert.ok(backs[0][0] > 0 && backs[0][1] > 0);
+  assert.ok(Math.abs(backs[0][1] / backs[0][0] - 1.4) < 1e-6);
   const images = canvas.calls.filter(([call]) => call === 'drawImage');
   assert.ok(images.length >= 52 * 20);
+  assertEndedOnce(run);
+});
+
+test('without drawCardBack the backs are still drawn by code', () => {
+  const run = play();
+  const canvas = run.page.canvas();
+  run.page.pass(TIMING.total * 1000 + 500);
+  assert.ok(canvas.calls.some(([call]) => call === 'drawImage'));
   assertEndedOnce(run);
 });
 
@@ -465,6 +480,21 @@ test('a failing drawCard does not leave the game covered', () => {
     onDone: () => { done += 1; },
     drawCard: () => { throw new Error('no art'); },
   }), /no art/);
+  assert.equal(done, 1);
+  page.assertClean();
+});
+
+test('a failing drawCardBack does not leave the game covered', () => {
+  const page = pretendPage();
+  let done = 0;
+  startCelebration({
+    container: page.container,
+    cards: deck,
+    origins: standardOrigins,
+    onDone: () => { done += 1; },
+    drawCardBack: () => { throw new Error('no back art'); },
+  });
+  assert.throws(() => page.pass(3000), /no back art/);
   assert.equal(done, 1);
   page.assertClean();
 });

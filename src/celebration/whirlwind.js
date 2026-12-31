@@ -16,7 +16,8 @@ const MAX_PIXELS = 4_000_000;
 
 /** The same interface as celebration.js: see README.md in this directory. */
 export function startCelebration({
-  container, cards = [], origins = [], reducedMotion, onDone, drawCard = defaultDrawCard,
+  container, cards = [], origins = [], reducedMotion, onDone,
+  drawCard = defaultDrawCard, drawCardBack,
 }) {
   playing.get(container)?.();
 
@@ -175,7 +176,7 @@ export function startCelebration({
 
   function backSprite() {
     if (!back) {
-      back = cardPicture(drawBack);
+      back = cardPicture(drawCardBack ?? drawBack);
     }
     return back;
   }

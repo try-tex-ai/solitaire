@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import * as fakeArt from './fixtures/fake-theme/cards.js';
-import { normalizeSettings } from '../js/persistence/settings.js';
+import { installSettings, normalizeSettings } from '../js/persistence/settings.js';
 import { createThemeManager, installThemes, themeAssetUrl } from '../js/themes/index.js';
 import {
   DEFAULT_THEME,
@@ -252,4 +252,91 @@ test('theme asset urls stay relative to the site root', () => {
   const url = new URL(themeAssetUrl('fake', 'cards.js'));
   assert.match(url.pathname, /\/assets\/themes\/fake\/cards\.js$/);
   assert.ok(!url.pathname.startsWith('/assets/'));
+});
+
+function fakeElement(tag) {
+  const attributes = new Map();
+  const listeners = new Map();
+  const classes = new Set();
+  return {
+    tagName: tag.toUpperCase(),
+    children: [],
+    className: '',
+    textContent: '',
+    value: '',
+    checked: false,
+    hidden: false,
+    style: {
+      setProperty(name, value) {
+        this[name] = value;
+      },
+    },
+    classList: {
+      add: (...names) => names.forEach((name) => classes.add(name)),
+      remove: (...names) => names.forEach((name) => classes.delete(name)),
+      contains: (name) => classes.has(name),
+    },
+    append(...nodes) {
+      for (const node of nodes) this.children.push(node);
+    },
+    setAttribute(name, value) {
+      attributes.set(name, String(value));
+    },
+    getAttribute(name) {
+      return attributes.has(name) ? attributes.get(name) : null;
+    },
+    removeAttribute(name) {
+      attributes.delete(name);
+    },
+    addEventListener(type, fn) {
+      if (!listeners.has(type)) listeners.set(type, []);
+      listeners.get(type).push(fn);
+    },
+  };
+}
+
+function settingsDialog(themes) {
+  const body = fakeElement('body');
+  const doc = {
+    body,
+    activeElement: null,
+    createElement: fakeElement,
+  };
+  const slot = fakeElement('div');
+  const game = {
+    slots: { settings: slot },
+    announce() {},
+  };
+  const hadDocument = 'document' in globalThis;
+  const previous = globalThis.document;
+  globalThis.document = doc;
+  try {
+    installSettings(game, { themes });
+  } finally {
+    if (hadDocument) globalThis.document = previous;
+    else delete globalThis.document;
+  }
+  assert.equal(body.children.length, 1);
+  const dialog = body.children[0];
+  const inner = dialog.children[0];
+  return inner.children[1]; // the panel body
+}
+
+test('the Theme choice is hidden with only Classic and appears with two themes', () => {
+  const one = settingsDialog([CLASSIC]);
+  const hiddenThemeGroup = one.children.find(
+    (child) => child.children[0]?.textContent === 'Theme',
+  );
+  assert.ok(hiddenThemeGroup, 'Theme group is built');
+  assert.equal(hiddenThemeGroup.hidden, true);
+
+  const two = settingsDialog([CLASSIC, FAKE]);
+  const visibleThemeGroup = two.children.find(
+    (child) => child.children[0]?.textContent === 'Theme',
+  );
+  assert.ok(visibleThemeGroup, 'Theme group is built');
+  assert.equal(visibleThemeGroup.hidden, false);
+  const radios = visibleThemeGroup.children[1].children
+    .map((label) => label.children[0]);
+  assert.deepEqual(radios.map((radio) => radio.value), ['classic', 'fake']);
 });

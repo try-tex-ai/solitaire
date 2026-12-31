@@ -27,26 +27,26 @@ export function normalizeSettings(raw, celebrations = CELEBRATIONS, themes = THE
 }
 
 /** @returns {{get: (name: string) => any, set: (name: string, value: any) => void|Promise}} */
-export function installSettings(game) {
+export function installSettings(game, { themes = THEMES, celebrations = CELEBRATIONS } = {}) {
   const { slots, announce } = game;
   const raw = load('settings');
-  const values = normalizeSettings(raw);
+  const values = normalizeSettings(raw, celebrations, themes);
   // If the theme manager could not load the saved theme, show and keep Classic.
-  if (game.theme && isValidThemeId(game.theme.id)) values.theme = game.theme.id;
+  if (game.theme && isValidThemeId(game.theme.id, themes)) values.theme = game.theme.id;
   if (raw && typeof raw === 'object' && raw.theme !== values.theme) save('settings', values);
 
   const settings = {
     get: (name) => values[name],
     set(name, value) {
       if (name === 'theme') {
-        if (!isValidThemeId(value)) throw new Error(`Not a setting: ${name} = ${value}`);
+        if (!isValidThemeId(value, themes)) throw new Error(`Not a setting: ${name} = ${value}`);
         values.theme = value;
         save('settings', values);
         sync();
         return game.theme ? game.theme.apply(value) : Promise.resolve({ id: value, ok: true });
       }
       const allowed = name === 'drawCount' ? DRAW_COUNTS.includes(value)
-        : name === 'celebration' ? isValidCelebrationChoice(value)
+        : name === 'celebration' ? isValidCelebrationChoice(value, celebrations)
           : false;
       if (!allowed) throw new Error(`Not a setting: ${name} = ${value}`);
       values[name] = value;
@@ -96,12 +96,13 @@ export function installSettings(game) {
 
   const themeFieldset = document.createElement('fieldset');
   themeFieldset.className = 'settings-group';
+  themeFieldset.hidden = themes.length < 2;
   const themeLegend = document.createElement('legend');
   themeLegend.textContent = 'Theme';
   const themeChoicesBox = document.createElement('div');
   themeChoicesBox.className = 'theme-choices';
 
-  const themeRadios = THEMES.map((entry) => {
+  const themeRadios = themes.map((entry) => {
     const label = document.createElement('label');
     label.className = 'theme-choice';
     const input = document.createElement('input');
@@ -147,7 +148,7 @@ export function installSettings(game) {
   const celebrationChoicesBox = document.createElement('div');
   celebrationChoicesBox.className = 'celebration-choices';
 
-  const celebrationRadios = celebrationChoices().map((option) => {
+  const celebrationRadios = celebrationChoices(celebrations).map((option) => {
     const label = document.createElement('label');
     label.className = 'choice';
     const input = document.createElement('input');
@@ -198,20 +199,20 @@ export function installSettings(game) {
   }
 
   function chooseCelebration(value) {
-    if (!isValidCelebrationChoice(value)) return;
+    if (!isValidCelebrationChoice(value, celebrations)) return;
     const changed = values.celebration !== value;
     settings.set('celebration', value);
     if (!changed) return;
-    const option = celebrationChoices().find((entry) => entry.id === value);
+    const option = celebrationChoices(celebrations).find((entry) => entry.id === value);
     announce(`Win celebration: ${option?.name ?? 'Surprise me'}.`);
   }
 
   async function chooseTheme(value) {
-    if (!isValidThemeId(value)) return;
+    if (!isValidThemeId(value, themes)) return;
     if (values.theme === value && game.theme?.id === value) return;
     const result = await settings.set('theme', value);
     if (result?.stale) return;
-    const option = themeById(result?.id ?? values.theme);
+    const option = themeById(result?.id ?? values.theme, themes);
     if (result?.ok) announce(`Theme: ${option?.name ?? 'Classic'}.`);
     else announce('That theme could not be loaded. Classic theme is on.');
   }
