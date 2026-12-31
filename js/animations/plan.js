@@ -136,8 +136,8 @@ export function planAnimations({
   if (reducedMotion || cause === 'load') return [];
   if (cause === 'new') return dealPlan({ state, previous, before, after, dealOrigin });
 
-  const kind = cause === 'move' && move?.type === 'draw' ? 'draw'
-    : cause === 'move' && move?.type === 'recycle' ? 'recycle'
+  const kind = move?.type === 'draw' ? 'draw'
+    : move?.type === 'recycle' ? 'recycle'
       : 'move';
   const beforeCards = previous ? cardsById(previous) : new Map();
   const items = [];

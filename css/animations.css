@@ -56,5 +56,5 @@
   .win-message { animation: none; }
 }
 
-/* A card in flight must not swallow clicks meant for the pile it crosses. */
-.card.is-animating { pointer-events: none; }
+/* A card in flight lies above the board and must not swallow clicks meant for the pile it crosses. */
+.card.is-animating { z-index: 30; pointer-events: none; }

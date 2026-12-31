@@ -187,6 +187,45 @@ test('undo slides the cards back and turns the card face down again', () => {
   assert.equal(plan.find((entry) => entry.id === 'H13').flip, 'down');
 });
 
+test('an undone run keeps its move timing and stagger', () => {
+  const beforeState = position({ tableau: ['-C5 S12 H11', 'H13'] });
+  const theMove = { type: 'move', from: 'tableau-0', to: 'tableau-1', count: 2 };
+  const afterState = applyMove(beforeState, theMove);
+  const plan = planAnimations({
+    cause: 'undo', move: theMove,
+    previous: afterState, state: beforeState, before: layout(afterState), after: layout(beforeState),
+  });
+  assert.equal(plan.find((entry) => entry.id === 'S12').delay, 0);
+  assert.equal(plan.find((entry) => entry.id === 'H11').delay, TIMING.moveStagger);
+});
+
+test('undoing a draw or a recycle keeps the draw and recycle timing and order', () => {
+  const beforeDraw = deal({ seed: 123, drawCount: 3 });
+  const afterDraw = applyMove(beforeDraw, { type: 'draw' });
+  const undoDraw = planAnimations({
+    cause: 'undo', move: { type: 'draw' },
+    previous: afterDraw, state: beforeDraw, before: layout(afterDraw), after: layout(beforeDraw),
+  });
+  const drawn = afterDraw.waste.slice(-3).map((card) => card.id);
+  drawn.forEach((id, i) => {
+    const entry = undoDraw.find((item) => item.id === id);
+    assert.equal(entry.delay, i * TIMING.drawStagger);
+    assert.equal(entry.duration, TIMING.draw);
+  });
+
+  const beforeRecycle = position({ waste: 'H7 D8 C9' });
+  const afterRecycle = applyMove(beforeRecycle, { type: 'recycle' });
+  const undoRecycle = planAnimations({
+    cause: 'undo', move: { type: 'recycle' },
+    previous: afterRecycle, state: beforeRecycle, before: layout(afterRecycle), after: layout(beforeRecycle),
+  });
+  ['H7', 'D8', 'C9'].forEach((id, i) => {
+    const entry = undoRecycle.find((item) => item.id === id);
+    assert.equal(entry.delay, i * TIMING.recycleStagger);
+    assert.equal(entry.duration, TIMING.recycle);
+  });
+});
+
 test('cards dropped where they were dragged to do not fly again', () => {
   const beforeState = position({ tableau: ['-H13 S12', 'D13'] });
   const theMove = move('tableau-0', 'tableau-1');
