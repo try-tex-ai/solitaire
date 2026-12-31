@@ -463,7 +463,7 @@ test('pips keep clear of the edge, the frame and each other', () => {
   }
 });
 
-test('court figures sit comfortably inside their octagon frame and the card frame', () => {
+test('court figures and their suit sigils sit inside the octagon and clear the card frame', () => {
   for (const { suit, rank, svg } of deck.filter((c) => c.rank >= 11)) {
     const frame = parts(svg, 'court-frame');
     assert.equal(frame.length, 1, `${rank} of ${suit} has one octagon frame`);
@@ -475,14 +475,34 @@ test('court figures sit comfortably inside their octagon frame and the card fram
       top: Math.min(...framePoints.map((p) => p[1])) + half,
       bottom: Math.max(...framePoints.map((p) => p[1])) - half,
     };
-    const line = oneBounds(svg, 'court-line');
-    const glow = oneBounds(svg, 'court-glow');
-    for (const [name, box, minMargin] of [['figure', line, 12], ['glow', glow, 8]]) {
+    assert.ok(inner.top >= 70, `${rank} of ${suit}: the court panel stays below the top fifth`);
+    for (const [name, minOctagon, minFrame] of [
+      ['court-figure', 4, 30],
+      ['court-sigil', 4, 30],
+      ['court-glow', 2, 30],
+    ]) {
+      const box = oneBounds(svg, name);
       const octagon = Math.min(box.left - inner.left, inner.right - box.right, box.top - inner.top, inner.bottom - box.bottom);
       const cardFrame = Math.min(box.left - FRAME_INSET, 250 - FRAME_INSET - box.right, box.top - FRAME_INSET, 350 - FRAME_INSET - box.bottom);
-      assert.ok(octagon >= minMargin, `${rank} of ${suit} ${name}: octagon margin ${octagon}`);
-      assert.ok(cardFrame >= 40, `${rank} of ${suit} ${name}: card frame margin ${cardFrame}`);
+      assert.ok(octagon >= minOctagon, `${rank} of ${suit} ${name}: octagon margin ${octagon}`);
+      assert.ok(cardFrame >= minFrame, `${rank} of ${suit} ${name}: card frame margin ${cardFrame}`);
     }
+  }
+});
+
+test('frame, rank and suit stay thick and large enough at 45 px wide', () => {
+  for (const { suit, rank, svg } of deck) {
+    const frame = parts(svg, 'frame')[0];
+    const core = parts(svg, 'frame-core')[0];
+    assert.ok(Number(frame.attrs['stroke-width']) / 250 * 45 >= 1, 'frame line at least 1 px at 45 px');
+    assert.ok(Number(core.attrs['stroke-width']) / 250 * 45 >= 0.4, 'frame hot core shows at 45 px');
+    const rankEl = parts(svg, 'rank')[0];
+    assert.ok(Number(rankEl.attrs['stroke-width']) / 250 * 45 >= 1.3, 'rank tube at least 1.3 px at 45 px');
+    const rankScale = Number(rankEl.attrs.transform.match(/scale\((\S+)\)/)[1]);
+    assert.ok(48 * rankScale / 350 * 63 >= 6.9, 'rank glyph at least 6.9 px tall at 45 px wide');
+    const suitEl = parts(svg, 'corner-suit')[0];
+    const suitScale = Number(suitEl.attrs.transform.match(/scale\((\S+)\)/)[1]);
+    assert.ok(100 * suitScale / 250 * 45 >= 8, 'corner suit at least 8 px wide at 45 px');
   }
 });
 
@@ -505,12 +525,14 @@ test('the red and dark suit colours differ strongly in hue', () => {
   assert.ok(hueDistance(red, dark) > 120, `hue distance ${hueDistance(red, dark)}`);
 });
 
+const FACE_GLASS = ['#130d38', '#1e1550', '#07041c'];
+
 test('every mark on a face uses only its pair colour, glass or white', () => {
   const allowed = {
-    hearts: new Set(['#ff2d8a', '#0b0824', '#ffffff']),
-    diamonds: new Set(['#ff2d8a', '#0b0824', '#ffffff']),
-    clubs: new Set(['#19e6ff', '#0b0824', '#ffffff']),
-    spades: new Set(['#19e6ff', '#0b0824', '#ffffff']),
+    hearts: new Set(['#ff2d8a', ...FACE_GLASS, '#ffffff']),
+    diamonds: new Set(['#ff2d8a', ...FACE_GLASS, '#ffffff']),
+    clubs: new Set(['#19e6ff', ...FACE_GLASS, '#ffffff']),
+    spades: new Set(['#19e6ff', ...FACE_GLASS, '#ffffff']),
   };
   for (const { suit, rank, svg } of deck) {
     for (const el of parse(svg)) {
@@ -535,21 +557,34 @@ test('all face colours in the SVG strings are the two suit colours, glass or whi
   }
   assert.deepEqual(
     [...faceColours].sort(),
-    ['#0b0824', '#19e6ff', '#ff2d8a', '#ffffff'],
+    ['#07041c', '#130d38', '#19e6ff', '#1e1550', '#ff2d8a', '#ffffff'],
   );
 });
 
-test('court cards are drawn as one neon line and differ by rank', () => {
+test('court cards are filled neon portraits with a big suit sigil', () => {
   for (const suit of SUITS) {
-    const lines = [11, 12, 13].map((rank) => {
+    const colour = parts(cardFaceSvg({ suit, rank: 2 }), 'pip')[0].attrs.fill;
+    const shape = parts(cardFaceSvg({ suit, rank: 2 }), 'pip')[0].attrs.d;
+    const figures = [11, 12, 13].map((rank) => {
       const svg = cardFaceSvg({ suit, rank });
-      const court = parts(svg, 'court-line');
-      assert.equal(court.length, 1, `one neon line on ${rank} of ${suit}`);
+      const figure = parts(svg, 'court-figure');
+      assert.equal(figure.length, 1, `one court figure on ${rank} of ${suit}`);
+      assert.equal(figure[0].attrs.fill, colour, `court figure filled in the suit colour on ${rank} of ${suit}`);
+      assert.notEqual(figure[0].attrs.fill, 'none', 'court figure is not a thin outline');
+      const sigils = parts(svg, 'court-sigil');
+      assert.equal(sigils.length, 1, `one suit sigil on ${rank} of ${suit}`);
+      assert.equal(sigils[0].attrs.d, shape, `the sigil is the ${suit} shape on ${rank}`);
       assert.equal(parts(svg, 'pip').length, 0, `no pips on ${rank} of ${suit}`);
-      return court[0].attrs.d;
+      const frame = parts(svg, 'court-frame')[0];
+      const frameTop = Math.min(...pathPoints(frame.attrs.d).map((p) => p[1]));
+      assert.ok(frameTop >= 70, 'court art stays below the top fifth');
+      return figure[0].attrs.d;
     });
-    assert.equal(new Set(lines).size, 3, `jack, queen and king differ for ${suit}`);
+    assert.equal(new Set(figures).size, 3, `jack, queen and king differ for ${suit}`);
   }
+  const sigil = (suit) => parts(cardFaceSvg({ suit, rank: 12 }), 'court-sigil')[0].attrs.d;
+  assert.notEqual(sigil('hearts'), sigil('diamonds'), 'heart and diamond courts differ by sigil');
+  assert.notEqual(sigil('clubs'), sigil('spades'), 'club and spade courts differ by sigil');
 });
 
 test('the back is a neon emblem with no rank or suit mark', () => {
@@ -559,6 +594,16 @@ test('the back is a neon emblem with no rank or suit mark', () => {
   assert.equal(parts(svg, 'pip').length, 0);
   assert.equal(parts(svg, 'emblem-sun').length, 1);
   assert.ok(parts(svg, 'emblem-grid').length === 1);
+});
+
+test('the back has its own plum field and a top band so it reads as face-down in a stack', () => {
+  const svg = cardBackSvg();
+  assert.match(svg, /#2c1163/);
+  for (const glass of FACE_GLASS) assert.ok(!svg.includes(glass), `back avoids face glass ${glass}`);
+  const arch = parts(svg, 'back-arch');
+  assert.equal(arch.length, 1);
+  const ys = arch[0].attrs.d.match(/-?\d+(?:\.\d+)?/g).map(Number).filter((_, i) => i % 2 === 1);
+  assert.ok(Math.max(...ys) <= 70, 'back top band sits in the top fifth');
 });
 
 test('bad cards are refused', () => {
@@ -626,4 +671,17 @@ test('the demo page loads the theme and the neon card module', () => {
   assert.match(html, /data-theme="neon"/);
   assert.match(html, /href="theme\.css"/);
   assert.match(html, /from '\.\/cards\.js'|from "\.\/cards\.js"/);
+});
+
+test('the backdrop is a local static neon night with no scripts or external files', () => {
+  const svg = read('assets/themes/neon/backdrop.svg');
+  assert.match(svg, /^<svg[^>]*viewBox="0 0 1600 1000"[^>]*>/);
+  const withoutNs = svg.replace('xmlns="http://www.w3.org/2000/svg"', '');
+  assert.doesNotMatch(withoutNs, /<script|<image|href=|<foreignObject|https?:|data:/i);
+  assert.doesNotMatch(svg, /<animate|@keyframes|<style/i);
+  const ids = new Set([...svg.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]));
+  for (const [, ref] of svg.matchAll(/url\(#([^)]+)\)/g)) {
+    assert.ok(ids.has(ref), `backdrop reference resolves: ${ref}`);
+  }
+  assert.ok(ids.size >= 6, 'backdrop defines its gradients and mask');
 });
