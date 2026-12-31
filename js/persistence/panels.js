@@ -13,21 +13,38 @@ export function createPanel({ id, title, content = [], footer = [], onOpen, onCl
   const inner = document.createElement('div');
   inner.className = 'panel-inner';
 
+  const header = document.createElement('div');
+  header.className = 'panel-header';
+
   const heading = document.createElement('h2');
   heading.id = `${id}-title`;
   heading.className = 'panel-title';
   heading.textContent = title;
   heading.tabIndex = -1;
 
+  const closeButton = document.createElement('button');
+  closeButton.type = 'button';
+  closeButton.className = 'panel-close';
+  closeButton.setAttribute('aria-label', 'Close');
+  closeButton.title = 'Close';
+  const closeIcon = document.createElement('span');
+  closeIcon.className = 'panel-close-icon';
+  closeIcon.setAttribute('aria-hidden', 'true');
+  closeButton.append(closeIcon);
+
+  header.append(heading, closeButton);
+
   const body = document.createElement('div');
   body.className = 'panel-body';
   body.append(...content);
 
-  const actions = document.createElement('div');
-  actions.className = 'panel-actions';
-  actions.append(...footer);
-
-  inner.append(heading, body, actions);
+  inner.append(header, body);
+  if (footer.length > 0) {
+    const actions = document.createElement('div');
+    actions.className = 'panel-actions';
+    actions.append(...footer);
+    inner.append(actions);
+  }
   dialog.append(inner);
   document.body.append(dialog);
 
@@ -58,6 +75,8 @@ export function createPanel({ id, title, content = [], footer = [], onOpen, onCl
       restoreFocus();
     }
   }
+
+  closeButton.addEventListener('click', close);
 
   dialog.addEventListener('close', () => {
     onClose?.();
@@ -90,5 +109,5 @@ export function createPanel({ id, title, content = [], footer = [], onOpen, onCl
     (focusTarget ?? heading).focus?.();
   }
 
-  return { dialog, body, heading, open, close, isOpen: () => dialog.open };
+  return { dialog, body, heading, closeButton, open, close, isOpen: () => dialog.open };
 }

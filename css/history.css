@@ -35,3 +35,77 @@
     animation: none;
   }
 }
+
+/* Classic: gold glow for what to pick up, a calm ivory dashed frame for where to put it.
+   The destination frame is positioned on the landing card rather than the whole column. */
+
+:root[data-theme="classic"] .card.is-hint-source {
+  z-index: 3;
+  box-shadow:
+    0 0 0 3px var(--highlight),
+    0 0 14px 2px rgb(255 211 77 / 52%);
+}
+
+:root[data-theme="classic"] .pile.is-hint-source {
+  z-index: 2;
+}
+
+:root[data-theme="classic"] .pile.is-hint-source::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  z-index: 4;
+  border: 3px solid var(--highlight);
+  border-radius: calc(var(--card-w) * var(--card-radius-factor) + 3px);
+  box-shadow: 0 0 14px 2px rgb(255 211 77 / 52%);
+  pointer-events: none;
+  animation: none;
+}
+
+:root[data-theme="classic"] .pile.is-hint-destination {
+  z-index: 2;
+}
+
+:root[data-theme="classic"] .pile.is-hint-destination::after {
+  content: "";
+  position: absolute;
+  inset: -5px;
+  z-index: 4;
+  border: 3px dashed rgb(255 248 227 / 96%);
+  border-radius: calc(var(--card-w) * var(--card-radius-factor) + 5px);
+  box-shadow: 0 0 12px rgb(255 248 227 / 20%);
+  pointer-events: none;
+  animation: classic-hint-pulse 1800ms ease-in-out infinite alternate;
+}
+
+:root[data-theme="classic"] .pile-tableau.is-hint-destination::after {
+  inset: auto;
+  top: calc(var(--down) * var(--step-down) + var(--up) * var(--step-up) - 5px);
+  left: -5px;
+  width: calc(var(--card-w) + 10px);
+  height: calc(var(--card-h) + 10px);
+}
+
+:root[data-theme="classic"] .status:not(:empty) {
+  color: #fff8e6;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 58%);
+  background:
+    linear-gradient(90deg, transparent, rgb(255 211 77 / 55%) 14%, rgb(255 211 77 / 55%) 86%, transparent)
+      top / 100% 1px no-repeat,
+    linear-gradient(90deg, transparent, rgb(255 211 77 / 35%) 14%, rgb(255 211 77 / 35%) 86%, transparent)
+      bottom / 100% 1px no-repeat,
+    linear-gradient(90deg, transparent, rgb(7 41 25 / 82%) 8%, rgb(7 41 25 / 82%) 92%, transparent);
+}
+
+@keyframes classic-hint-pulse {
+  from { opacity: 1; }
+  to { opacity: .72; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-theme="classic"] .pile.is-hint-source::after,
+  :root[data-theme="classic"] .pile.is-hint-destination::after {
+    animation: none;
+    opacity: 1;
+  }
+}

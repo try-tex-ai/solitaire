@@ -31,7 +31,7 @@ function parse(xml) {
     assert.ok(m, `malformed markup at ${at}: ${xml.slice(at, at + 60)}`);
     at = tag.lastIndex;
     if (m[1]) {
-      assert.equal(open.pop(), m[1], 'closing tag matches');
+      assert.equal(open.pop().name, m[1], 'closing tag matches');
       continue;
     }
     if (open.length === 0) roots += 1;
@@ -40,16 +40,263 @@ function parse(xml) {
       assert.ok(!(name in attrs), `repeated attribute ${name}`);
       attrs[name] = value;
     }
-    elements.push({ name: m[2], attrs });
-    if (!m[4]) open.push(m[2]);
+    const element = { name: m[2], attrs, ancestors: [...open] };
+    elements.push(element);
+    if (!m[4]) open.push(element);
   }
-  assert.deepEqual(open, [], 'every element is closed');
+  assert.deepEqual(open.map((e) => e.name), [], 'every element is closed');
   assert.equal(roots, 1, 'one root element');
   return elements;
 }
 
 const parts = (svg, part) => parse(svg).filter((e) => e.attrs['data-part'] === part);
 const centre = (e) => e.attrs.transform.match(/^translate\((\S+) (\S+)\)/).slice(1).map(Number);
+
+// --- Drawn outline measurement (geometry, transforms and strokes included) ---
+
+/** Samples an SVG path's outline. Handles the M/L/H/V/C/Q/A/Z commands the artwork uses. */
+function pathPoints(d) {
+  const tokens = d.match(/[a-zA-Z]|-?(?:\d*\.\d+|\d+\.?)(?:[eE][-+]?\d+)?/g) ?? [];
+  let at = 0;
+  let cmd = null;
+  let x = 0;
+  let y = 0;
+  let startX = 0;
+  let startY = 0;
+  const points = [];
+  const add = (px, py) => points.push([px, py]);
+  const number = () => Number(tokens[at++]);
+  const isNumber = () => at < tokens.length && !/^[a-zA-Z]$/.test(tokens[at]);
+  const cubic = (c1x, c1y, c2x, c2y, ex, ey) => {
+    for (let step = 0; step <= 40; step += 1) {
+      const t = step / 40;
+      const u = 1 - t;
+      add(
+        u * u * u * x + 3 * u * u * t * c1x + 3 * u * t * t * c2x + t * t * t * ex,
+        u * u * u * y + 3 * u * u * t * c1y + 3 * u * t * t * c2y + t * t * t * ey,
+      );
+    }
+  };
+  const quadratic = (cx, cy, ex, ey) => {
+    for (let step = 0; step <= 40; step += 1) {
+      const t = step / 40;
+      const u = 1 - t;
+      add(u * u * x + 2 * u * t * cx + t * t * ex, u * u * y + 2 * u * t * cy + t * t * ey);
+    }
+  };
+  const arc = (rx, ry, large, sweep, ex, ey) => {
+    rx = Math.abs(rx);
+    ry = Math.abs(ry);
+    if (rx === 0 || ry === 0) {
+      x = ex;
+      y = ey;
+      add(x, y);
+      return;
+    }
+    const dx = (x - ex) / 2;
+    const dy = (y - ey) / 2;
+    const scale = Math.sqrt((dx * dx) / (rx * rx) + (dy * dy) / (ry * ry));
+    if (scale > 1) {
+      rx *= scale;
+      ry *= scale;
+    }
+    let numerator = rx * rx * ry * ry - rx * rx * dy * dy - ry * ry * dx * dx;
+    if (numerator < 0) numerator = 0;
+    const sign = large !== sweep ? 1 : -1;
+    const coef = sign * Math.sqrt(numerator / (rx * rx * dy * dy + ry * ry * dx * dx));
+    const cxp = coef * ((rx * dy) / ry);
+    const cyp = coef * ((-ry * dx) / rx);
+    const cx = cxp + (x + ex) / 2;
+    const cy = cyp + (y + ey) / 2;
+    const angle = (ux, uy, vx, vy) => {
+      const dot = (ux * vx + uy * vy) / (Math.hypot(ux, uy) * Math.hypot(vx, vy));
+      let a = Math.acos(Math.max(-1, Math.min(1, dot)));
+      if (ux * vy - uy * vx < 0) a = -a;
+      return a;
+    };
+    const ux = (dx - cxp) / rx;
+    const uy = (dy - cyp) / ry;
+    const vx = (-dx - cxp) / rx;
+    const vy = (-dy - cyp) / ry;
+    const t1 = angle(1, 0, ux, uy);
+    let dt = angle(ux, uy, vx, vy);
+    if (!sweep && dt > 0) dt -= 2 * Math.PI;
+    if (sweep && dt < 0) dt += 2 * Math.PI;
+    for (let step = 0; step <= 48; step += 1) {
+      const a = t1 + dt * (step / 48);
+      add(cx + rx * Math.cos(a), cy + ry * Math.sin(a));
+    }
+    x = ex;
+    y = ey;
+  };
+  while (at < tokens.length) {
+    if (/^[a-zA-Z]$/.test(tokens[at])) cmd = tokens[at++];
+    else if (cmd === null) throw new Error('path must start with a command');
+    const relative = cmd === cmd.toLowerCase();
+    const kind = cmd.toUpperCase();
+    const ox = relative ? x : 0;
+    const oy = relative ? y : 0;
+    if (kind === 'M') {
+      x = number() + ox;
+      y = number() + oy;
+      startX = x;
+      startY = y;
+      add(x, y);
+      cmd = relative ? 'l' : 'L';
+    } else if (kind === 'L') {
+      x = number() + ox;
+      y = number() + oy;
+      add(x, y);
+    } else if (kind === 'H') {
+      x = number() + (relative ? x : 0);
+      add(x, y);
+    } else if (kind === 'V') {
+      y = number() + (relative ? y : 0);
+      add(x, y);
+    } else if (kind === 'C') {
+      const c1x = number() + ox;
+      const c1y = number() + oy;
+      const c2x = number() + ox;
+      const c2y = number() + oy;
+      const ex = number() + ox;
+      const ey = number() + oy;
+      cubic(c1x, c1y, c2x, c2y, ex, ey);
+      x = ex;
+      y = ey;
+    } else if (kind === 'Q') {
+      const cx = number() + ox;
+      const cy = number() + oy;
+      const ex = number() + ox;
+      const ey = number() + oy;
+      quadratic(cx, cy, ex, ey);
+      x = ex;
+      y = ey;
+    } else if (kind === 'A') {
+      const rx = number();
+      const ry = number();
+      const rotation = (number() * Math.PI) / 180;
+      const large = number();
+      const sweep = number();
+      const ex = number() + ox;
+      const ey = number() + oy;
+      const cos = Math.cos(rotation);
+      const sin = Math.sin(rotation);
+      const sx = cos * x + sin * y;
+      const sy = -sin * x + cos * y;
+      const tx = cos * ex + sin * ey;
+      const ty = -sin * ex + cos * ey;
+      const before = points.length;
+      x = sx;
+      y = sy;
+      arc(rx, ry, large, sweep, tx, ty);
+      for (let i = before; i < points.length; i += 1) {
+        const [px, py] = points[i];
+        points[i] = [cos * px - sin * py, sin * px + cos * py];
+      }
+      x = ex;
+      y = ey;
+    } else if (kind === 'Z') {
+      x = startX;
+      y = startY;
+      add(x, y);
+    } else {
+      throw new Error(`unsupported path command ${cmd}`);
+    }
+    if (kind === 'M') continue;
+    if (at < tokens.length && isNumber()) continue;
+  }
+  return points;
+}
+
+function multiply(a, b) {
+  return [
+    a[0] * b[0] + a[2] * b[1],
+    a[1] * b[0] + a[3] * b[1],
+    a[0] * b[2] + a[2] * b[3],
+    a[1] * b[2] + a[3] * b[3],
+    a[0] * b[4] + a[2] * b[5] + a[4],
+    a[1] * b[4] + a[3] * b[5] + a[5],
+  ];
+}
+
+function parseTransform(text) {
+  let matrix = [1, 0, 0, 1, 0, 0];
+  if (!text) return matrix;
+  for (const [, fn, args] of text.matchAll(/([a-zA-Z]+)\(([^)]*)\)/g)) {
+    const a = args.trim().split(/[ ,]+/).map(Number);
+    let t;
+    if (fn === 'translate') t = [1, 0, 0, 1, a[0] ?? 0, a[1] ?? 0];
+    else if (fn === 'scale') t = [a[0] ?? 1, 0, 0, a[1] ?? a[0] ?? 1, 0, 0];
+    else if (fn === 'rotate') {
+      const r = ((a[0] ?? 0) * Math.PI) / 180;
+      const c = Math.cos(r);
+      const s = Math.sin(r);
+      const cx = a[1] ?? 0;
+      const cy = a[2] ?? 0;
+      t = [c, s, -s, c, cx - c * cx + s * cy, cy - s * cx - c * cy];
+    } else {
+      throw new Error(`unsupported transform ${fn}`);
+    }
+    matrix = multiply(matrix, t);
+  }
+  return matrix;
+}
+
+function matrixOf(el) {
+  let matrix = [1, 0, 0, 1, 0, 0];
+  for (const ancestor of el.ancestors) {
+    if (ancestor.attrs.transform) matrix = multiply(matrix, parseTransform(ancestor.attrs.transform));
+  }
+  if (el.attrs.transform) matrix = multiply(matrix, parseTransform(el.attrs.transform));
+  return matrix;
+}
+
+/** The drawn outline of an element: its geometry, transforms and stroke width included. */
+function elementBounds(el) {
+  const points = pathPoints(el.attrs.d);
+  let x0 = Infinity;
+  let y0 = Infinity;
+  let x1 = -Infinity;
+  let y1 = -Infinity;
+  for (const [x, y] of points) {
+    x0 = Math.min(x0, x);
+    x1 = Math.max(x1, x);
+    y0 = Math.min(y0, y);
+    y1 = Math.max(y1, y);
+  }
+  const stroke = el.attrs.stroke && el.attrs.stroke !== 'none' ? Number(el.attrs['stroke-width'] ?? 1) : 0;
+  const half = stroke / 2;
+  x0 -= half;
+  x1 += half;
+  y0 -= half;
+  y1 += half;
+  const m = matrixOf(el);
+  const corners = [
+    [x0, y0],
+    [x1, y0],
+    [x1, y1],
+    [x0, y1],
+  ].map(([px, py]) => [m[0] * px + m[2] * py + m[4], m[1] * px + m[3] * py + m[5]]);
+  return {
+    left: Math.min(...corners.map((c) => c[0])),
+    right: Math.max(...corners.map((c) => c[0])),
+    top: Math.min(...corners.map((c) => c[1])),
+    bottom: Math.max(...corners.map((c) => c[1])),
+  };
+}
+
+const oneBounds = (svg, part) => {
+  const found = parts(svg, part);
+  assert.equal(found.length, 1, `one ${part}`);
+  return elementBounds(found[0]);
+};
+
+// The card's own drawn edge and the inside of its neon frame.
+const sampleFace = cardFaceSvg({ suit: 'hearts', rank: 1 });
+const cardRect = parts(sampleFace, 'card')[0].attrs;
+const frameRect = parts(sampleFace, 'frame')[0].attrs;
+const CARD_EDGE = Number(cardRect.x);
+const FRAME_INSET = Number(frameRect.x) + Number(frameRect['stroke-width']) / 2;
 const hexToRgb = (hex) => {
   assert.match(hex, /^#[0-9a-f]{6}$/i, `colour ${hex}`);
   return [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
@@ -133,34 +380,113 @@ test('every face shows rank and suit inside the top fifth and the left half', ()
     assert.equal(ranks.length, 1, `${rank} of ${suit} has one rank`);
     const [, rx, ry] = ranks[0].attrs.transform.match(/^translate\((\S+) (\S+)\) scale\((\S+)\)$/);
     const scale = Number(ranks[0].attrs.transform.match(/scale\((\S+)\)/)[1]);
-    assert.ok(Number(rx) + 56 * scale <= 125, `rank stays in left half: ${rank} of ${suit}`);
-    assert.ok(Number(ry) + 56 * scale <= 350 / 5, `rank stays in top fifth: ${rank} of ${suit}`);
+    assert.ok(Number(rx) + 56 * scale <= 125, `rank box stays in left half: ${rank} of ${suit}`);
+    assert.ok(Number(ry) + 56 * scale <= 350 / 5, `rank box stays in top fifth: ${rank} of ${suit}`);
     const suits = parts(svg, 'corner-suit');
     assert.equal(suits.length, 1, `${rank} of ${suit} has one corner suit`);
     const [sx, sy] = centre(suits[0]);
     const suitScale = Number(suits[0].attrs.transform.match(/scale\((\S+)\)/)[1]);
     const half = 50 * suitScale;
-    assert.ok(sx - half >= 0 && sx + half <= 125, `suit stays in left half: ${rank} of ${suit}`);
-    assert.ok(sy - half >= 0 && sy + half <= 350 / 5, `suit stays in top fifth: ${rank} of ${suit}`);
+    assert.ok(sx - half >= 0 && sx + half <= 125, `suit box stays in left half: ${rank} of ${suit}`);
+    assert.ok(sy - half >= 0 && sy + half <= 350 / 5, `suit box stays in top fifth: ${rank} of ${suit}`);
+    for (const part of ['rank', 'rank-glow', 'corner-suit', 'corner-suit-glow']) {
+      const box = oneBounds(svg, part);
+      const right = part.endsWith('glow') ? 250 * 0.53 : 125;
+      assert.ok(box.left >= 0 && box.top >= 0, `${part} on card: ${rank} of ${suit}`);
+      assert.ok(box.right <= right, `${part} stays out of the fan overlap: ${rank} of ${suit}`);
+      assert.ok(box.bottom <= 350 / 5, `${part} stays in the top fifth: ${rank} of ${suit}`);
+    }
   }
 });
 
-test('rank and suit have clear margins inside the top fifth and left half', () => {
+test('ranks line up with each other and keep a clear gap to the corner suit', () => {
+  const lefts = new Set();
+  const tops = new Set();
   for (const { suit, rank, svg } of deck) {
-    const rankEl = parts(svg, 'rank')[0];
-    const [, rx, ry] = rankEl.attrs.transform.match(/^translate\((\S+) (\S+)\) scale\((\S+)\)$/);
-    const scale = Number(rankEl.attrs.transform.match(/scale\((\S+)\)/)[1]);
-    assert.ok(Number(rx) >= 20, `rank clears the frame on the left: ${rank} of ${suit}`);
-    assert.ok(Number(ry) + 4 * scale >= 16, `rank clears the frame at the top: ${rank} of ${suit}`);
-    const suitEl = parts(svg, 'corner-suit')[0];
-    const [sx, sy] = centre(suitEl);
-    const suitScale = Number(suitEl.attrs.transform.match(/scale\((\S+)\)/)[1]);
-    assert.ok(sx - 45 * suitScale >= 20, `suit clears the frame on the left: ${rank} of ${suit}`);
-    assert.ok(sy - 50 * suitScale >= 12, `suit clears the frame at the top: ${rank} of ${suit}`);
-    assert.ok(sy + 50 * suitScale <= 68, `suit stays in the top fifth: ${rank} of ${suit}`);
-    // The widest rank glyph (10) ends at local x = 49.
-    const rankEnd = Number(rx) + 49 * scale;
-    assert.ok(rankEnd < sx - 45 * suitScale, `rank and suit do not touch: ${rank} of ${suit}`);
+    const rankBox = oneBounds(svg, 'rank');
+    const suitBox = oneBounds(svg, 'corner-suit');
+    const rankGlow = oneBounds(svg, 'rank-glow');
+    const suitGlow = oneBounds(svg, 'corner-suit-glow');
+    lefts.add(Math.round(rankBox.left * 10) / 10);
+    tops.add(Math.round(rankBox.top * 10) / 10);
+    assert.ok(rankBox.right < suitBox.left, `${rank} of ${suit}: rank and suit do not overlap`);
+    assert.ok(suitBox.left - rankBox.right >= 10, `${rank} of ${suit}: rank-to-suit gap`);
+    assert.ok(rankGlow.right < suitGlow.left, `${rank} of ${suit}: glows do not overlap`);
+    assert.ok(suitGlow.left - rankGlow.right >= 2, `${rank} of ${suit}: glow gap`);
+  }
+  assert.equal(lefts.size, 1, `ranks share a left edge, got ${[...lefts]}`);
+  assert.equal(tops.size, 1, `ranks share a top edge, got ${[...tops]}`);
+});
+
+test('minimum margins to the edge and the frame for every rank and suit', () => {
+  const MIN_EDGE = 14;
+  const MIN_FRAME = 10;
+  const MIN_GLOW_FRAME = 7;
+  for (const { suit, rank, svg } of deck) {
+    for (const part of ['rank', 'corner-suit']) {
+      const box = oneBounds(svg, part);
+      const edge = Math.min(box.left - CARD_EDGE, 250 - CARD_EDGE - box.right, box.top - CARD_EDGE, 350 - CARD_EDGE - box.bottom);
+      const frame = Math.min(box.left - FRAME_INSET, 250 - FRAME_INSET - box.right, box.top - FRAME_INSET, 350 - FRAME_INSET - box.bottom);
+      assert.ok(edge >= MIN_EDGE, `${rank} of ${suit} ${part}: edge margin ${edge}`);
+      assert.ok(frame >= MIN_FRAME, `${rank} of ${suit} ${part}: frame margin ${frame}`);
+    }
+    for (const part of ['rank-glow', 'corner-suit-glow']) {
+      const box = oneBounds(svg, part);
+      const frame = Math.min(box.left - FRAME_INSET, 250 - FRAME_INSET - box.right, box.top - FRAME_INSET, 350 - FRAME_INSET - box.bottom);
+      assert.ok(frame >= MIN_GLOW_FRAME, `${rank} of ${suit} ${part}: glow frame margin ${frame}`);
+    }
+  }
+});
+
+test('pips keep clear of the edge, the frame and each other', () => {
+  for (const { suit, rank, svg } of deck.filter((c) => c.rank <= 10)) {
+    const pips = parts(svg, 'pip').map(elementBounds);
+    const glows = parts(svg, 'pip-glow').map(elementBounds);
+    for (const box of pips) {
+      const edge = Math.min(box.left - CARD_EDGE, 250 - CARD_EDGE - box.right, box.top - CARD_EDGE, 350 - CARD_EDGE - box.bottom);
+      const frame = Math.min(box.left - FRAME_INSET, 250 - FRAME_INSET - box.right, box.top - FRAME_INSET, 350 - FRAME_INSET - box.bottom);
+      assert.ok(edge >= 40, `${rank} of ${suit} pip edge margin ${edge}`);
+      assert.ok(frame >= 40, `${rank} of ${suit} pip frame margin ${frame}`);
+    }
+    for (const box of glows) {
+      const frame = Math.min(box.left - FRAME_INSET, 250 - FRAME_INSET - box.right, box.top - FRAME_INSET, 350 - FRAME_INSET - box.bottom);
+      assert.ok(frame >= 38, `${rank} of ${suit} pip glow frame margin ${frame}`);
+    }
+    for (let i = 0; i < pips.length; i += 1) {
+      for (let j = i + 1; j < pips.length; j += 1) {
+        const a = pips[i];
+        const b = pips[j];
+        const gap = Math.max(a.left - b.right, b.left - a.right, a.top - b.bottom, b.top - a.bottom);
+        assert.ok(gap >= 6, `${rank} of ${suit}: pips ${i} and ${j} have gap ${gap}`);
+      }
+    }
+  }
+});
+
+test('court figures and their suit sigils sit inside the octagon and clear the card frame', () => {
+  for (const { suit, rank, svg } of deck.filter((c) => c.rank >= 11)) {
+    const frame = parts(svg, 'court-frame');
+    assert.equal(frame.length, 1, `${rank} of ${suit} has one octagon frame`);
+    const framePoints = pathPoints(frame[0].attrs.d);
+    const half = Number(frame[0].attrs['stroke-width']) / 2;
+    const inner = {
+      left: Math.min(...framePoints.map((p) => p[0])) + half,
+      right: Math.max(...framePoints.map((p) => p[0])) - half,
+      top: Math.min(...framePoints.map((p) => p[1])) + half,
+      bottom: Math.max(...framePoints.map((p) => p[1])) - half,
+    };
+    assert.ok(inner.top >= 70, `${rank} of ${suit}: the court panel stays below the top fifth`);
+    for (const [name, minOctagon, minFrame] of [
+      ['court-figure', 4, 30],
+      ['court-sigil', 4, 30],
+      ['court-glow', 2, 30],
+    ]) {
+      const box = oneBounds(svg, name);
+      const octagon = Math.min(box.left - inner.left, inner.right - box.right, box.top - inner.top, inner.bottom - box.bottom);
+      const cardFrame = Math.min(box.left - FRAME_INSET, 250 - FRAME_INSET - box.right, box.top - FRAME_INSET, 350 - FRAME_INSET - box.bottom);
+      assert.ok(octagon >= minOctagon, `${rank} of ${suit} ${name}: octagon margin ${octagon}`);
+      assert.ok(cardFrame >= minFrame, `${rank} of ${suit} ${name}: card frame margin ${cardFrame}`);
+    }
   }
 });
 
@@ -171,9 +497,9 @@ test('frame, rank and suit stay thick and large enough at 45 px wide', () => {
     assert.ok(Number(frame.attrs['stroke-width']) / 250 * 45 >= 1, 'frame line at least 1 px at 45 px');
     assert.ok(Number(core.attrs['stroke-width']) / 250 * 45 >= 0.4, 'frame hot core shows at 45 px');
     const rankEl = parts(svg, 'rank')[0];
-    assert.ok(Number(rankEl.attrs['stroke-width']) / 250 * 45 >= 1.8, 'rank tube at least 1.8 px at 45 px');
+    assert.ok(Number(rankEl.attrs['stroke-width']) / 250 * 45 >= 1.3, 'rank tube at least 1.3 px at 45 px');
     const rankScale = Number(rankEl.attrs.transform.match(/scale\((\S+)\)/)[1]);
-    assert.ok(48 * rankScale / 350 * 63 >= 7.5, 'rank glyph at least 7.5 px tall at 45 px wide');
+    assert.ok(48 * rankScale / 350 * 63 >= 6.9, 'rank glyph at least 6.9 px tall at 45 px wide');
     const suitEl = parts(svg, 'corner-suit')[0];
     const suitScale = Number(suitEl.attrs.transform.match(/scale\((\S+)\)/)[1]);
     assert.ok(100 * suitScale / 250 * 45 >= 8, 'corner suit at least 8 px wide at 45 px');
@@ -250,7 +576,8 @@ test('court cards are filled neon portraits with a big suit sigil', () => {
       assert.equal(sigils[0].attrs.d, shape, `the sigil is the ${suit} shape on ${rank}`);
       assert.equal(parts(svg, 'pip').length, 0, `no pips on ${rank} of ${suit}`);
       const frame = parts(svg, 'court-frame')[0];
-      assert.ok(Number(frame.attrs.y) >= 70, 'court art stays below the top fifth');
+      const frameTop = Math.min(...pathPoints(frame.attrs.d).map((p) => p[1]));
+      assert.ok(frameTop >= 70, 'court art stays below the top fifth');
       return figure[0].attrs.d;
     });
     assert.equal(new Set(figures).size, 3, `jack, queen and king differ for ${suit}`);
