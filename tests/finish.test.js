@@ -16,6 +16,7 @@ import { stateProblems } from '../js/rules/validate.js';
 import { isWon } from '../js/rules/win.js';
 import { canFinish, nextFinishMove } from '../js/finish/rules.js';
 import { FINISH_TIMING, createFinishRunner, finishStepMs } from '../js/finish/runner.js';
+import { installFinish } from '../js/finish/index.js';
 import { assertWhole } from './helpers.js';
 
 function wonState(drawCount = 1, suitOrder = SUITS) {
@@ -606,4 +607,209 @@ test('the Finish button colours come from the theme custom properties', () => {
   for (const name of ['--highlight', '--highlight-ink', '--win-shadow', '--drop-hover-ring']) {
     assert.match(rules, new RegExp(`var\\(${name}\\)`), name);
   }
+});
+
+function fakeElement(tag) {
+  const classes = new Set();
+  const attributes = new Map();
+  const listeners = new Map();
+  const element = {
+    tagName: tag.toUpperCase(),
+    children: [],
+    hidden: false,
+    disabled: false,
+    type: '',
+    className: '',
+    textContent: '',
+    title: '',
+    parentElement: null,
+    classList: {
+      add: (...names) => names.forEach((name) => classes.add(name)),
+      remove: (...names) => names.forEach((name) => classes.delete(name)),
+      contains: (name) => classes.has(name),
+      toggle(name, force) {
+        const on = force === undefined ? !classes.has(name) : Boolean(force);
+        if (on) classes.add(name);
+        else classes.delete(name);
+        return on;
+      },
+    },
+    append(...nodes) {
+      for (const node of nodes) {
+        node.parentElement = element;
+        element.children.push(node);
+      }
+    },
+    contains(node) {
+      return node === element || element.children.some((child) => child.contains?.(node));
+    },
+    setAttribute(name, value) {
+      attributes.set(name, String(value));
+    },
+    getAttribute(name) {
+      return attributes.has(name) ? attributes.get(name) : null;
+    },
+    removeAttribute(name) {
+      attributes.delete(name);
+    },
+    addEventListener(type, fn) {
+      if (!listeners.has(type)) listeners.set(type, []);
+      listeners.get(type).push(fn);
+    },
+    fire(type, event = {}) {
+      for (const fn of listeners.get(type) ?? []) fn(event);
+    },
+    closest() {
+      return null;
+    },
+  };
+  return element;
+}
+
+function finishDom() {
+  const titleBox = fakeElement('div');
+  const heading = fakeElement('h1');
+  const toolbar = fakeElement('header');
+  const table = fakeElement('main');
+  const body = fakeElement('body');
+  titleBox.append(heading);
+  toolbar.children.push(titleBox, fakeElement('button'));
+  heading.closest = (selector) => (selector === '.toolbar-title' ? titleBox : null);
+  toolbar.querySelector = (selector) => (selector === 'h1' ? heading : null);
+  table.closest = (selector) => (selector === '.table' ? table : null);
+
+  const buttons = [];
+  const listeners = new Map();
+  const document = {
+    body,
+    createElement(tag) {
+      const element = fakeElement(tag);
+      if (tag === 'button') buttons.push(element);
+      return element;
+    },
+    querySelector(selector) {
+      if (selector === '.toolbar') return toolbar;
+      if (selector === '.table') return table;
+      return null;
+    },
+    addEventListener(type, fn) {
+      if (!listeners.has(type)) listeners.set(type, []);
+      listeners.get(type).push(fn);
+    },
+    fire(type, event) {
+      for (const fn of listeners.get(type) ?? []) fn(event);
+    },
+  };
+  return { titleBox, heading, toolbar, table, body, buttons, document, listeners };
+}
+
+function withFinish(game, run) {
+  const dom = finishDom();
+  const hadDocument = 'document' in globalThis;
+  const previousDocument = globalThis.document;
+  const originalSetTimeout = globalThis.setTimeout;
+  const originalClearTimeout = globalThis.clearTimeout;
+  globalThis.document = dom.document;
+  globalThis.setTimeout = () => 1;
+  globalThis.clearTimeout = () => {};
+  let finish;
+  try {
+    finish = installFinish(game);
+    return run({ ...dom, finish });
+  } finally {
+    if (hadDocument) globalThis.document = previousDocument;
+    else delete globalThis.document;
+    globalThis.setTimeout = originalSetTimeout;
+    globalThis.clearTimeout = originalClearTimeout;
+  }
+}
+
+test('the Finish button lives in the toolbar title, hidden until the board can finish', () => {
+  const store = createStore();
+  const announced = [];
+  const game = { store, announce: (text) => announced.push(text) };
+  const near = reverseFinishable(2, 1);
+
+  withFinish(game, ({ titleBox, heading, table, buttons, document, finish }) => {
+    assert.equal(buttons.length, 1);
+    const button = buttons[0];
+    assert.equal(titleBox.children.includes(button), true, 'the button sits in the toolbar title');
+    assert.equal(table.children.includes(button), false, 'the button is no longer below the board');
+    assert.equal(button.hidden, true, 'hidden before the first deal');
+
+    store.replace(near, { cause: 'load' });
+    assert.equal(button.hidden, false);
+    assert.equal(button.textContent, 'Finish');
+    assert.equal(button.disabled, false);
+    assert.equal(button.getAttribute('aria-label'), 'Finish the game automatically');
+    assert.equal(button.getAttribute('aria-keyshortcuts'), 'A');
+    assert.equal(button.title, 'Finish the game automatically (A)');
+    assert.equal(heading.classList.contains('is-finish-ready'), true);
+
+    // Clicking starts the run and keeps the Finishing… state.
+    button.fire('click');
+    assert.equal(finish.isRunning(), true);
+    assert.equal(button.textContent, 'Finishing…');
+    assert.equal(button.disabled, true);
+    assert.equal(button.getAttribute('aria-busy'), 'true');
+    assert.equal(heading.classList.contains('is-finish-ready'), true);
+
+    // Escape still stops the run and gives the title back to the heading's text.
+    let prevented = false;
+    document.fire('keydown', {
+      key: 'Escape',
+      repeat: false,
+      defaultPrevented: false,
+      isComposing: false,
+      altKey: false,
+      ctrlKey: false,
+      metaKey: false,
+      target: fakeElement('body'),
+      preventDefault() { prevented = true; },
+    });
+    assert.equal(prevented, true);
+    assert.equal(finish.isRunning(), false);
+    assert.equal(button.textContent, 'Finish');
+    assert.equal(button.getAttribute('aria-busy'), null);
+    assert.equal(announced.includes('Finish stopped.'), true);
+
+    // The A key still starts it.
+    let keyPrevented = false;
+    document.fire('keydown', {
+      key: 'a',
+      repeat: false,
+      defaultPrevented: false,
+      isComposing: false,
+      altKey: false,
+      ctrlKey: false,
+      metaKey: false,
+      target: fakeElement('body'),
+      preventDefault() { keyPrevented = true; },
+    });
+    assert.equal(keyPrevented, true);
+    assert.equal(finish.isRunning(), true);
+    finish.stop();
+
+    store.newGame({ seed: 5, drawCount: 1 });
+    assert.equal(button.hidden, true);
+    assert.equal(heading.classList.contains('is-finish-ready'), false);
+  });
+});
+
+test('the Finish button is out of flow over the title, so the toolbar cannot change size', () => {
+  const css = readFileSync(fileURLToPath(new URL('../css/finish.css', import.meta.url)), 'utf8');
+  const rules = css.replace(/\/\*[\s\S]*?\*\//g, '');
+  const buttonRule = rules.match(/\.finish-button\s*\{([^}]*)\}/)[1];
+  assert.match(buttonRule, /position:\s*absolute/, 'out of the toolbar flow');
+  assert.match(buttonRule, /width:\s*max-content/, 'never wraps its label');
+  assert.match(rules, /\.toolbar-title\s*\{[^}]*position:\s*relative/s, 'anchored to the title');
+  assert.match(rules, /\.finish-button\[hidden\]\s*\{[^}]*display:\s*none/s);
+  assert.match(rules, /h1\.is-finish-ready/, 'the title fades while the button shows');
+  assert.match(rules, /:root\[data-theme\][^{]*is-finish-ready[^{]*\{[^}]*color:\s*transparent/s);
+  assert.doesNotMatch(rules, /h1\s+\.finish-button/, 'theme rules reach the button as a sibling of the heading');
+  assert.match(rules, /\.finish-button:active:not\(:disabled\)\s*\{[^}]*translateY\(-50%\)/s, 'pressing keeps it centred');
+  assert.doesNotMatch(rules, /infinite/i, 'nothing flashes');
+
+  const html = readFileSync(fileURLToPath(new URL('../index.html', import.meta.url)), 'utf8');
+  assert.match(html, /<div class="toolbar-title"><h1>Klondike<\/h1><\/div>/);
 });

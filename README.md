@@ -21,7 +21,7 @@ Move all 52 cards to the four foundations, each suit in order from ace to king.
   top card back to a column.
 - **Draw one or draw three**: choose in the bar at the top. It counts from the next new game.
 - **Finishing**: when the stock and waste are empty and every card in the columns is face up,
-  a **Finish** button appears below the board. It sends the remaining cards to the
+  a **Finish** button appears in the toolbar at the top, in the title's place. It sends the remaining cards to the
   foundations one after another and ends in the usual win. It never starts by itself. A
   click on the table, Escape, Undo or New game stops it cleanly, and each card it plays is
   a normal move, so Undo takes back one card at a time (including during the run).
@@ -173,6 +173,15 @@ npm test
 ```
 
 This uses Node's own test runner, so there is no `npm install`.
+
+The Settings and Statistics panels also have a browser check. It opens each panel in every
+theme at the computer and phone sizes, measures that neither scrolls, and checks the X close
+button stays in reach and large enough to tap. It needs Playwright's Chromium, which is not a
+dependency of the game:
+
+```
+NODE_PATH=/path/to/node_modules node scripts/check-settings-panel.js
+```
 
 ## Working on it
 
