@@ -47,6 +47,13 @@
   line-height: 1.4;
 }
 
+@media (max-aspect-ratio: 4/5) {
+  :root[data-theme="woodblock"] body {
+    background-image: url("table-portrait.svg");
+    background-position: center bottom;
+  }
+}
+
 :root[data-theme="woodblock"] a {
   color: var(--wb-vermilion-dark);
   text-underline-offset: 2px;
