@@ -1,0 +1,3 @@
+/* PIECE (a): what the player has picked up, and later dragging and keyboard focus. */
+.card { touch-action: manipulation; }
+.card.is-selected { box-shadow: 0 0 0 3px var(--highlight); }

@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Klondike Solitaire</title>
+  <meta name="description" content="Classic Klondike solitaire in the browser.">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/table.css">
+  <link rel="stylesheet" href="css/cards.css">
+  <link rel="stylesheet" href="css/input.css">
+  <link rel="stylesheet" href="css/history.css">
+  <link rel="stylesheet" href="css/score.css">
+  <link rel="stylesheet" href="css/animations.css">
+  <link rel="stylesheet" href="css/settings.css">
+</head>
+<body>
+  <!-- Each slot belongs to one piece, which fills it from its own module. See ARCHITECTURE.md. -->
+  <header class="toolbar">
+    <h1>Klondike</h1>
+    <button type="button" id="new-game">New game</button>
+    <div class="slot" id="slot-history"></div>
+    <div class="slot" id="slot-settings"></div>
+    <div class="slot" id="slot-score"></div>
+  </header>
+  <main class="table">
+    <div id="board" class="board"></div>
+  </main>
+  <p id="status" class="status" role="status" aria-live="polite"></p>
+  <noscript>This game needs JavaScript.</noscript>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

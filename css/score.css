@@ -1,0 +1,2 @@
+/* PIECE (d): the score, move count and timer in #slot-score. */
+#slot-score { margin-left: auto; font-variant-numeric: tabular-nums; }
