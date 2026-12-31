@@ -15,10 +15,12 @@
   label { display: inline-flex; gap: 6px; align-items: center; min-height: 44px; }
   #table { flex: 1; min-height: 0; padding: 16px; overflow: hidden; background: #1f5c56; }
   #piles { display: flex; justify-content: flex-end; gap: 2%; }
-  .pile { width: clamp(44px, 12%, 96px); aspect-ratio: 5 / 7; border: 2px solid #ffffff55;
-    border-radius: 8px; background: #0000001f; }
-  .pile::after { content: "A"; display: grid; place-items: center; height: 100%; color: #ffffff80;
+  .pile { position: relative; width: clamp(44px, 12%, 96px); aspect-ratio: 5 / 7;
+    border-radius: 8px; background: #0000001f; box-shadow: inset 0 0 0 2px #ffffff55; }
+  .pile:empty::after { content: "A"; display: grid; place-items: center; height: 100%; color: #ffffff80;
     font: 700 clamp(18px, 4vw, 32px)/1 Georgia, serif; }
+  .pile .card { position: absolute; inset: 0; }
+  .pile .card svg { display: block; width: 100%; height: 100%; }
 </style>
 </head>
 <body>
@@ -28,9 +30,7 @@
   <span id="status" role="status">Ready</span>
 </div>
 <main id="table">
-  <div id="piles">
-    <div class="pile"></div><div class="pile"></div><div class="pile"></div><div class="pile"></div>
-  </div>
+  <div id="piles"></div>
 </main>
 <script type="module">
   import { startCelebration } from './flock.js';
@@ -55,6 +55,39 @@
   }
   const ready = Promise.all([...art.values()].map((image) => image.decode().catch(() => {})));
 
+  const piles = document.getElementById('piles');
+  const pileEls = new Map();
+  for (const suit of suits) {
+    const pile = document.createElement('div');
+    pile.className = 'pile';
+    pile.dataset.suit = suit;
+    piles.append(pile);
+    pileEls.set(suit, pile);
+  }
+
+  // Each foundation shows its top card (the last child) over the rest.
+  function fillPiles() {
+    for (const suit of suits) {
+      const pile = pileEls.get(suit);
+      if (pile.children.length === 13) continue;
+      pile.replaceChildren();
+      for (let rank = 1; rank <= 13; rank += 1) {
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.dataset.rank = String(rank);
+        card.innerHTML = cardFaceSvg({ suit, rank });
+        pile.append(card);
+      }
+    }
+  }
+  fillPiles();
+
+  function removeFoundationCard({ suit, rank }) {
+    const pile = pileEls.get(suit);
+    const card = pile && [...pile.children].find((el) => el.dataset.rank === String(rank));
+    if (card) card.remove();
+  }
+
   function drawCard(ctx, card, width, height) {
     const image = art.get(`${card.suit}-${card.rank}`);
     if (image?.complete && image.naturalWidth > 0) {
@@ -65,8 +98,11 @@
   }
 
   let done = 0;
+  let leaving = 0;
   play.addEventListener('click', async () => {
     await ready;
+    fillPiles();
+    leaving = 0;
     const box = table.getBoundingClientRect();
     const origins = [...document.querySelectorAll('.pile')].map((pile) => {
       const r = pile.getBoundingClientRect();
@@ -78,9 +114,14 @@
       origins,
       reducedMotion: reduced.checked,
       drawCard,
+      onCardLeave: (card) => {
+        removeFoundationCard(card);
+        leaving += 1;
+        status.textContent = `Left the piles: ${leaving} / ${cards.length}`;
+      },
       onDone: () => { done += 1; status.textContent = `Finished (${done})`; },
     });
-    status.textContent = 'Playing: click, tap or press Escape to stop';
+    if (leaving === 0) status.textContent = 'Playing: click, tap or press Escape to stop';
   });
 </script>
 </body>

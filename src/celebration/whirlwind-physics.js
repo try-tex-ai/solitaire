@@ -164,6 +164,19 @@ export function createShow({ cards = [], origins = [], width = 0, height = 0 }) 
   };
 }
 
+/**
+ * The cards in first-leaving order. Each suit runs from king down to ace, so
+ * a late frame can report every card due since the last one in launch order.
+ */
+export function takeoffOrder(show) {
+  if (!show || !show.items) return [];
+  return [...show.items].sort((a, b) =>
+    a.delay - b.delay
+    || (b.card?.rank ?? 0) - (a.card?.rank ?? 0)
+    || a.pile - b.pile
+    || a.index - b.index);
+}
+
 /** The container changed size: the piles keep their size and move in proportion. */
 export function resizeShow(show, width, height) {
   if (!show || !(width > 0) || !(height > 0)) return false;

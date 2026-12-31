@@ -16,7 +16,8 @@ const playing = new WeakMap(); // container -> stop()
 
 /** See README.md in this directory for the interface. */
 export function startCelebration({
-  container, cards = [], origins = [], reducedMotion, onDone, drawCard = defaultDrawCard,
+  container, cards = [], origins = [], reducedMotion, onDone, onCardLeave,
+  drawCard = defaultDrawCard,
 }) {
   playing.get(container)?.();
 
@@ -51,6 +52,38 @@ export function startCelebration({
   let positionBefore = null; // the inline position we replaced, if we did
   const sprites = new Map(); // body id -> picture of its card
   const rims = new Map(); // "colour width height" -> coloured rim
+  const reported = new Set(); // cards the canvas has already shown leaving
+
+  function reportLeaving(stamps) {
+    if (typeof onCardLeave !== 'function') return;
+    for (const { body, index } of stamps) {
+      if (ended) return;
+      if (index !== 0) continue;
+      const key = `${body.card.suit}-${body.card.rank}`;
+      if (reported.has(key)) continue;
+      reported.add(key);
+      try {
+        onCardLeave({ suit: body.card.suit, rank: body.card.rank });
+      } catch {
+        // An error in the caller's callback must not break the show.
+      }
+    }
+  }
+
+  function reportStill(items) {
+    if (typeof onCardLeave !== 'function') return;
+    for (const { card } of items) {
+      if (ended) return;
+      const key = `${card.suit}-${card.rank}`;
+      if (reported.has(key)) continue;
+      reported.add(key);
+      try {
+        onCardLeave({ suit: card.suit, rank: card.rank });
+      } catch {
+        // An error in the caller's callback must not break the show.
+      }
+    }
+  }
 
   function finish() {
     if (ended) return;
@@ -187,7 +220,10 @@ export function startCelebration({
     if (width === 0 || height === 0) return;
     ctx.fillStyle = 'rgba(12, 28, 34, 0.45)';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
-    for (const item of stillLayout({ cards, origins, width, height })) {
+    const items = stillLayout({ cards, origins, width, height });
+    reportStill(items);
+    if (ended) return;
+    for (const item of items) {
       const { card, width: w, height: h } = item;
       place(item.x, item.y, item.angle);
       ctx.translate(-w / 2, -h / 2);
@@ -216,7 +252,10 @@ export function startCelebration({
         if (width > 0 && height > 0) {
           const spacing = Math.max(5, sim.origins[0].width * 0.12) * sparse;
           // A long gap is a pause, not a jump: never catch up more than 0.1 s.
-          advance(sim, Math.min(elapsed, 0.1), spacing).forEach(paintStamp);
+          const stamps = advance(sim, Math.min(elapsed, 0.1), spacing);
+          reportLeaving(stamps);
+          if (ended) return;
+          stamps.forEach(paintStamp);
           const flying = new Set(sim.active.map((body) => body.id));
           for (const [id, sprite] of sprites) {
             if (flying.has(id)) continue;

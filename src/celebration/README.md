@@ -17,6 +17,7 @@ celebration.stop(); // end it early
 | `origins` | Four `{ x, y, width, height }` boxes in CSS pixels, measured from the container's inner top left corner (inside its border), **in the order clubs, diamonds, hearts, spades**. If your piles can hold any suit, sort the boxes to match. |
 | `reducedMotion` | `true` for the still picture, `false` for the full show. If left out, the player's system setting decides. |
 | `onDone` | Called once, without arguments, after everything is cleaned up. |
+| `onCardLeave({ suit, rank })` | Optional. Called exactly once for each card, in the same frame in which that card is first drawn moving off its foundation. Until that call the show does not draw the card, because the board still shows it; from that frame on the show draws it and the board hides it, showing the next card below. Cards of one suit leave from the top down, king to ace. A late frame reports every card due since the last. With reduced motion, all the cards the still picture shows are reported in its first frame. Never called after `stop()` or `onDone`. If it throws, the error is ignored and the show continues. |
 | `drawCard(ctx, card, width, height)` | Optional. Draws one card face in the box from 0, 0 to width, height. It is called once per card and the picture is reused, so load any images first. |
 | `drawCardBack(ctx, width, height)` | Optional. Draws the back of a card in the box from 0, 0 to width, height. The game supplies the active theme's back here; celebrations that show backs should use it. |
 
@@ -41,6 +42,10 @@ What to expect:
 The game's `js/animations/index.js` passes both `drawCard` and `drawCardBack` from the active
 theme, preloaded. The default drawing functions in `card-art.js` are `drawCard` and
 `drawCardBack`.
+
+The game also passes `onCardLeave` so that each foundation empties as its cards take off. A show
+must still draw correctly when the option is left out: a standalone demo or test does not have
+to supply it.
 
 Files: `physics.js` (pure motion calculations), `card-art.js` (card drawing),
 `celebration.js` (canvas, input and clean-up), `registry.js` (the list of celebrations)

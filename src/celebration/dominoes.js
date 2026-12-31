@@ -15,7 +15,7 @@ function clamp(value, lo, hi) {
 
 /** The dominoes win celebration. It has the same interface as celebration.js. */
 export function startCelebration({
-  container, cards = [], origins = [], reducedMotion, onDone, drawCard = defaultDrawCard,
+  container, cards = [], origins = [], reducedMotion, onCardLeave, onDone, drawCard = defaultDrawCard,
 }) {
   playing.get(container)?.();
 
@@ -52,6 +52,7 @@ export function startCelebration({
   let elapsed = 0;
   let lastNow = null;
   const sprites = new Map(); // item index -> canvas picture of its card
+  const reported = new Set(); // item indexes already passed to onCardLeave
 
   function finish() {
     if (ended) return;
@@ -265,20 +266,40 @@ export function startCelebration({
     if (withSparkles) drawSparkles(sparklesAt(sim, time));
   }
 
+  function reportLeaving(time) {
+    if (typeof onCardLeave !== 'function' || !sim || ended) return;
+    for (let i = 0; i < sim.items.length; i += 1) {
+      if (ended) return;
+      if (reported.has(i) || time < sim.items[i].hopDelay) continue;
+      reported.add(i);
+      const { suit, rank } = sim.items[i].card;
+      try {
+        onCardLeave({ suit, rank });
+      } catch {
+        // A caller's callback must not stop or freeze the celebration.
+      }
+    }
+  }
+
   function drawStill() {
-    clearCanvas();
     if (!ctx || !sim || width <= 0 || height <= 0) return;
+    reportLeaving(Infinity);
+    if (ended) return;
+    clearCanvas();
     drawPoses(posesAt(sim, sim.fallEnd + 0.001), false, 0);
   }
 
   function draw(time) {
-    clearCanvas();
     if (!ctx || !sim || width <= 0 || height <= 0) return;
+    reportLeaving(time);
+    if (ended) return;
+    clearCanvas();
     drawPoses(posesAt(sim, time), true, time);
   }
 
   function frame(now) {
     frameId = null;
+    if (ended) return;
     guarded(() => {
       if (lastNow === null) lastNow = now;
       const step = clamp((now - lastNow) / 1000, 0, 0.25);
@@ -295,6 +316,7 @@ export function startCelebration({
       }
       prepareSprites();
       draw(elapsed);
+      if (ended) return;
       frameId = win.requestAnimationFrame(frame);
     });
   }
@@ -328,9 +350,11 @@ export function startCelebration({
     prepareSprites();
     if (still) {
       drawStill();
+      if (ended) return;
       timer = win.setTimeout(finish, TIMING.still);
     } else {
       draw(0);
+      if (ended) return;
       timer = win.setTimeout(finish, Math.ceil(sim.safety * 1000));
       frameId = win.requestAnimationFrame(frame);
     }

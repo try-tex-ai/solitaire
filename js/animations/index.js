@@ -9,6 +9,7 @@ import {
 } from '../../src/celebration/card-art.js';
 import * as classicArt from '../../assets/cards/card-art.js';
 import { allCards, celebrationOrigins, planAnimations, winStep } from './plan.js';
+import { createFoundationBoard } from './foundations.js';
 import { SURPRISE, createCelebrationChooser } from './choice.js';
 
 const REDUCE_MOTION = '(prefers-reduced-motion: reduce)';
@@ -91,6 +92,9 @@ export function installAnimations(game) {
   let snappedOnPress = false; // pointerdown stopped a card in flight
   const chooser = createCelebrationChooser({ celebrations: CELEBRATIONS });
   const currentChoice = () => game.settings?.get('celebration') ?? SURPRISE;
+  const foundations = createFoundationBoard({
+    renderer, getState: () => store.getState(), doc: document,
+  });
 
   function cancelAnimations() {
     for (const [el, animation] of running) {
@@ -190,6 +194,7 @@ export function installAnimations(game) {
         console.error('Could not stop the old celebration', error);
       }
     }
+    foundations.restore();
     winLayer?.remove();
     winLayer = null;
     panel?.remove();
@@ -240,6 +245,7 @@ export function installAnimations(game) {
 
     const layer = createLayer();
     winLayer = layer;
+    const foundationShow = foundations.begin(state);
 
     const { cards, origins } = sceneFor(layer, state);
     const entry = chooser.next(currentChoice());
@@ -249,8 +255,14 @@ export function installAnimations(game) {
     const done = () => {
       layer.remove();
       if (winLayer === layer) winLayer = null;
-      if (generation !== mine) return;
+      if (generation !== mine) {
+        foundationShow.restore();
+        return;
+      }
       if (celebration === handle) celebration = null;
+      // If the whole show took every card off, the foundations stay empty
+      // behind the win message. A show stopped before then puts them back.
+      if (!foundationShow.foundationsEmptied()) foundationShow.restore();
       // Let a click that ended the show (New game, Undo) run first, so the
       // message cannot appear for a game that is already over.
       queueMicrotask(() => showWinMessage(mine));
@@ -264,10 +276,12 @@ export function installAnimations(game) {
         reducedMotion: reduceMotion(),
         drawCard: drawCardArt,
         drawCardBack: drawCardBackArt,
+        onCardLeave: (card) => foundationShow.leave(card),
         onDone: done,
       });
     } catch (error) {
       console.error('The win celebration could not start', error);
+      foundationShow.restore();
       layer.remove();
       if (winLayer === layer) winLayer = null;
       queueMicrotask(() => showWinMessage(mine));
@@ -298,6 +312,7 @@ export function installAnimations(game) {
     } catch (error) {
       console.error('Could not stop the celebration preview', error);
     }
+    show.foundationShow.restore();
     show.layer.remove();
     if (restore) restoreWinMessage();
   }
@@ -312,9 +327,11 @@ export function installAnimations(game) {
     if (winActive || celebration || winLayer || panel) removeWin();
 
     const layer = createLayer();
-    const show = { layer, handle: null };
+    const foundationShow = foundations.begin(state);
+    const show = { layer, handle: null, foundationShow };
     const done = () => {
       layer.remove();
+      foundationShow.restore();
       if (preview !== show) return;
       preview = null;
       restoreWinMessage();
@@ -328,10 +345,12 @@ export function installAnimations(game) {
         reducedMotion: reduceMotion(),
         drawCard: drawCardArt,
         drawCardBack: drawCardBackArt,
+        onCardLeave: (card) => foundationShow.leave(card),
         onDone: done,
       });
     } catch (error) {
       console.error('The celebration preview could not start', error);
+      foundationShow.restore();
       layer.remove();
       if (preview === show) preview = null;
       restoreWinMessage();
@@ -383,6 +402,7 @@ export function installAnimations(game) {
   return {
     /** The page still shows change.previous. */
     beforeRender(change) {
+      foundations.restore();
       const before = change.previous ? measureCards(change.previous) : {};
       const dealOrigin = stockBox();
       // Measure the cards as they look now, then put them back in place.

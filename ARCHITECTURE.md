@@ -115,12 +115,33 @@ which may not be winnable.
 | --- | --- |
 | `src/celebration/registry.js` | `CELEBRATIONS`: the list of `{ id, name, start }`, first `classic` / `Classic cascade`; today also `fireworks`, `dominoes`, `whirlwind` and `flock` |
 | `js/animations/choice.js` | `SURPRISE`, `SURPRISE_NAME`, `LAST_CELEBRATION_KEY`, `celebrationChoices()`, `isValidCelebrationChoice()`, `normalizeCelebrationChoice()`, `pickCelebration()`, `createCelebrationChooser()` |
+| `js/animations/foundations.js` | `GONE_CLASS`, `cardIdFor()`, `createFoundationBoard({ renderer, getState, doc })` → `{ begin(state), restore() }` |
 
 Every celebration has the same interface as `startCelebration` in `src/celebration/celebration.js`:
-`startCelebration({ container, cards, origins, reducedMotion, onDone, drawCard, drawCardBack })`
+`startCelebration({ container, cards, origins, reducedMotion, onDone, onCardLeave, drawCard, drawCardBack })`
 returns `{ stop() }`. To add one, import its start function in `src/celebration/registry.js` and
 add one line to `CELEBRATIONS` with an `id`, a player-facing `name` and its `start` function. The
 settings panel lists the registry, so no other change is needed.
+
+`onCardLeave({ suit, rank })` is optional and called by the show exactly once for each card, in
+the same frame in which that card is first drawn moving off its foundation. Until that call the
+show does not draw the card, because the board still shows it; from that frame on the show draws
+it and the board hides it, showing the next card below. Cards of one suit leave from the top
+down, king to ace. A late frame reports every card due since the last; with reduced motion, all
+the cards the still picture shows are reported in its first frame. It is never called after
+`stop()` or `onDone`, and an error thrown by it does not break the show.
+
+`js/animations/index.js` passes `onCardLeave` for both wins and Preview. It hides only cards that
+really are on a foundation in the game's current state, so a Preview still flies every card
+while the board hides only the foundation's own cards. As the last card of a foundation leaves,
+that pile gets `is-empty` and shows its theme's empty slot. The board's state, score, statistics,
+saved game and undo history are untouched: the hidden cards carry `GONE_CLASS` and are put back
+by `restore()` when the show ends, stops, fails or the board changes. Preview always restores
+the whole board. After a win whose show emptied the foundations, they stay empty behind the win
+message until New game, Undo, Redo or a reload redraws the state; a show stopped early, failed
+or thrown restores them first. With reduced motion only the cards in the still picture leave,
+so the board never shows those same cards twice, and a still picture that did not take every
+foundation card returns its cards when it ends.
 
 On a win, `js/animations/index.js` asks the chooser for a celebration. The settings value
 `celebration` is `'surprise'` (the default; an unknown saved id falls back to it) or a celebration
@@ -294,7 +315,7 @@ Stay in your own files. Add new files beside them as you need.
 | **(b)** Card faces, backs, table, responsive layout | `js/render/board.js`, `card-view.js`; `css/table.css`, `css/cards.css`, `css/base.css` | Card art, table and responsive layout work; a theme change redraws in place. |
 | **(c)** Undo, redo, hints | `js/history/index.js`, `history.js`, `hints.js`; `css/history.css` | Undo, redo and hints work. |
 | **(d)** Score, move count, timer | `js/score/index.js`, `score.js`; `css/score.css` | Score, move count and timer work. |
-| **(e)** Animations, win celebration | `js/animations/index.js`; `css/animations.css` | Card animations, the celebration chooser and Preview work. |
+| **(e)** Animations, win celebration | `js/animations/index.js`, `foundations.js`; `css/animations.css` | Card animations, the celebration chooser, Preview and foundations that empty as cards leave work. |
 | **(f)** Saving, settings, statistics | `js/persistence/index.js`, `storage.js`, `settings.js`, `saved-game.js`, `stats.js`; `css/settings.css` | Saved games, settings, statistics and the celebration/theme choices work. |
 | **Themes** | `js/themes/registry.js`, `index.js`, `boot.js`; `assets/themes/<id>/` | Theme registry, lazy loader and Settings previews (hidden until two themes); Classic is built in. |
 | **(g)** Auto-finish | `js/finish/rules.js`, `runner.js`, `index.js`; `css/finish.css`; `tests/finish.test.js` | Finish button, A key and runner work. |

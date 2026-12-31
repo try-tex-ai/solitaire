@@ -61,11 +61,19 @@
     gap: 2%;
   }
   .pile {
+    position: relative;
     width: clamp(43px, 12%, 96px);
     aspect-ratio: 5 / 7;
     border: 2px solid rgb(255 255 255 / 35%);
     border-radius: 8px;
     background: rgb(6 26 26 / 12%);
+  }
+  .pile canvas {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
   }
 </style>
 </head>
@@ -77,35 +85,106 @@
 </div>
 <main id="table">
   <div id="piles" aria-hidden="true">
-    <div class="pile"></div><div class="pile"></div><div class="pile"></div><div class="pile"></div>
+    <div class="pile"><canvas></canvas></div>
+    <div class="pile"><canvas></canvas></div>
+    <div class="pile"><canvas></canvas></div>
+    <div class="pile"><canvas></canvas></div>
   </div>
 </main>
 <script type="module">
   import { startCelebration } from './fireworks.js';
+  import { drawCard } from './card-art.js';
 
   const table = document.getElementById('table');
   const reduced = document.getElementById('reduced');
   const status = document.getElementById('status');
   reduced.checked = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  const cards = ['clubs', 'diamonds', 'hearts', 'spades'].flatMap((suit) =>
+  const suits = ['clubs', 'diamonds', 'hearts', 'spades'];
+  const cards = suits.flatMap((suit) =>
     Array.from({ length: 13 }, (_, i) => ({ suit, rank: i + 1 })));
+  const pileCanvases = [...document.querySelectorAll('.pile canvas')];
+  let remaining = new Map(suits.map((suit) => [suit, 13]));
+  let reported = new Set();
+  let errors = [];
   let done = 0;
+  let playing = null;
+
+  // The board side of the contract: each foundation shows only its top card,
+  // and that card is removed in the frame the celebration reports it as leaving.
+  function drawPiles() {
+    const dpr = Math.min(3, window.devicePixelRatio || 1);
+    pileCanvases.forEach((canvas, index) => {
+      const box = canvas.getBoundingClientRect();
+      const w = Math.max(1, Math.round(box.width));
+      const h = Math.max(1, Math.round(box.height));
+      canvas.width = Math.max(1, Math.round(w * dpr));
+      canvas.height = Math.max(1, Math.round(h * dpr));
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(canvas.width / w, 0, 0, canvas.height / h, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+      const rank = remaining.get(suits[index]);
+      if (rank > 0) drawCard(ctx, { suit: suits[index], rank }, w, h);
+    });
+  }
+
+  function cardsLeft() {
+    return [...remaining.values()].reduce((sum, rank) => sum + rank, 0);
+  }
+
+  function showProgress() {
+    if (errors.length > 0) {
+      status.textContent = `ERROR: ${errors.join('; ')}`;
+      return;
+    }
+    const left = cardsLeft();
+    status.textContent = left === 0
+      ? 'All foundations empty'
+      : `Playing — ${left} cards left on the piles, ${52 - left} flown`;
+  }
+
+  window.addEventListener('resize', drawPiles);
+  drawPiles();
 
   document.getElementById('play').addEventListener('click', () => {
+    playing?.stop();
+    playing = null;
+    remaining = new Map(suits.map((suit) => [suit, 13]));
+    reported = new Set();
+    errors = [];
+    drawPiles();
     const box = table.getBoundingClientRect();
-    const origins = [...document.querySelectorAll('.pile')].map((pile) => {
-      const r = pile.getBoundingClientRect();
+    const origins = pileCanvases.map((canvas) => {
+      const r = canvas.getBoundingClientRect();
       return { x: r.left - box.left, y: r.top - box.top, width: r.width, height: r.height };
     });
-    startCelebration({
+    playing = startCelebration({
       container: table,
       cards,
       origins,
       reducedMotion: reduced.checked,
-      onDone: () => { done += 1; status.textContent = `Finished (${done})`; },
+      onCardLeave: ({ suit, rank }) => {
+        const top = remaining.get(suit) ?? 0;
+        const key = `${suit}-${rank}`;
+        if (reported.has(key)) errors.push(`${key} left twice`);
+        reported.add(key);
+        if (top === rank) {
+          remaining.set(suit, top - 1);
+        } else {
+          errors.push(`${key} left, but ${suit} ${top} was on top`);
+        }
+        drawPiles();
+        showProgress();
+      },
+      onDone: () => {
+        done += 1;
+        playing = null;
+        if (errors.length === 0) {
+          status.textContent = `Finished (${done}) — ${cardsLeft()} cards left on the piles`;
+        }
+      },
     });
-    status.textContent = 'Playing — click, tap or press Escape to stop';
+    showProgress();
   });
 </script>
 </body>

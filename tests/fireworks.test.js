@@ -5,7 +5,7 @@ import {
   BURST_PALETTE, STEP, SUIT_ORDER, adaptDetail, advanceFireworks,
   createFireworksSimulation, isFinished, resizeFireworksSimulation, rocketPoint,
 } from '../src/celebration/fireworks-physics.js';
-import { createRandom } from '../src/celebration/physics.js';
+import { createRandom, launchOrder } from '../src/celebration/physics.js';
 
 const deck = SUIT_ORDER.flatMap((suit) =>
   Array.from({ length: 13 }, (_, i) => ({ suit, rank: i + 1 })));
@@ -223,6 +223,48 @@ test('adaptive detail thins particles on slow frames and comes back', () => {
   assert.equal(detail, 1);
 });
 
+test('departures are recorded when a rocket takes off, once and in launch order', () => {
+  const sim = simulate();
+  assert.equal(sim.departures.length, 0, 'reported before the show starts');
+  const departed = [];
+  while (departed.length < 52 && !isFinished(sim)) {
+    const before = new Set(sim.rockets.map((rocket) => rocket.id));
+    advanceFireworks(sim, 1 / 60);
+    const fresh = sim.rockets.filter((rocket) => !before.has(rocket.id));
+    const now = sim.departures.splice(0);
+    assert.deepEqual(now.map(name), fresh.filter((r) => r.card).map((r) => name(r.card)));
+    for (const rocket of fresh) {
+      if (!rocket.card) continue;
+      assert.ok(rocket.age > 0 && rocket.age <= 1 / 60 + 1e-9, `age ${rocket.age}`);
+      assert.ok(rocket.age < rocket.flight);
+    }
+    departed.push(...now);
+  }
+  assert.equal(departed.length, 52);
+  assert.equal(new Set(departed.map(name)).size, 52);
+  for (const suit of SUIT_ORDER) {
+    assert.deepEqual(
+      departed.filter((card) => card.suit === suit).map((card) => card.rank),
+      [13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1],
+      suit,
+    );
+  }
+  while (!isFinished(sim)) advanceFireworks(sim, 1 / 60);
+  assert.equal(sim.departures.length, 0, 'departures recorded after the last card');
+});
+
+test('a late advance reports every card due since the last one, in order', () => {
+  const sim = simulate();
+  advanceFireworks(sim, 0.5);
+  const departed = sim.departures.splice(0);
+  assert.ok(departed.length > 3, `only ${departed.length} cards reported`);
+  assert.deepEqual(
+    departed.map(name),
+    launchOrder(deck).slice(0, departed.length).map(name),
+  );
+  assert.equal(new Set(departed.map(name)).size, departed.length);
+});
+
 test('the timeline is eight to twelve seconds and the still picture is calm', () => {
   assert.ok(TIMING.longestRun >= 8000 && TIMING.longestRun <= 11000);
   assert.ok(TIMING.fade >= 300 && TIMING.fade <= 1000);
@@ -236,6 +278,7 @@ test('the timeline is eight to twelve seconds and the still picture is calm', ()
 function pretendPage({ prefersReduced = false, dpr = 2, width = 800, height = 600 } = {}) {
   let now = 1000;
   let nextId = 1;
+  let frameCount = -1;
   const listeners = [];
   const timers = new Map();
   const frames = new Map();
@@ -293,6 +336,7 @@ function pretendPage({ prefersReduced = false, dpr = 2, width = 800, height = 60
     frames,
     timers,
     created,
+    get frame() { return frameCount; },
     canvas: () => container.children[0],
     /** Let time pass; frames can be withheld, as in a hidden tab. */
     pass(ms, { frameMs = 16, withFrames = true } = {}) {
@@ -305,7 +349,7 @@ function pretendPage({ prefersReduced = false, dpr = 2, width = 800, height = 60
         if (!withFrames) continue;
         const due = [...frames.values()];
         frames.clear();
-        due.forEach((fn) => fn(now));
+        due.forEach((fn) => { frameCount += 1; fn(now); });
       }
     },
     send(type, details = {}) {
@@ -514,4 +558,171 @@ test('starting again on the same container ends the first one', () => {
   again.stop();
   assert.equal(second, 1);
   assertEndedOnce(run);
+});
+
+// ---- Leaving cards ----
+
+test('onCardLeave reports every card once, top-down, in the frame it first flies', () => {
+  const page = pretendPage();
+  const leaves = [];
+  const draws = [];
+  const count = { done: 0 };
+  const celebration = startCelebration({
+    container: page.container,
+    cards: deck,
+    origins,
+    onCardLeave: (card) => leaves.push({ ...card, frame: page.frame }),
+    drawCard: (ctx, card) => draws.push({ ...card, frame: page.frame }),
+    onDone: () => { count.done += 1; },
+  });
+  assert.equal(leaves.length, 0, 'reported before the first frame');
+  page.pass(16_000);
+
+  assert.equal(leaves.length, 52);
+  assert.equal(draws.length, 52, 'each card drawn once');
+  assert.equal(new Set(leaves.map(name)).size, 52);
+  for (const suit of SUIT_ORDER) {
+    assert.deepEqual(
+      leaves.filter((card) => card.suit === suit).map((card) => card.rank),
+      [13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1],
+      suit,
+    );
+  }
+  // The callback runs in the same frame in which the rocket card is first
+  // drawn, and each card's report lines up with its first drawing.
+  assert.deepEqual(leaves.map(name), draws.map(name));
+  assert.deepEqual(leaves.map((card) => card.frame), draws.map((card) => card.frame));
+  assert.ok(leaves.every((card) => card.frame >= 0));
+  // Every card is reported at its own take-off, about one interval apart,
+  // never all at once.
+  assert.ok(leaves[51].frame - leaves[0].frame > 40);
+  assertEndedOnce({ page, count, celebration });
+});
+
+test('onCardLeave is not called after stop() or after onDone', () => {
+  // Stopped before the first frame.
+  const earlyLeaves = [];
+  const earlyPage = pretendPage();
+  const earlyCount = { done: 0 };
+  const earlyShow = startCelebration({
+    container: earlyPage.container,
+    cards: deck,
+    origins,
+    onCardLeave: (card) => earlyLeaves.push(name(card)),
+    onDone: () => { earlyCount.done += 1; },
+  });
+  earlyShow.stop();
+  assert.equal(earlyLeaves.length, 0);
+  earlyPage.pass(20_000);
+  assert.equal(earlyLeaves.length, 0);
+  assertEndedOnce({ page: earlyPage, count: earlyCount, celebration: earlyShow });
+
+  // Stopped in the middle of the show.
+  const leaves = [];
+  const page = pretendPage();
+  const count = { done: 0 };
+  const celebration = startCelebration({
+    container: page.container,
+    cards: deck,
+    origins,
+    onCardLeave: (card) => leaves.push(name(card)),
+    onDone: () => { count.done += 1; },
+  });
+  page.pass(1500);
+  const atStop = leaves.length;
+  assert.ok(atStop > 10 && atStop < 52, `leaves at stop: ${atStop}`);
+  celebration.stop();
+  page.pass(20_000);
+  page.resize(900, 700);
+  assert.equal(leaves.length, atStop);
+  assertEndedOnce({ page, count, celebration });
+
+  // Let it finish by itself: nothing after onDone.
+  const finishedLeaves = [];
+  const donePage = pretendPage();
+  const doneCount = { done: 0 };
+  const doneShow = startCelebration({
+    container: donePage.container,
+    cards: deck,
+    origins,
+    onCardLeave: (card) => {
+      assert.equal(doneCount.done, 0, 'reported after onDone');
+      finishedLeaves.push(name(card));
+    },
+    onDone: () => { doneCount.done += 1; },
+  });
+  donePage.pass(16_000);
+  assert.equal(finishedLeaves.length, 52);
+  donePage.pass(20_000);
+  assert.equal(finishedLeaves.length, 52);
+  assertEndedOnce({ page: donePage, count: doneCount, celebration: doneShow });
+});
+
+test('reduced motion reports the still picture cards in its first frame, once', () => {
+  const leaves = [];
+  const draws = [];
+  const page = pretendPage();
+  const count = { done: 0 };
+  const celebration = startCelebration({
+    container: page.container,
+    cards: deck,
+    origins,
+    reducedMotion: true,
+    onCardLeave: (card) => leaves.push(name(card)),
+    drawCard: (ctx, card) => draws.push(name(card)),
+    onDone: () => { count.done += 1; },
+  });
+  assert.deepEqual(leaves, ['clubs 13', 'diamonds 13', 'hearts 13', 'spades 13']);
+  assert.deepEqual(draws, leaves);
+  assert.equal(count.done, 0, 'ended before returning');
+
+  page.pass(1000);
+  page.resize(500, 400);
+  page.pass(1000);
+  assert.equal(leaves.length, 4);
+  page.pass(TIMING.still);
+  assert.equal(leaves.length, 4);
+  assertEndedOnce({ page, count, celebration });
+
+  // A partial deck reports only the top card of each suit that is shown.
+  const partial = [];
+  const partialPage = pretendPage();
+  const partialCount = { done: 0 };
+  const partialShow = startCelebration({
+    container: partialPage.container,
+    cards: [
+      { suit: 'clubs', rank: 12 }, { suit: 'clubs', rank: 13 }, { suit: 'hearts', rank: 5 },
+    ],
+    origins,
+    reducedMotion: true,
+    onCardLeave: (card) => partial.push(name(card)),
+    onDone: () => { partialCount.done += 1; },
+  });
+  assert.deepEqual(partial, ['clubs 13', 'hearts 5']);
+  partialPage.pass(TIMING.still + 100);
+  assertEndedOnce({ page: partialPage, count: partialCount, celebration: partialShow });
+});
+
+test('an onCardLeave that throws does not break or freeze the show', () => {
+  for (const reducedMotion of [false, true]) {
+    const reported = [];
+    const count = { done: 0 };
+    const page = pretendPage();
+    const celebration = startCelebration({
+      container: page.container,
+      cards: deck,
+      origins,
+      reducedMotion,
+      onCardLeave: (card) => {
+        reported.push(name(card));
+        throw new Error('the board tripped');
+      },
+      onDone: () => { count.done += 1; },
+    });
+    page.pass(16_000);
+    assert.equal(count.done, 1, `reduced motion: ${reducedMotion}`);
+    assert.equal(reported.length, reducedMotion ? 4 : 52);
+    assert.equal(new Set(reported).size, reported.length);
+    assertEndedOnce({ page, count, celebration });
+  }
 });

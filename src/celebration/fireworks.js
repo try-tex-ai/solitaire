@@ -25,7 +25,8 @@ function hexToRgba(hex, alpha) {
 
 /** See README.md in this directory for the shared celebration interface. */
 export function startCelebration({
-  container, cards = [], origins = [], reducedMotion, onDone, drawCard = defaultDrawCard,
+  container, cards = [], origins = [], reducedMotion, onDone, onCardLeave,
+  drawCard = defaultDrawCard,
 }) {
   playing.get(container)?.();
 
@@ -60,8 +61,33 @@ export function startCelebration({
   let positionBefore = null;
   let detail = 1;
   let glowSprite = null;
+  let stillCardsReported = false;
   const cardSprites = new Map(); // rocket id -> picture of its card
   const particleSprites = new Map(); // "suit colour" -> glowing suit symbol
+
+  // Tell the board that a card has left its foundation. A broken callback must
+  // not take the show down with it, and once the show has ended nothing more
+  // may be reported.
+  function reportLeave(card) {
+    if (ended || !onCardLeave) return;
+    try {
+      onCardLeave({ suit: card.suit, rank: card.rank });
+    } catch {
+      // The board's problem is not the show's; keep flying.
+    }
+  }
+
+  // Report every card that took off during the last advance, in take-off
+  // order. A late frame can bring more than one; a callback that stops the
+  // show ends the list at once.
+  function reportDepartures() {
+    if (!sim) return;
+    const cards = sim.departures.splice(0);
+    for (const card of cards) {
+      if (ended) break;
+      reportLeave(card);
+    }
+  }
 
   function finish() {
     if (ended) return;
@@ -249,6 +275,14 @@ export function startCelebration({
     ctx.fill();
 
     const cardsInFan = stillLayout({ cards, origins, width, height });
+    if (!stillCardsReported) {
+      stillCardsReported = true;
+      for (const item of cardsInFan) {
+        if (ended) break;
+        reportLeave(item.card);
+      }
+      if (ended) return;
+    }
     const sampleWidth = cardsInFan[0]?.width ?? 70;
     const sampleHeight = cardsInFan[0]?.height ?? 98;
     const radiusX = Math.min(width * 0.42, sampleWidth * 2.15);
@@ -338,15 +372,21 @@ export function startCelebration({
         ensureCardSprite(rocket);
         const sprite = cardSprites.get(rocket.id);
         const ratio = rocket.originHeight / Math.max(1, rocket.originWidth);
-        const cardWidth = clamp(rocket.originWidth * CARD_SCALE, 34, 88);
+        // The board hides its card in this frame, so the card starts full size
+        // and upright over the foundation and settles into the flying card as
+        // it lifts away. Smoothstep keeps the first frame identical to the
+        // card the board just hid.
+        const lift = Math.min(1, rocket.age / 0.24);
+        const settled = lift * lift * (3 - 2 * lift);
+        const flyingWidth = clamp(rocket.originWidth * CARD_SCALE, 34, 88);
+        const cardWidth = rocket.originWidth + (flyingWidth - rocket.originWidth) * settled;
         const cardHeight = cardWidth * ratio;
-        const emerge = 0.58 + 0.42 * Math.min(1, u / 0.16);
-        const cardAlpha = Math.min(1, u / 0.08) * (1 - Math.max(0, (u - 0.93) / 0.07) * 0.5);
-        drawGlowAt(head.x, head.y, Math.max(cardWidth, cardHeight) * 0.86, 0.42 * cardAlpha);
+        const cardAlpha = 1 - Math.max(0, (u - 0.93) / 0.07) * 0.5;
+        drawGlowAt(head.x, head.y, Math.max(cardWidth, cardHeight) * 0.86,
+          0.42 * cardAlpha * settled);
         ctx.save();
         ctx.translate(head.x, head.y);
-        ctx.rotate(head.angle + Math.PI / 2);
-        ctx.scale(emerge, emerge);
+        ctx.rotate((head.angle + Math.PI / 2) * settled);
         ctx.globalAlpha = cardAlpha;
         ctx.drawImage(sprite, -cardWidth / 2, -cardHeight / 2, cardWidth, cardHeight);
         ctx.restore();
@@ -463,6 +503,7 @@ export function startCelebration({
 
   function frame(now) {
     frameId = null;
+    if (ended) return;
     guarded(() => {
       started ??= now;
       const elapsed = last === null ? 0 : (now - last) / 1000;
@@ -471,8 +512,10 @@ export function startCelebration({
         if (last !== started) detail = adaptDetail(detail, elapsed);
         if (width > 0 && height > 0) {
           advanceFireworks(sim, Math.min(elapsed, 0.1));
-          drawShow();
+          reportDepartures();
+          if (!ended) drawShow();
         }
+        if (ended) return;
         if (isFinished(sim) || now - started >= TIMING.longestRun) fadingSince = now;
       } else {
         const faded = (now - fadingSince) / TIMING.fade;
@@ -482,8 +525,10 @@ export function startCelebration({
         }
         if (width > 0 && height > 0 && !isFinished(sim)) {
           advanceFireworks(sim, Math.min(elapsed, 0.1));
-          drawShow();
+          reportDepartures();
+          if (!ended) drawShow();
         }
+        if (ended) return;
         canvas.style.opacity = String(1 - faded);
       }
       frameId = win.requestAnimationFrame(frame);
@@ -515,7 +560,7 @@ export function startCelebration({
     measure();
     if (still) {
       drawStill();
-      timer = win.setTimeout(finish, TIMING.still);
+      if (!ended) timer = win.setTimeout(finish, TIMING.still);
     } else {
       sim = createFireworksSimulation({ cards, origins, width, height });
       timer = win.setTimeout(finish, TIMING.safety);
