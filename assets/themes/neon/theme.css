@@ -14,8 +14,13 @@
   --neon-pink-soft: #ff9ac9;
   --neon-cyan: #19e6ff;
   --neon-yellow: #ffe45c;
-  --neon-glass: #0b0824;
-  --neon-glass-light: #1b1046;
+  --neon-glass: #130d38;
+  --neon-glass-light: #1e1550;
+  --neon-select: #b388ff;
+  --neon-drag: #ff9b3d;
+  --panel-focus: #19e6ff;
+  --panel-choice-hover: rgb(25 230 255 / 12%);
+  --panel-border: rgb(25 230 255 / 26%);
   --pad: 8px;
   color-scheme: dark;
   background: #050213;
@@ -47,7 +52,7 @@
   height: 42%;
   z-index: 0;
   pointer-events: none;
-  background: radial-gradient(ellipse at 50% 50%, rgb(255 45 138 / 11%), rgb(25 230 255 / 6%) 46%, transparent 72%);
+  background: radial-gradient(ellipse at 50% 50%, rgb(255 45 138 / 9%), rgb(25 230 255 / 5%) 46%, transparent 72%);
   animation: hint-pulse 7s ease-in-out infinite alternate;
 }
 
@@ -77,9 +82,9 @@
   letter-spacing: .16em;
   text-transform: uppercase;
   text-shadow:
-    0 0 12px rgb(255 45 138 / 80%),
-    2px 0 0 rgb(25 230 255 / 55%),
-    -1px 1px 2px rgb(0 0 0 / 70%);
+    0 0 7px rgb(255 45 138 / 45%),
+    1px 0 0 rgb(25 230 255 / 35%),
+    1px 1px 2px rgb(0 0 0 / 70%);
 }
 
 :root[data-theme="neon"] button,
@@ -90,8 +95,8 @@
   color: #ecfbff;
   font-weight: 700;
   letter-spacing: .05em;
-  box-shadow: 0 0 12px rgb(25 230 255 / 16%), inset 0 1px 0 rgb(255 255 255 / 14%), 0 1px 2px rgb(0 0 0 / 45%);
-  text-shadow: 0 0 8px rgb(25 230 255 / 35%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 14%), 0 1px 2px rgb(0 0 0 / 45%);
+  text-shadow: none;
   transition: background-color .15s ease, border-color .15s ease, box-shadow .15s ease, transform .05s ease;
 }
 
@@ -109,13 +114,13 @@
   background: linear-gradient(180deg, rgb(62 26 124 / 95%), rgb(28 13 70 / 95%));
   border-color: #ff2d8a;
   color: #ffffff;
-  box-shadow: 0 0 16px rgb(255 45 138 / 48%), inset 0 1px 0 rgb(255 255 255 / 18%);
-  text-shadow: 0 0 10px rgb(255 45 138 / 70%);
+  box-shadow: 0 0 8px rgb(255 45 138 / 28%), inset 0 1px 0 rgb(255 255 255 / 18%);
+  text-shadow: none;
 }
 
 :root[data-theme="neon"] button:active:not(:disabled) {
-  transform: translateY(1px);
-  box-shadow: 0 0 10px rgb(255 45 138 / 45%), inset 0 2px 5px rgb(0 0 0 / 45%);
+  transform: translateY(2px);
+  box-shadow: 0 0 5px rgb(255 45 138 / 22%), inset 0 2px 6px rgb(0 0 0 / 55%);
 }
 
 :root[data-theme="neon"] button:disabled {
@@ -144,8 +149,8 @@
   background: rgb(6 2 20 / 90%);
   color: #ffffff;
   font-weight: 600;
-  box-shadow: 0 0 18px rgb(0 0 0 / 55%), 0 0 14px rgb(25 230 255 / 24%), inset 0 0 12px rgb(25 230 255 / 12%);
-  text-shadow: 0 0 8px rgb(25 230 255 / 45%);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 48%);
+  text-shadow: none;
 }
 
 :root[data-theme="neon"] .status:empty {
@@ -156,13 +161,14 @@
 
 /* Empty piles and the stock */
 :root[data-theme="neon"] .pile::before {
-  border: 2px dashed rgb(25 230 255 / 48%);
-  background: rgb(8 4 26 / 58%);
-  box-shadow: inset 0 0 18px rgb(25 230 255 / 12%), 0 0 10px rgb(25 230 255 / 10%);
-  color: rgb(255 255 255 / 72%);
+  border: 1.5px dashed rgb(25 230 255 / 34%);
+  background: rgb(8 4 26 / 42%);
+  box-shadow: none;
+  color: rgb(255 255 255 / 38%);
   font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
+  font-size: calc(var(--card-w) * .26);
   font-weight: 800;
-  text-shadow: 0 0 12px rgb(25 230 255 / 60%);
+  text-shadow: none;
 }
 
 :root[data-theme="neon"] .pile.is-empty::before {
@@ -170,13 +176,12 @@
 }
 
 :root[data-theme="neon"] .pile-foundation::before {
-  border-color: rgb(255 45 138 / 48%);
-  color: rgb(255 154 201 / 82%);
-  text-shadow: 0 0 14px rgb(255 45 138 / 75%);
+  border-color: rgb(255 45 138 / 34%);
+  color: rgb(255 154 201 / 46%);
 }
 
 :root[data-theme="neon"] .pile-stock::before {
-  border-color: rgb(25 230 255 / 55%);
+  border-color: rgb(25 230 255 / 42%);
   border-style: solid;
 }
 
@@ -197,36 +202,104 @@
 /* Cards: dark glass over the neon SVG artwork */
 :root[data-theme="neon"] .card-face,
 :root[data-theme="neon"] .card-back {
-  background: #0b0824;
-  box-shadow: 0 1px 3px rgb(0 0 0 / 65%), 0 0 0 1px rgb(255 255 255 / 6%);
+  background: #130d38;
+  box-shadow:
+    0 2px 5px rgb(0 0 0 / 48%),
+    0 8px 16px rgb(0 0 0 / 28%),
+    0 0 0 1px rgb(255 255 255 / 7%);
 }
 
 :root[data-theme="neon"] .card.is-face-up {
   cursor: grab;
 }
 
+/* Interactive states: a white core inside a tight neon tube keeps the edge
+   crisp on both pink and cyan cards, and the glow stays too short to wash the
+   rank strip of the card above it in a stacked column. */
+:root[data-theme="neon"] .pile-tableau .card.is-face-up,
+:root[data-theme="neon"] .pile-waste > .card.is-top,
+:root[data-theme="neon"] .pile-foundation > .card.is-top,
+:root[data-theme="neon"] .pile-stock > .card.is-top {
+  transition: box-shadow .1s ease;
+}
+
+/* Resting pointer: the card lights up, and in a column the cards that would
+   come with it show a white edge so the player can see the run first. */
+:root[data-theme="neon"] body:not(.is-dragging) .pile-tableau .card.is-face-up:not(.is-selected):not(.is-hint-source):hover {
+  box-shadow: 0 0 0 2px #ffffff, 0 0 12px 2px rgb(25 230 255 / 42%);
+}
+
+:root[data-theme="neon"] body:not(.is-dragging) .pile-tableau .card.is-face-up:not(.is-selected):not(.is-hint-source):hover ~ .card.is-face-up:not(.is-selected):not(.is-hint-source) {
+  box-shadow: 0 0 0 2px rgb(255 255 255 / 78%);
+}
+
+:root[data-theme="neon"] body:not(.is-dragging) .pile-waste > .card.is-top:not(.is-selected):not(.is-hint-source):hover,
+:root[data-theme="neon"] body:not(.is-dragging) .pile-foundation > .card.is-top:not(.is-selected):not(.is-hint-source):hover,
+:root[data-theme="neon"] body:not(.is-dragging) .pile-stock:not(.is-empty):hover > .card.is-top {
+  box-shadow: 0 0 0 2px #ffffff, 0 0 12px 2px rgb(25 230 255 / 42%);
+}
+
+:root[data-theme="neon"] body:not(.is-dragging) .pile-stock:not(.is-empty):not(.can-recycle):active > .card.is-top {
+  transform: translateY(1px);
+  box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px var(--neon-cyan), 0 0 10px 2px rgb(25 230 255 / 45%);
+}
+
+:root[data-theme="neon"] .pile-stock.can-recycle:active::before {
+  transform: translateY(1px);
+  border-color: var(--neon-yellow);
+  background: rgb(255 228 92 / 22%);
+  box-shadow: inset 0 0 22px rgb(255 228 92 / 28%), 0 0 12px rgb(255 228 92 / 45%);
+}
+
 /* Selection, dragging, hints and focus */
 :root[data-theme="neon"] .card.is-selected {
-  box-shadow: 0 0 0 3px var(--neon-cyan), 0 0 20px 4px rgb(25 230 255 / 65%);
+  box-shadow: 0 0 0 2px #ffffff, 0 0 0 5px var(--neon-select), 0 0 12px 2px rgb(179 136 255 / 45%);
 }
 
 :root[data-theme="neon"] .card.is-dragging {
-  box-shadow: 0 0 24px 6px rgb(255 45 138 / 45%);
+  transition: none;
+  box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px var(--neon-drag), 0 0 12px 2px rgb(255 155 61 / 48%);
 }
 
+:root[data-theme="neon"] .pile .card.is-dragging {
+  transition: none;
+}
+
+/* A legal pile switches on in yellow around its slot and the card that would
+   take the drop; the one under the pointer goes white-hot. */
 :root[data-theme="neon"] .pile.is-drop-target {
-  box-shadow: 0 0 0 3px var(--neon-cyan), 0 0 18px 4px rgb(25 230 255 / 48%);
+  box-shadow: 0 0 0 3px rgb(255 228 92 / 72%), 0 0 16px 3px rgb(255 228 92 / 38%);
+}
+
+:root[data-theme="neon"] .pile.is-drop-target > .card.is-top {
+  transition: none;
+  box-shadow: 0 0 0 2px #fff7c2, 0 0 0 5px var(--neon-yellow), 0 0 12px 2px rgb(255 228 92 / 55%);
 }
 
 :root[data-theme="neon"] .pile.is-drop-hover {
-  box-shadow: 0 0 0 4px #ffffff, 0 0 24px 6px rgb(25 230 255 / 78%);
+  box-shadow: 0 0 0 2px #ffffff, 0 0 0 6px var(--neon-yellow), 0 0 20px 4px rgb(255 228 92 / 72%);
+}
+
+:root[data-theme="neon"] .pile.is-drop-hover > .card.is-top {
+  transition: none;
+  box-shadow: 0 0 0 2px #ffffff, 0 0 0 6px var(--neon-yellow), 0 0 14px 3px rgb(255 228 92 / 78%);
+}
+
+:root[data-theme="neon"] .pile.is-drop-target::before,
+:root[data-theme="neon"] .pile.is-drop-hover::before {
+  border-style: solid;
+  border-color: var(--neon-yellow);
+  background: rgb(255 228 92 / 12%);
+  color: var(--neon-yellow);
+  text-shadow: 0 0 14px rgb(255 228 92 / 85%);
+  box-shadow: inset 0 0 18px rgb(255 228 92 / 16%), 0 0 16px rgb(255 228 92 / 42%);
 }
 
 :root[data-theme="neon"] .card:focus-visible,
 :root[data-theme="neon"] .pile:focus-visible {
   outline: 3px solid var(--neon-yellow);
   outline-offset: 3px;
-  box-shadow: 0 0 16px 3px rgb(255 228 92 / 62%);
+  box-shadow: 0 0 12px 2px rgb(255 228 92 / 62%);
 }
 
 /* Hints: a solid hot-pink neon tube on the cards to move and a dashed lime
@@ -327,7 +400,7 @@
 
 :root[data-theme="neon"] .score-value {
   color: #9ff6ff;
-  text-shadow: 0 0 10px rgb(25 230 255 / 58%);
+  text-shadow: 0 0 5px rgb(25 230 255 / 28%);
 }
 
 /* Win message */
@@ -372,6 +445,46 @@
   box-shadow: 0 0 24px rgb(255 45 138 / 82%), 0 0 12px rgb(255 228 92 / 55%);
 }
 
+/* Finish: a bright lit sign in the toolbar that still fits the title's space
+   on the narrowest phone, so it never overlaps New game. */
+:root[data-theme="neon"] .toolbar .finish-button {
+  padding: 0 18px;
+  border: 2px solid #fff7c2;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #fff28a, #ffd23f 62%, #ffb52e);
+  color: #1a0933;
+  font-size: .95rem;
+  font-weight: 800;
+  letter-spacing: .09em;
+  text-shadow: none;
+  box-shadow:
+    0 0 0 1px rgb(255 45 138 / 55%),
+    0 0 12px rgb(255 228 92 / 48%),
+    0 3px 10px rgb(0 0 0 / 50%);
+}
+
+:root[data-theme="neon"] .toolbar .finish-button:hover:not(:disabled) {
+  background: linear-gradient(180deg, #fffbd0, #ffe45c 60%, #ffc53d);
+  border-color: #ffffff;
+  color: #14062e;
+  box-shadow:
+    0 0 0 2px rgb(255 45 138 / 65%),
+    0 0 18px rgb(255 228 92 / 60%),
+    0 3px 10px rgb(0 0 0 / 50%);
+}
+
+:root[data-theme="neon"] .toolbar .finish-button:active:not(:disabled) {
+  box-shadow:
+    0 0 0 1px rgb(255 45 138 / 60%),
+    0 0 8px rgb(255 228 92 / 40%),
+    inset 0 2px 6px rgb(120 50 0 / 45%);
+}
+
+:root[data-theme="neon"] .toolbar .finish-button:disabled {
+  opacity: .72;
+  box-shadow: 0 0 8px rgb(255 228 92 / 28%);
+}
+
 /* Settings and statistics panels */
 :root[data-theme="neon"] .panel {
   border: 1px solid rgb(25 230 255 / 65%);
@@ -380,10 +493,8 @@
   color: #f4eaff;
   color-scheme: dark;
   box-shadow:
-    inset 0 0 0 1px rgb(255 45 138 / 30%),
-    0 0 36px rgb(25 230 255 / 26%),
-    0 0 70px rgb(255 45 138 / 18%),
-    0 20px 52px rgb(0 0 0 / 70%);
+    inset 0 0 0 1px rgb(255 45 138 / 22%),
+    0 16px 42px rgb(0 0 0 / 72%);
 }
 
 :root[data-theme="neon"] .panel::backdrop {
@@ -392,9 +503,8 @@
 
 :root[data-theme="neon"] .panel.is-fallback {
   box-shadow:
-    inset 0 0 0 1px rgb(255 45 138 / 30%),
-    0 0 36px rgb(25 230 255 / 26%),
-    0 20px 52px rgb(0 0 0 / 70%);
+    inset 0 0 0 1px rgb(255 45 138 / 22%),
+    0 16px 42px rgb(0 0 0 / 72%);
 }
 
 :root[data-theme="neon"] .panel-title {
@@ -403,7 +513,7 @@
   font-weight: 800;
   letter-spacing: .1em;
   text-transform: uppercase;
-  text-shadow: 0 0 12px rgb(255 228 92 / 70%);
+  text-shadow: 0 0 6px rgb(255 228 92 / 35%);
 }
 
 :root[data-theme="neon"] .panel button {
@@ -413,13 +523,13 @@
   color: #ecfbff;
   font-weight: 700;
   letter-spacing: .05em;
-  box-shadow: 0 0 12px rgb(25 230 255 / 16%), inset 0 1px 0 rgb(255 255 255 / 12%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 12%), 0 1px 2px rgb(0 0 0 / 40%);
 }
 
 :root[data-theme="neon"] .panel button:hover:not(:disabled) {
   border-color: var(--neon-pink);
   background: linear-gradient(180deg, #3b1a7a, #1e0e4c);
-  box-shadow: 0 0 16px rgb(255 45 138 / 48%);
+  box-shadow: 0 0 8px rgb(255 45 138 / 28%), inset 0 1px 0 rgb(255 255 255 / 12%);
 }
 
 :root[data-theme="neon"] .panel button:disabled {
@@ -431,7 +541,7 @@
   border-color: rgb(255 60 120 / 75%);
   background: linear-gradient(180deg, #c11a5a, #8f0f43);
   color: #fff0f7;
-  box-shadow: 0 0 14px rgb(255 45 138 / 42%);
+  box-shadow: 0 0 6px rgb(255 45 138 / 26%);
 }
 
 :root[data-theme="neon"] .panel button.danger:hover:not(:disabled) {
@@ -451,7 +561,7 @@
   letter-spacing: .05em;
   text-transform: uppercase;
   font-size: .82rem;
-  text-shadow: 0 0 10px rgb(25 230 255 / 45%);
+  text-shadow: none;
 }
 
 :root[data-theme="neon"] .choice {
@@ -462,6 +572,31 @@
 :root[data-theme="neon"] .choice:hover {
   background: rgb(25 230 255 / 9%);
   border-color: rgb(25 230 255 / 28%);
+}
+
+:root[data-theme="neon"] .theme-choice {
+  border-color: rgb(25 230 255 / 28%);
+  transition: background-color .12s ease, border-color .12s ease, box-shadow .12s ease;
+}
+
+:root[data-theme="neon"] .theme-choice:hover {
+  border-color: var(--neon-cyan);
+  background: rgb(25 230 255 / 12%);
+  box-shadow: 0 0 8px rgb(25 230 255 / 22%);
+}
+
+:root[data-theme="neon"] .theme-choice:has(input:checked) {
+  border-color: var(--neon-cyan);
+  background: rgb(25 230 255 / 14%);
+  box-shadow: 0 0 0 1px rgb(25 230 255 / 40%), 0 0 10px rgb(25 230 255 / 24%);
+}
+
+:root[data-theme="neon"] .theme-choice:focus-within {
+  outline-color: var(--neon-yellow);
+}
+
+:root[data-theme="neon"] .theme-choice input:checked + .theme-swatch {
+  box-shadow: 0 0 0 2px var(--neon-cyan), 0 0 8px rgb(25 230 255 / 42%);
 }
 
 :root[data-theme="neon"] .choice input {
@@ -478,7 +613,7 @@
 
 :root[data-theme="neon"] .stats-list dd {
   color: #9ff6ff;
-  text-shadow: 0 0 10px rgb(25 230 255 / 45%);
+  text-shadow: none;
 }
 
 :root[data-theme="neon"] .confirm-box {
@@ -505,5 +640,15 @@
 
   :root[data-theme="neon"] .win-message {
     animation: none;
+  }
+
+  :root[data-theme="neon"] .pile-tableau .card.is-face-up,
+  :root[data-theme="neon"] .pile-waste > .card.is-top,
+  :root[data-theme="neon"] .pile-foundation > .card.is-top,
+  :root[data-theme="neon"] .pile-stock > .card.is-top,
+  :root[data-theme="neon"] .theme-choice,
+  :root[data-theme="neon"] button,
+  :root[data-theme="neon"] select {
+    transition: none;
   }
 }
