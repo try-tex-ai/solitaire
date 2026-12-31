@@ -47,22 +47,62 @@ function parse(xml) {
 const parts = (svg, part) => parse(svg).filter((e) => e.attrs['data-part'] === part);
 const centre = (e) => e.attrs.transform.match(/^translate\((\S+) (\S+)\)/).slice(1).map(Number);
 
+function rgb(hex) {
+  assert.match(hex, /^#[0-9a-f]{6}$/i, `hex colour: ${hex}`);
+  return [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+}
+
+const linear = (value) => {
+  const channel = value / 255;
+  return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+};
+
+function luminance(hex) {
+  const [red, green, blue] = rgb(hex).map(linear);
+  return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+}
+
+function contrastRatio(a, b) {
+  const [lighter, darker] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (lighter + 0.05) / (darker + 0.05);
+}
+
+function hue(hex) {
+  const [red, green, blue] = rgb(hex).map((value) => value / 255);
+  const max = Math.max(red, green, blue);
+  const min = Math.min(red, green, blue);
+  const delta = max - min;
+  if (!delta) return 0;
+  let degrees;
+  if (max === red) degrees = ((green - blue) / delta) % 6;
+  else if (max === green) degrees = (blue - red) / delta + 2;
+  else degrees = (red - green) / delta + 4;
+  degrees *= 60;
+  return degrees < 0 ? degrees + 360 : degrees;
+}
+
+function hueDistance(a, b) {
+  const difference = Math.abs(hue(a) - hue(b));
+  return Math.min(difference, 360 - difference);
+}
+
+function pathRects(d) {
+  return [...d.matchAll(/M(-?\d+(?:\.\d+)?) (-?\d+(?:\.\d+)?)h(\d+(?:\.\d+)?)v(\d+(?:\.\d+)?)h-/g)]
+    .map(([, x, y, w, h]) => ({ x: Number(x), y: Number(y), w: Number(w), h: Number(h) }));
+}
+
+function unionBoxes(boxes) {
+  const x = Math.min(...boxes.map((box) => box.x));
+  const y = Math.min(...boxes.map((box) => box.y));
+  const right = Math.max(...boxes.map((box) => box.x + box.w));
+  const bottom = Math.max(...boxes.map((box) => box.y + box.h));
+  return { x, y, w: right - x, h: bottom - y };
+}
+
 function pathBBox(d) {
-  const rects = [...d.matchAll(/M(-?\d+(?:\.\d+)?) (-?\d+(?:\.\d+)?)h(\d+(?:\.\d+)?)v(\d+(?:\.\d+)?)h-/g)];
+  const rects = pathRects(d);
   assert.ok(rects.length > 0, 'path has rectangles');
-  let minX = Infinity;
-  let minY = Infinity;
-  let maxX = -Infinity;
-  let maxY = -Infinity;
-  for (const [, x, y, w, h] of rects) {
-    const nx = Number(x);
-    const ny = Number(y);
-    minX = Math.min(minX, nx);
-    minY = Math.min(minY, ny);
-    maxX = Math.max(maxX, nx + Number(w));
-    maxY = Math.max(maxY, ny + Number(h));
-  }
-  return { x: minX, y: minY, w: maxX - minX, h: maxY - minY };
+  return unionBoxes(rects);
 }
 
 function transformedBox(e) {
@@ -72,6 +112,38 @@ function transformedBox(e) {
   const box = pathBBox(e.attrs.d);
   return { x: tx + box.x * scale, y: ty + box.y * scale, w: box.w * scale, h: box.h * scale };
 }
+
+function groupBox(svg, part) {
+  const group = svg.match(
+    new RegExp(`<g data-part="${part}" transform="scale\\(5\\)">([\\s\\S]*?)<\\/g>`),
+  );
+  if (!group) return null;
+  const rects = [...group[1].matchAll(/<path\b[^>]*\bd="([^"]+)"[^>]*\/>/g)]
+    .flatMap((match) => pathRects(match[1]))
+    .map(({ x, y, w, h }) => ({ x: x * 5, y: y * 5, w: w * 5, h: h * 5 }));
+  assert.ok(rects.length > 0, `${part} has pixel paths`);
+  return unionBoxes(rects);
+}
+
+function frameInnerBox(svg) {
+  const frame = svg.match(/<g data-part="frame" transform="scale\(5\)">([\s\S]*?)<\/g>/);
+  assert.ok(frame, 'card has a frame');
+  const paper = frame[1].match(/<path fill="#fff6d8" d="([^"]+)"\/>/);
+  assert.ok(paper, 'frame has a parchment interior');
+  const box = pathBBox(paper[1]);
+  return { x: box.x * 5, y: box.y * 5, w: box.w * 5, h: box.h * 5 };
+}
+
+const edgeMargin = (box) =>
+  Math.min(box.x, box.y, 250 - (box.x + box.w), 350 - (box.y + box.h));
+
+const frameMargin = (box, frame) =>
+  Math.min(
+    box.x - frame.x,
+    box.y - frame.y,
+    frame.x + frame.w - (box.x + box.w),
+    frame.y + frame.h - (box.y + box.h),
+  );
 
 test('all 53 drawings are well-formed, 5:7 and labelled', () => {
   for (const { suit, rank, svg } of all) {
@@ -154,10 +226,102 @@ test('every rank and corner suit stays in the top fifth and left half', () => {
   }
 });
 
-test('the four suits differ in shape and colour, and court cards have pixel heroes', () => {
+const MIN_EDGE = 20;
+const MIN_CORNER_FRAME = 10;
+const MIN_ART_FRAME = 20;
+const MIN_RANK_SUIT_GAP = 10;
+const MIN_FAN_MARGIN = 10;
+const TOP_FIFTH = 350 / 5;
+const LEFT_HALF = 250 / 2;
+const FAN_LIMIT = 250 * 0.53;
+
+const corners = SUITS.flatMap((suit) =>
+  RANKS.map((rank) => {
+    const svg = cardFaceSvg({ suit, rank });
+    const frame = frameInnerBox(svg);
+    const rankBox = transformedBox(parts(svg, 'rank')[0]);
+    const suitBox = transformedBox(parts(svg, 'corner-suit')[0]);
+    const pipBoxes = parts(svg, 'pip').map(transformedBox);
+    return {
+      suit,
+      rank,
+      frame,
+      rankBox,
+      suitBox,
+      pipBox: pipBoxes.length ? unionBoxes(pipBoxes) : null,
+      heroBox: groupBox(svg, 'hero-art'),
+    };
+  }),
+);
+
+test('every rank, suit, pip and hero keeps a clear margin inside the frame and card edge', () => {
+  for (const { suit, rank, frame, rankBox, suitBox, pipBox, heroBox } of corners) {
+    const label = `${NAMES[rank - 1]} of ${suit}`;
+    assert.ok(frame.x >= MIN_CORNER_FRAME && frame.y >= MIN_CORNER_FRAME, `${label} frame inset`);
+
+    for (const [what, box] of [['rank', rankBox], ['corner suit', suitBox]]) {
+      assert.ok(
+        edgeMargin(box) >= MIN_EDGE,
+        `${label} ${what} is ${edgeMargin(box)} from the card edge`,
+      );
+      assert.ok(
+        frameMargin(box, frame) >= MIN_CORNER_FRAME,
+        `${label} ${what} is ${frameMargin(box, frame)} inside the frame`,
+      );
+    }
+
+    assert.ok(rankBox.x + rankBox.w <= LEFT_HALF, `${label} rank in the left half`);
+    assert.ok(suitBox.x + suitBox.w <= LEFT_HALF, `${label} suit in the left half`);
+    assert.ok(
+      suitBox.x + suitBox.w <= FAN_LIMIT - MIN_FAN_MARGIN,
+      `${label} suit keeps a margin inside the 53% fan limit`,
+    );
+    assert.ok(rankBox.y + rankBox.h <= TOP_FIFTH, `${label} rank in the top fifth`);
+    assert.ok(suitBox.y + suitBox.h <= TOP_FIFTH, `${label} suit in the top fifth`);
+    assert.ok(
+      suitBox.x - (rankBox.x + rankBox.w) >= MIN_RANK_SUIT_GAP,
+      `${label} has only ${suitBox.x - (rankBox.x + rankBox.w)} between rank and suit`,
+    );
+
+    for (const [what, box] of [['pips', pipBox], ['hero picture', heroBox]]) {
+      if (!box) continue;
+      assert.ok(
+        edgeMargin(box) >= MIN_EDGE,
+        `${label} ${what} is ${edgeMargin(box)} from the card edge`,
+      );
+      assert.ok(
+        frameMargin(box, frame) >= MIN_ART_FRAME,
+        `${label} ${what} is ${frameMargin(box, frame)} inside the frame`,
+      );
+    }
+  }
+});
+
+test('ranks line up with each other and the wide 10 and Q get the same treatment', () => {
+  const referenceRank = corners[0].rankBox;
+  const referenceSuit = corners[0].suitBox;
+
+  for (const { suit, rank, rankBox, suitBox } of corners) {
+    const label = `${NAMES[rank - 1]} of ${suit}`;
+    assert.equal(rankBox.x, referenceRank.x, `${label} rank left`);
+    assert.equal(rankBox.y, referenceRank.y, `${label} rank top`);
+    assert.equal(rankBox.h, referenceRank.h, `${label} rank height`);
+    assert.equal(rankBox.y + rankBox.h, referenceRank.y + referenceRank.h, `${label} rank bottom`);
+    assert.equal(suitBox.x, referenceSuit.x, `${label} suit left`);
+    assert.equal(suitBox.x + suitBox.w, referenceSuit.x + referenceSuit.w, `${label} suit right`);
+    assert.equal(suitBox.y + suitBox.h, referenceSuit.y + referenceSuit.h, `${label} suit bottom`);
+  }
+
+  for (const suit of SUITS) {
+    const ten = corners.find((card) => card.suit === suit && card.rank === 10).rankBox;
+    const queen = corners.find((card) => card.suit === suit && card.rank === 12).rankBox;
+    assert.deepEqual(ten, queen, `10 and Q have the same rank box for ${suit}`);
+  }
+});
+
+test('all four suit shapes differ, and court cards have pixel heroes', () => {
   const marks = SUITS.map((suit) => parts(cardFaceSvg({ suit, rank: 2 }), 'pip')[0].attrs);
   assert.equal(new Set(marks.map((m) => m.d)).size, 4);
-  assert.equal(new Set(marks.map((m) => m.fill)).size, 4);
 
   for (const suit of SUITS) {
     for (const rank of [11, 12, 13]) {
@@ -167,6 +331,58 @@ test('the four suits differ in shape and colour, and court cards have pixel hero
       assert.match(svg, /shape-rendering="crispEdges"/);
     }
   }
+});
+
+test('hearts and diamonds share one red, clubs and spades share one dark colour', () => {
+  const red = parts(cardFaceSvg({ suit: 'hearts', rank: 2 }), 'corner-suit')[0].attrs.fill;
+  const dark = parts(cardFaceSvg({ suit: 'clubs', rank: 2 }), 'corner-suit')[0].attrs.fill;
+  assert.notEqual(red, dark);
+
+  for (const suit of SUITS) {
+    const expected = suit === 'hearts' || suit === 'diamonds' ? red : dark;
+    for (const rank of RANKS) {
+      const svg = cardFaceSvg({ suit, rank });
+      assert.equal(parts(svg, 'rank')[0].attrs.fill, expected, `${NAMES[rank - 1]} of ${suit} rank`);
+      assert.equal(parts(svg, 'corner-suit')[0].attrs.fill, expected, `${NAMES[rank - 1]} of ${suit} suit`);
+      for (const pip of parts(svg, 'pip')) {
+        assert.equal(pip.attrs.fill, expected, `${NAMES[rank - 1]} of ${suit} pip`);
+      }
+    }
+  }
+});
+
+test('the two suit colours differ strongly in contrast and hue', () => {
+  const red = parts(cardFaceSvg({ suit: 'hearts', rank: 2 }), 'corner-suit')[0].attrs.fill;
+  const dark = parts(cardFaceSvg({ suit: 'clubs', rank: 2 }), 'corner-suit')[0].attrs.fill;
+  const redHue = hue(red);
+  const darkLuminance = luminance(dark);
+
+  assert.ok(contrastRatio(red, dark) >= 3, `red/dark contrast is ${contrastRatio(red, dark)}`);
+  assert.ok(hueDistance(red, dark) >= 90, `red/dark hue distance is ${hueDistance(red, dark)}`);
+  assert.ok(redHue <= 20 || redHue >= 340, `the red pair is a clear red (hue ${redHue})`);
+  assert.ok(darkLuminance <= 0.05, `the dark pair is very dark (luminance ${darkLuminance})`);
+  assert.ok(contrastRatio(red, '#fff6d8') >= 4.5, 'red stands out on the card paper');
+  assert.ok(contrastRatio(dark, '#fff6d8') >= 4.5, 'dark stands out on the card paper');
+});
+
+test('the retired four-colour suit palette is gone', () => {
+  const retired = [
+    '#cf2d78', '#ff8bb8', '#86184c',
+    '#168447', '#6fe18c', '#0a532d',
+    '#24428f', '#8ea9ff', '#12265f',
+    '#ff7786', '#81152b',
+  ];
+  for (const { suit, rank, svg } of deck) {
+    for (const colour of retired) {
+      assert.ok(!svg.toLowerCase().includes(colour), `${NAMES[rank - 1]} of ${suit} still uses ${colour}`);
+    }
+  }
+});
+
+test('number-card frames are the same for every suit', () => {
+  const frame = (suit) => cardFaceSvg({ suit, rank: 5 }).match(/<g data-part="frame"[^>]*>[\s\S]*?<\/g>/)[0];
+  const reference = frame('hearts');
+  for (const suit of SUITS) assert.equal(frame(suit), reference, suit);
 });
 
 test('bad cards are refused', () => {

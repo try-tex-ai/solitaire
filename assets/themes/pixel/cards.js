@@ -21,11 +21,18 @@ const GOLD = '#ffd048';
 const GOLD_DARK = '#c9861d';
 const PARCHMENT = '#fff6d8';
 
+const SUIT_RED = '#d6283d';
+const SUIT_RED_LIGHT = '#e57582';
+const SUIT_RED_DARK = '#891a27';
+const SUIT_DARK = '#111b31';
+const SUIT_DARK_LIGHT = '#2d4781';
+const SUIT_DARK_DARK = '#090f1b';
+
 const SUITS = {
   hearts: {
-    color: '#c9273f',
-    light: '#ff7786',
-    dark: '#81152b',
+    color: SUIT_RED,
+    light: SUIT_RED_LIGHT,
+    dark: SUIT_RED_DARK,
     bitmap: [
       '........',
       '..XX.XX.',
@@ -38,9 +45,9 @@ const SUITS = {
     ],
   },
   diamonds: {
-    color: '#cf2d78',
-    light: '#ff8bb8',
-    dark: '#86184c',
+    color: SUIT_RED,
+    light: SUIT_RED_LIGHT,
+    dark: SUIT_RED_DARK,
     bitmap: [
       '...XX...',
       '..XXXX..',
@@ -53,9 +60,9 @@ const SUITS = {
     ],
   },
   clubs: {
-    color: '#168447',
-    light: '#6fe18c',
-    dark: '#0a532d',
+    color: SUIT_DARK,
+    light: SUIT_DARK_LIGHT,
+    dark: SUIT_DARK_DARK,
     bitmap: [
       '..XXXX..',
       '.XXXXXX.',
@@ -68,9 +75,9 @@ const SUITS = {
     ],
   },
   spades: {
-    color: '#24428f',
-    light: '#8ea9ff',
-    dark: '#12265f',
+    color: SUIT_DARK,
+    light: SUIT_DARK_LIGHT,
+    dark: SUIT_DARK_DARK,
     bitmap: [
       '...XX...',
       '..XXXX..',
@@ -86,15 +93,15 @@ const SUITS = {
 
 const RANK_GLYPHS = {
   1: [
-    '........',
     '...XX...',
     '..XXXX..',
-    '.XX..XX.',
-    '.XX..XX.',
-    '.XX..XX.',
     '.XXXXXX.',
-    '.XX..XX.',
-    '.XX..XX.',
+    'XX...XX.',
+    'XX...XX.',
+    'XXXXXXX.',
+    'XX...XX.',
+    'XX...XX.',
+    'XX...XX.',
     '........',
   ],
   2: [
@@ -514,7 +521,7 @@ function colourPaths(rows, palette) {
     .join('');
 }
 
-/** The thick stepped frame shared by faces and backs. */
+/** The stepped frame shared by faces and backs: two cells of navy, one of gold. */
 function frameGrid(interior) {
   const grid = makeGrid(50, 70);
   for (let y = 0; y < 70; y += 1) {
@@ -529,7 +536,6 @@ function frameGrid(interior) {
       if (corner < 3) continue;
       if (edge < 2) grid[y][x] = 'n';
       else if (edge === 2) grid[y][x] = 'o';
-      else if (edge === 3) grid[y][x] = 'x';
       else grid[y][x] = interior;
     }
   }
@@ -537,88 +543,88 @@ function frameGrid(interior) {
 }
 
 function buildScene() {
-  const grid = makeGrid(30, 44, 'A');
-  fillRect(grid, 0, 0, 30, 6, 'I');
+  const grid = makeGrid(34, 44, 'A');
+  fillRect(grid, 0, 0, 34, 6, 'I');
   // A stepped cloud and a square sun keep the little portrait calm but bright.
   fillRect(grid, 3, 5, 8, 2, 'Q');
   fillRect(grid, 4, 4, 5, 1, 'Q');
   fillRect(grid, 2, 6, 10, 1, 'Q');
   fillRect(grid, 4, 7, 6, 1, 'q');
-  fillRect(grid, 22, 3, 4, 4, 'Y');
-  grid[2][23] = 'Y';
-  grid[2][24] = 'Y';
-  grid[3][21] = 'Y';
-  grid[3][26] = 'Y';
-  grid[6][23] = 'Y';
-  grid[6][24] = 'Y';
+  fillRect(grid, 26, 3, 4, 4, 'Y');
+  grid[2][27] = 'Y';
+  grid[2][28] = 'Y';
+  grid[3][25] = 'Y';
+  grid[3][30] = 'Y';
+  grid[6][27] = 'Y';
+  grid[6][28] = 'Y';
 
   // Blocky green hills and a darker foreground.
   fillRect(grid, 1, 29, 12, 14, 'U');
   fillRect(grid, 2, 28, 8, 1, 'U');
   fillRect(grid, 3, 27, 6, 1, 'U');
-  fillRect(grid, 16, 31, 13, 12, 'U');
-  fillRect(grid, 18, 30, 9, 1, 'U');
-  fillRect(grid, 20, 29, 5, 1, 'U');
-  fillRect(grid, 1, 35, 28, 8, 'V');
-  fillRect(grid, 1, 39, 28, 4, 'J');
-  fillRect(grid, 1, 41, 28, 2, 'T');
+  fillRect(grid, 17, 31, 16, 12, 'U');
+  fillRect(grid, 19, 30, 9, 1, 'U');
+  fillRect(grid, 21, 29, 5, 1, 'U');
+  fillRect(grid, 1, 35, 32, 8, 'V');
+  fillRect(grid, 1, 39, 32, 4, 'J');
+  fillRect(grid, 1, 41, 32, 2, 'T');
   // Wildflowers and a tiny distant tree.
   grid[40][5] = 'F';
   grid[40][13] = 'j';
   grid[41][21] = 'F';
-  grid[40][24] = 'z';
-  fillRect(grid, 26, 31, 2, 5, 'k');
-  fillRect(grid, 25, 29, 4, 3, 'Z');
+  grid[40][27] = 'z';
+  fillRect(grid, 30, 31, 2, 5, 'k');
+  fillRect(grid, 29, 29, 4, 3, 'Z');
 
   // One-pixel outline around the portrait window.
-  fillRect(grid, 0, 0, 30, 1, 'O');
-  fillRect(grid, 0, 43, 30, 1, 'O');
+  fillRect(grid, 0, 0, 34, 1, 'O');
+  fillRect(grid, 0, 43, 34, 1, 'O');
   fillRect(grid, 0, 0, 1, 44, 'O');
-  fillRect(grid, 29, 0, 1, 44, 'O');
+  fillRect(grid, 33, 0, 1, 44, 'O');
   return grid;
 }
 
-function buildFaceGrid(suitName, rank) {
-  const suit = SUITS[suitName];
+function buildFrameGrid(rank) {
   const grid = frameGrid('c');
-  if (rank >= 11) {
-    const scene = buildScene();
-    putMap(grid, scene, 10, 17);
-    const hero = HEROES[rank];
-    hero.forEach((row, yy) => {
-      [...row].forEach((ch, xx) => {
-        if (ch === '.') return;
-        const colourChar =
-          ch === 'R' ? '1' : ch === 'L' ? '2' : ch === 'X' ? '3' : ch;
-        grid[25 + yy][13 + xx] = colourChar;
-      });
-    });
-    if (rank === 12) {
-      // The sorceress's gold star staff, standing beside her robe inside the portrait.
-      fillRect(grid, 38, 34, 1, 23, 'G');
-      fillRect(grid, 36, 31, 3, 1, 'C');
-      grid[32][36] = 'C';
-      grid[32][38] = 'C';
-      grid[32][37] = 'W';
-      grid[33][37] = 'C';
-      grid[33][38] = 'C';
-      grid[57][37] = 'G';
-      grid[57][38] = 'g';
-    }
-    return grid;
-  }
 
   // A few hand-placed glints make the ace emblem read as a special item.
   if (rank === 1) {
     const glints = [
-      [10, 22], [39, 22], [11, 52], [38, 52],
-      [25, 17], [25, 57],
+      [9, 20], [39, 20], [9, 49], [39, 49],
+      [24, 18], [24, 51],
     ];
     for (const [x, y] of glints) {
       grid[y][x] = 'o';
       grid[y][x + 1] = 'o';
       grid[y + 1][x] = 'x';
     }
+  }
+  return grid;
+}
+
+function buildHeroGrid(rank) {
+  const grid = makeGrid(50, 70);
+  putMap(grid, buildScene(), 8, 18);
+  const hero = HEROES[rank];
+  hero.forEach((row, yy) => {
+    [...row].forEach((ch, xx) => {
+      if (ch === '.') return;
+      const colourChar =
+        ch === 'R' ? '1' : ch === 'L' ? '2' : ch === 'X' ? '3' : ch;
+      grid[23 + yy][13 + xx] = colourChar;
+    });
+  });
+  if (rank === 12) {
+    // The sorceress's gold star staff, standing beside her robe inside the portrait.
+    fillRect(grid, 38, 32, 1, 23, 'G');
+    fillRect(grid, 36, 29, 3, 1, 'C');
+    grid[30][36] = 'C';
+    grid[30][38] = 'C';
+    grid[30][37] = 'W';
+    grid[31][37] = 'C';
+    grid[31][38] = 'C';
+    grid[55][37] = 'G';
+    grid[55][38] = 'g';
   }
   return grid;
 }
@@ -635,39 +641,43 @@ const PIP_ROWS = {
   10: [[0, 0], [2, 0], [0, 1], [2, 1], [0, 2], [2, 2], [0, 3], [2, 3], [0, 4], [2, 4]],
 };
 
-const PIP_X = [7, 21, 35];
-const PIP_Y = [15, 24, 33, 42, 51];
+const PIP_X = [8, 21, 34];
+const PIP_Y = [18, 27, 36, 45, 54];
 
 function faceSvg({ suit: suitName, rank }) {
   if (!Number.isInteger(rank) || rank < 1 || rank > 13) throw new RangeError(`Bad rank: ${rank}`);
   if (!Object.hasOwn(SUITS, suitName)) throw new RangeError(`Bad suit: ${suitName}`);
   const suit = SUITS[suitName];
 
-  const grid = buildFaceGrid(suitName, rank);
   const isCourt = rank >= 11;
-  let artPalette = {
+  const frameRows = buildFrameGrid(rank).map((row) => row.join(''));
+  const frameArt = colourPaths(frameRows, {
     n: NAVY,
     o: GOLD,
     x: GOLD_DARK,
     c: PARCHMENT,
-    ...SCENE_PALETTE,
-    ...HERO_PALETTE,
-    1: suit.color,
-    2: suit.light,
-    3: suit.dark,
-  };
-  const rows = grid.map((row) => row.join(''));
-  const art = colourPaths(rows, artPalette);
+  });
   const rankPath = singlePath(RANK_GLYPHS[rank]);
   const suitPath = singlePath(suit.bitmap);
   const label = `${RANK_NAMES[rank - 1]} of ${suitName}`;
 
-  let body = `<g data-part="${isCourt ? 'hero-art' : 'frame'}" transform="scale(5)">${art}</g>`;
-  body += `<path data-part="rank" transform="translate(20 20) scale(5)" fill="${suit.color}" d="${rankPath}"/>`;
-  body += `<path data-part="corner-suit" transform="translate(65 20) scale(5)" fill="${suit.color}" d="${suitPath}"/>`;
+  let body = `<g data-part="frame" transform="scale(5)">${frameArt}</g>`;
+  if (isCourt) {
+    const heroRows = buildHeroGrid(rank).map((row) => row.join(''));
+    const heroArt = colourPaths(heroRows, {
+      ...SCENE_PALETTE,
+      ...HERO_PALETTE,
+      1: suit.color,
+      2: suit.light,
+      3: suit.dark,
+    });
+    body += `<g data-part="hero-art" transform="scale(5)">${heroArt}</g>`;
+  }
+  body += `<path data-part="rank" transform="translate(25 25) scale(5)" fill="${suit.color}" d="${rankPath}"/>`;
+  body += `<path data-part="corner-suit" transform="translate(75 25) scale(5)" fill="${suit.color}" d="${suitPath}"/>`;
 
   if (rank === 1) {
-    body += `<path data-part="pip" transform="translate(65 125) scale(15)" fill="${suit.color}" d="${suitPath}"/>`;
+    body += `<path data-part="pip" transform="translate(65 115) scale(15)" fill="${suit.color}" d="${suitPath}"/>`;
   } else if (rank <= 10) {
     for (const [col, row] of PIP_ROWS[rank]) {
       const x = PIP_X[col] * CELL;

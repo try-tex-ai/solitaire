@@ -302,6 +302,12 @@ What other pieces may rely on, and piece (b) must keep:
 - The renderer leaves classes and styles it does not know alone. So `is-selected` belongs to
   (a), and `style.transform` may be used by (a) while dragging and by (e) while animating. Whoever sets
   one must clear it.
+- A transform or animation may carry a card past the window edge. `css/base.css` clips the page at
+  its own box (`overflow: clip` on `body`) so the card is cut off there and never grows the page or
+  brings in a scroll bar; do not clip at the board or table, which would cut shadows, selection and
+  hint marks. On a computer the only scroll bar is for a column too tall to fit: it is slim, uses
+  the theme custom properties, and `scrollbar-gutter: stable` keeps the table from shifting when it
+  comes or goes. Touch screens keep their own scrolling.
 
 ## Who owns what
 

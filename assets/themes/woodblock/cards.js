@@ -68,23 +68,23 @@ const RANK_NAMES = [
 // Calligraphic, brush-cut ranks on a 56-unit-high grid. Round caps and joins and a
 // slightly generous stroke give the look of a loaded brush.
 const GLYPHS = [
-  { w: 41, d: 'M5 52L20 5L36 52M11 36H30', serif: 'M1 52H13M28 52H40' },
-  { w: 38, d: 'M5 17C5 9 12 4 20 4C29 4 34 9 34 16C34 24 27 31 6 52H37' },
-  { w: 40, d: 'M6 13C8 7 14 4 21 4C29 4 34 8 34 15C34 22 28 26 19 26C30 26 36 31 36 39C36 47 29 52 20 52C12 52 6 48 5 41' },
-  { w: 40, d: 'M28 56V5L4 39H41' },
-  { w: 40, d: 'M34 4H10L8 25C12 22 16 21 20 21C29 21 35 27 35 36C35 46 28 52 19 52C12 52 6 48 5 42' },
-  { w: 40, d: 'M33 10C30 6 26 4 21 4C11 4 5 14 5 32C5 45 11 52 20 52C29 52 35 46 35 37C35 28 29 22 21 22C13 22 6 27 5 35' },
-  { w: 38, d: 'M4 4H35C26 18 18 34 15 56', serif: 'M2 2V14' },
-  { w: 40, d: 'M20 4.5C28 4.5 32.5 9 32.5 15C32.5 21 28 26 20 26C12 26 7.5 21 7.5 15C7.5 9 12 4.5 20 4.5ZM20 26C29 26 35 31 35 38.5C35 46.5 29 51.5 20 51.5C11 51.5 5 46.5 5 38.5C5 31 11 26 20 26Z' },
-  { w: 40, d: 'M7 45C10 49.5 14 51.5 19 51.5C29 51.5 35 42 35 24C35 11 29 4.5 20 4.5C11 4.5 5 10.5 5 19.5C5 28 11 33.5 19 33.5C27 33.5 34 29 35 21' },
-  { w: 53, d: 'M2 14L11 6V56M36 4.5C44 4.5 48.5 13 48.5 28C48.5 43 44 51.5 36 51.5C29 51.5 24.5 43 24.5 28C24.5 13 29 4.5 36 4.5Z' },
-  { w: 37, d: 'M27 3V37C27 47 23 51.5 16 51.5C9 51.5 5 47 5 39', serif: 'M16 2.5H37' },
-  { w: 42, d: 'M20 4.5C30 4.5 35.5 13 35.5 27C35.5 41 30 49.5 20 49.5C10 49.5 4.5 41 4.5 27C4.5 13 10 4.5 20 4.5ZM20 36L37 52' },
-  { w: 42, d: 'M10 1V55M35 3L11 33M18 25L35 53', serif: 'M1 2.5H19M1 53.5H19M27 2.5H42M27 53.5H42' },
+  { w: 40.4, d: 'M5 52L20 4L36 52M11 36H30', serif: 'M3 52H13M28 52H38' },
+  { w: 41.3, d: 'M5 17C5 9 12 4 20 4C29 4 34 9 34 16C34 24 27 31 6 52H37' },
+  { w: 40.3, d: 'M6 13C8 7 14 4 21 4C29 4 34 8 34 15C34 22 28 26 19 26C30 26 36 31 36 39C36 47 29 52 20 52C12 52 6 48 5 41' },
+  { w: 45.3, d: 'M28 56V5L4 39H41' },
+  { w: 39.3, d: 'M34 4H10L8 25C12 22 16 21 20 21C29 21 35 27 35 36C35 46 28 52 19 52C12 52 6 48 5 42' },
+  { w: 39.3, d: 'M33 10C30 6 26 4 21 4C11 4 5 14 5 32C5 45 11 52 20 52C29 52 35 46 35 37C35 28 29 22 21 22C13 22 6 27 5 35' },
+  { w: 39.3, d: 'M4 4H35C26 18 18 34 15 56', serif: 'M2 2V14' },
+  { w: 39.3, d: 'M20 4.5C28 4.5 32.5 9 32.5 15C32.5 21 28 26 20 26C12 26 7.5 21 7.5 15C7.5 9 12 4.5 20 4.5ZM20 26C29 26 35 31 35 38.5C35 46.5 29 51.5 20 51.5C11 51.5 5 46.5 5 38.5C5 31 11 26 20 26Z' },
+  { w: 39.3, d: 'M7 45C10 49.5 14 51.5 19 51.5C29 51.5 35 42 35 24C35 11 29 4.5 20 4.5C11 4.5 5 10.5 5 19.5C5 28 11 33.5 19 33.5C27 33.5 34 29 35 21' },
+  { w: 52.8, d: 'M5 15L12 7V53M36 4.5C44 4.5 48.5 13 48.5 28C48.5 43 44 51.5 36 51.5C29 51.5 24.5 43 24.5 28C24.5 13 29 4.5 36 4.5Z' },
+  { w: 39.4, d: 'M27 4V37C27 47 23 51.5 16 51.5C9 51.5 5 47 5 39', serif: 'M16 2.1H37' },
+  { w: 41.3, d: 'M20 4C30 4 35 12 35 27C35 42 30 49.5 20 49.5C10 49.5 5 42 5 27C5 12 10 4 20 4ZM24 37C29 41 33 46 37 52' },
+  { w: 39.3, d: 'M10 4V52M35 4L11 30M17 25L35 52', serif: 'M3 2.1H17M3 53.9H17' },
 ];
 
 // Pip centres as on traditional cards. Pips below the middle are drawn upside down.
-const L = 66;
+const L = 71;
 const R = WIDTH - L;
 const TOP = 102;
 const BOTTOM = HEIGHT - TOP;
@@ -129,23 +129,31 @@ function suitMark(suit, x, y, size, part, flip = false, outline = 2.2) {
   return `<path data-part="${part}" transform="translate(${num(x)} ${num(y)}) scale(${num(scale)})${turn}" d="${shape}" fill="${color}"${stroke}/>`;
 }
 
-const CORNER_SCALE = 1.02;
-const CORNER_X = 9;
-const CORNER_Y = 7;
+const CORNER_SCALE = 0.9;
+const CORNER_X = 12.7;
+const CORNER_Y = 12.7;
+const CORNER_SUIT_SIZE = 46;
+const CORNER_SUIT_Y = 38;
+const CORNER_SUIT_GAP = 6.5;
+const SUIT_HALF_UNITS = { clubs: 45, diamonds: 41, hearts: 48, spades: 46 };
+
+const FRAME_INSET = 6.5;
+const FRAME_STROKE = 1.2;
 
 // Rank and suit sit side by side in the top fifth and left half of the card so
 // both stay readable in a stacked column and in the draw-three fan.
 function corner(suit, rank) {
   const { w, d, serif } = GLYPHS[rank - 1];
   const { color } = SUITS[suit];
-  const suitX = CORNER_X + w * CORNER_SCALE + 26;
-  const size = 46;
+  const outline = 2.1;
+  const half = SUIT_HALF_UNITS[suit] * (CORNER_SUIT_SIZE / 100) + outline / 2;
+  const suitX = CORNER_X + w * CORNER_SCALE + CORNER_SUIT_GAP + half;
   return (
     `<g data-part="rank" transform="translate(${CORNER_X} ${CORNER_Y}) scale(${CORNER_SCALE})">` +
     line(d, color, 8.6) +
     (serif ? line(serif, color, 4.8) : '') +
     '</g>' +
-    suitMark(suit, suitX, 36, size, 'corner-suit', false, 2.1)
+    suitMark(suit, suitX, CORNER_SUIT_Y, CORNER_SUIT_SIZE, 'corner-suit', false, outline)
   );
 }
 
@@ -239,7 +247,7 @@ function aceArt(suit) {
 
 function pipArt(suit, rank) {
   return PIPS[rank]
-    .map(([x, y]) => suitMark(suit, x, y, 46, 'pip', y > CY + 0.01, 2.2))
+    .map(([x, y]) => suitMark(suit, x, y, 44, 'pip', y > CY + 0.01, 2.2))
     .join('');
 }
 
@@ -249,6 +257,11 @@ function pipArt(suit, rank) {
 
 const faceOutline = (cx, cy) =>
   `<ellipse cx="${cx}" cy="${cy}" rx="14.5" ry="16.5" fill="${SKIN}" stroke="${INK}" stroke-width="2.2"/>`;
+
+const COURT_MOTIF_SCALE = 0.9;
+const COURT_FIGURE_SCALE = 0.88;
+const insetCourtArt = (markup, scale) =>
+  `<g transform="translate(${CX} ${CY}) scale(${scale}) translate(${-CX} ${-CY})">${markup}</g>`;
 
 function courtBackdrop(suit) {
   let motif = '';
@@ -280,22 +293,22 @@ function courtBackdrop(suit) {
       dot(198, 104, 14, VERMILION, ' fill-opacity=".25"');
   }
   return (
-    `<rect x="28" y="79" width="194" height="192" rx="7" fill="${PAPER_LIGHT}" stroke="${INK}" stroke-width="2.6"/>` +
-    motif
+    `<rect x="30" y="80" width="190" height="190" rx="7" fill="${PAPER_LIGHT}" stroke="${INK}" stroke-width="2.6"/>` +
+    insetCourtArt(motif, COURT_MOTIF_SCALE)
   );
 }
 
 function courtFrame(suit, half) {
   const { color } = SUITS[suit];
-  const mark = suitMark(suit, 47, 104, 34, 'court-suit', false, 2.4);
+  const mark = suitMark(suit, 58, 110, 34, 'court-suit', false, 2.4);
   return (
     courtBackdrop(suit) +
     mark +
-    bothEnds(half) +
-    line(`M28 ${CY}H222`, INK, 6) +
-    line(`M28 ${CY}H222`, color, 3) +
-    `<rect x="34" y="85" width="182" height="180" rx="4" fill="none" stroke="${color}" stroke-width="2" stroke-opacity=".8"/>` +
-    `<rect x="28" y="79" width="194" height="192" rx="7" fill="none" stroke="${INK}" stroke-width="2.6"/>`
+    bothEnds(insetCourtArt(half, COURT_FIGURE_SCALE)) +
+    line(`M32 ${CY}H218`, INK, 6) +
+    line(`M32 ${CY}H218`, color, 3) +
+    `<rect x="36" y="86" width="178" height="178" rx="4" fill="none" stroke="${color}" stroke-width="2" stroke-opacity=".8"/>` +
+    `<rect x="30" y="80" width="190" height="190" rx="7" fill="none" stroke="${INK}" stroke-width="2.6"/>`
   );
 }
 
@@ -517,7 +530,7 @@ function svg(label, body) {
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${WIDTH} ${HEIGHT}" role="img" aria-label="${label}">` +
     `<rect x="1.5" y="1.5" width="${WIDTH - 3}" height="${HEIGHT - 3}" rx="16" fill="${PAPER}" stroke="${INK}" stroke-width="3"/>` +
-    `<rect x="7.5" y="7.5" width="${WIDTH - 15}" height="${HEIGHT - 15}" rx="11" fill="none" stroke="${PAPER_SHADE}" stroke-width="1.4"/>` +
+    `<rect x="${FRAME_INSET}" y="${FRAME_INSET}" width="${WIDTH - FRAME_INSET * 2}" height="${HEIGHT - FRAME_INSET * 2}" rx="11" fill="none" stroke="${PAPER_SHADE}" stroke-width="${FRAME_STROKE}"/>` +
     `${body}</svg>`
   );
 }
