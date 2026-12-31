@@ -152,10 +152,6 @@ export function installStatsPanel(game, stats, { onReset }) {
   resetButton.type = 'button';
   resetButton.textContent = 'Reset statistics';
 
-  const closeButton = document.createElement('button');
-  closeButton.type = 'button';
-  closeButton.textContent = 'Close';
-
   function refresh() {
     list.replaceChildren();
     for (const [label, value] of statsRows(stats.get())) {
@@ -176,15 +172,13 @@ export function installStatsPanel(game, stats, { onReset }) {
     id: 'stats-panel',
     title: 'Statistics',
     content: [list, confirmBox],
-    footer: [resetButton, closeButton],
+    footer: [resetButton],
     onOpen() {
       hideConfirm();
       refresh();
     },
     onClose: hideConfirm,
   });
-
-  closeButton.addEventListener('click', panel.close);
 
   openButton.addEventListener('click', () => panel.open(openButton));
 

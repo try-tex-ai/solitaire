@@ -174,6 +174,15 @@ npm test
 
 This uses Node's own test runner, so there is no `npm install`.
 
+The Settings and Statistics panels also have a browser check. It opens each panel in every
+theme at the computer and phone sizes, measures that neither scrolls, and checks the X close
+button stays in reach and large enough to tap. It needs Playwright's Chromium, which is not a
+dependency of the game:
+
+```
+NODE_PATH=/path/to/node_modules node scripts/check-settings-panel.js
+```
+
 ## Working on it
 
 Read [ARCHITECTURE.md](ARCHITECTURE.md) first: it says how the modules fit together and which
