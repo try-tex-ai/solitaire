@@ -1,7 +1,7 @@
 // PIECE (f): saving, resuming and statistics. The settings are in settings.js.
 import { isWon } from '../rules/win.js';
 import {
-  forgetSavedGame,
+  loadSavedGame,
   newGameId,
   resumeGame,
   saveGame,
@@ -16,6 +16,12 @@ export function createPersistence(game, { stats = createStatsStore(), storage, o
   let gameId = null;
   let counted = { played: false, won: false };
 
+  /** Save the current game, including the live time. Returns false when nothing could be saved. */
+  function saveNow() {
+    if (!gameId) return false;
+    return saveGame(game, { id: gameId, counted }, storage);
+  }
+
   /** Hear one store change. Call it in the order main.js subscribes: after history and score. */
   function recordChange(change) {
     const { cause, state } = change;
@@ -26,10 +32,17 @@ export function createPersistence(game, { stats = createStatsStore(), storage, o
       if (counted.played && !counted.won) {
         stats.clearStreak();
         onStatsChange?.();
+      } else if (gameId === null) {
+        // A ?seed= URL deals without resuming; an abandoned saved game still breaks the streak.
+        const abandoned = loadSavedGame(storage);
+        if (abandoned?.counted.played && !abandoned.counted.won) {
+          stats.clearStreak();
+          onStatsChange?.();
+        }
       }
       gameId = newGameId();
       counted = { played: false, won: false };
-      saveGame(game, { id: gameId, counted }, storage);
+      saveNow();
       return;
     }
 
@@ -49,9 +62,8 @@ export function createPersistence(game, { stats = createStatsStore(), storage, o
       if (changed) onStatsChange?.();
     }
 
-    // A won game is not resumed; after undoing the win it is saved again, still counted.
-    if (isWon(state)) forgetSavedGame(storage);
-    else saveGame(game, { id: gameId, counted }, storage);
+    // A won game is saved too, already counted, so reloading keeps it and cannot count it twice.
+    saveNow();
   }
 
   function resume() {
@@ -67,13 +79,12 @@ export function createPersistence(game, { stats = createStatsStore(), storage, o
     stats.reset();
     if (gameId) {
       counted = { played: false, won: false };
-      const state = game.store.getState();
-      if (state && !isWon(state)) saveGame(game, { id: gameId, counted }, storage);
+      saveNow();
     }
     onStatsChange?.();
   }
 
-  return { recordChange, resume, resetStats };
+  return { recordChange, resume, resetStats, saveNow };
 }
 
 /** @returns {{resume: () => boolean}} */
@@ -93,6 +104,13 @@ export function installPersistence(game) {
   });
 
   game.store.subscribe((change) => persistence.recordChange(change));
+
+  // Keep the time up to the moment the page is left or hidden, without counting the break.
+  const doc = globalThis.document;
+  doc?.addEventListener('visibilitychange', () => {
+    if (doc.hidden) persistence.saveNow();
+  });
+  globalThis.addEventListener?.('pagehide', () => persistence.saveNow());
 
   return {
     /** Put the saved game in place. Returns false when there is none. main.js calls it once, at the start. */

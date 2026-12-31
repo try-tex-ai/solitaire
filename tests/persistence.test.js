@@ -43,16 +43,73 @@ function fakeStorage(initial = {}) {
   };
 }
 
+function fakeClock() {
+  let now = 0;
+  let nextId = 1;
+  const timers = new Map();
+  return {
+    now: () => now,
+    setInterval(fn, ms) {
+      const id = nextId++;
+      timers.set(id, { fn, ms, next: now + ms });
+      return id;
+    },
+    clearInterval(id) {
+      timers.delete(id);
+    },
+    advance(ms) {
+      const end = now + ms;
+      for (;;) {
+        let due = null;
+        for (const [id, timer] of timers) {
+          if (timer.next <= end && (!due || timer.next < due.at)) {
+            due = { id, at: timer.next, timer };
+          }
+        }
+        if (!due) break;
+        now = due.at;
+        due.timer.next += due.timer.ms;
+        due.timer.fn();
+      }
+      now = end;
+    },
+  };
+}
+
+function fakeDocument() {
+  const doc = {
+    hidden: false,
+    createElement() {
+      return {
+        className: '',
+        textContent: '',
+        append() {},
+        setAttribute() {},
+      };
+    },
+    addEventListener() {},
+  };
+  return doc;
+}
+
 /** The pieces of main.js that persistence needs, subscribed in the same order as main.js. */
-function openWorld(storage) {
+function openWorld(storage, clock = fakeClock()) {
   const store = createStore();
   const history = createHistory(store);
-  const score = installScore({ store, slots: { score: { textContent: '' } } });
+  const score = installScore(
+    { store, slots: { score: { append() {} } } },
+    {
+      now: clock.now,
+      setInterval: clock.setInterval,
+      clearInterval: clock.clearInterval,
+      document: fakeDocument(),
+    },
+  );
   const game = { store, history, score };
   const stats = createStatsStore(storage);
   const persistence = createPersistence(game, { stats, storage });
   store.subscribe((change) => persistence.recordChange(change));
-  return { game, store, history, score, stats, persistence };
+  return { game, store, history, score, stats, persistence, clock };
 }
 
 /** A sound position one move from a win: the king of hearts is the only card left to play. */
@@ -222,7 +279,17 @@ test('a win is counted once, even when it is undone and won again across a reloa
   assert.equal(world.stats.get().streak, 1);
   assert.equal(world.stats.get().bestStreak, 1);
   assert.equal(world.stats.get().fewestMoves, 1);
-  assert.equal(load('game', storage), null, 'a won game is not kept');
+  const afterWin = load('game', storage);
+  assert.ok(afterWin, 'a won game is kept so a reload brings it back');
+  assert.deepEqual(afterWin.counted, { played: true, won: true });
+  assert.equal(isWon(afterWin.state), true);
+
+  const reloadedWin = openWorld(storage);
+  assert.equal(reloadedWin.persistence.resume(), true);
+  assert.equal(isWon(reloadedWin.store.getState()), true);
+  assert.equal(reloadedWin.stats.get().won, 1, 'resuming a win does not count it again');
+  assert.equal(reloadedWin.stats.get().played, 1);
+  assert.equal(reloadedWin.history.canUndo(), true);
 
   assert.ok(world.history.undo());
   const afterUndo = load('game', storage);
@@ -234,7 +301,7 @@ test('a win is counted once, even when it is undone and won again across a reloa
   assert.equal(world.stats.get().won, 1, 'winning the same game again is not another win');
   assert.equal(world.stats.get().played, 1);
   assert.equal(world.stats.get().streak, 1);
-  assert.equal(load('game', storage), null);
+  assert.deepEqual(load('game', storage).counted, { played: true, won: true });
 
   assert.ok(world.history.undo());
   const reloaded = openWorld(storage);
@@ -367,6 +434,8 @@ test('a full storage drops the undo history to keep the position, and blocked st
   assert.ok(saved, 'the position was saved without its history');
   assert.equal(saved.state.waste.length, 1);
   assert.deepEqual(saved.history, { undo: [], redo: [] });
+  assert.deepEqual(saved.score.scoreUndo, []);
+  assert.deepEqual(saved.score.scoreRedo, []);
 
   const reloaded = openWorld(raw);
   assert.equal(reloaded.persistence.resume(), true);
@@ -485,6 +554,115 @@ test('resetting statistics lets the game in progress count again', () => {
 
   world.store.dispatch({ type: 'draw' });
   assert.equal(world.stats.get().played, 1);
+});
+
+test('a seed URL that replaces a played saved game still breaks the streak', () => {
+  const storage = fakeStorage();
+  save('game', savedNearWin(), storage);
+  const played = load('game', storage);
+  played.counted = { played: true, won: false };
+  save('game', played, storage);
+  save(
+    'stats',
+    { version: 1, played: 1, won: 1, streak: 1, bestStreak: 1, bestSeconds: 10, fewestMoves: 5 },
+    storage,
+  );
+
+  const world = openWorld(storage);
+  world.store.newGame({ seed: 123 });
+  assert.equal(world.stats.get().played, 1);
+  assert.equal(world.stats.get().won, 1);
+  assert.equal(world.stats.get().streak, 0, 'the abandoned saved game ends the streak');
+  assert.equal(load('game', storage).state.seed, 123);
+});
+
+test('after a reload, undo still restores the exact score, even after a clamped penalty', () => {
+  const deck = new Map(createDeck().map((card) => [card.id, card]));
+  const card = (id, faceUp = true) => ({ ...deck.get(id), faceUp });
+  const before = {
+    version: 1,
+    seed: 1,
+    drawCount: 1,
+    stock: createDeck()
+      .filter((c) => !['S1', 'H2'].includes(c.id))
+      .map((c) => ({ ...c, faceUp: false })),
+    waste: [],
+    foundations: [[card('S1')], [], [], []],
+    tableau: [[card('H2')], [], [], [], [], [], []],
+  };
+  const move = { type: 'move', from: 'foundation-0', to: 'tableau-0', count: 1 };
+  const after = structuredClone(before);
+  after.foundations[0] = [];
+  after.tableau[0].push(card('S1'));
+
+  const storage = fakeStorage();
+  save(
+    'game',
+    {
+      version: 1,
+      id: 'clamped',
+      counted: { played: true, won: false },
+      state: after,
+      history: { undo: [{ state: before, move }], redo: [] },
+      score: { score: 0, moves: 5, seconds: 12, started: true, scoreUndo: [10], scoreRedo: [] },
+    },
+    storage,
+  );
+
+  const world = openWorld(storage);
+  assert.equal(world.persistence.resume(), true);
+  assert.deepEqual(world.score.get(), { score: 0, moves: 5, seconds: 12 });
+  assert.ok(world.history.undo());
+  assert.equal(world.score.get().score, 10, 'the score before the clamped -15 is restored');
+  assert.equal(world.score.get().moves, 4);
+  assert.ok(world.history.redo());
+  assert.equal(world.score.get().score, 0);
+  assert.equal(world.score.get().moves, 5);
+});
+
+test('a resumed timer starts from the saved time and does not count the time away', () => {
+  const clock = fakeClock();
+  const storage = fakeStorage();
+  const first = openWorld(storage, clock);
+  first.store.newGame({ seed: 21 });
+  first.store.dispatch({ type: 'draw' });
+  clock.advance(3000);
+  first.persistence.saveNow();
+
+  clock.advance(60_000); // the page is closed for a minute
+  const second = openWorld(storage, clock);
+  assert.equal(second.persistence.resume(), true);
+  assert.deepEqual(second.score.get(), { score: 0, moves: 1, seconds: 3 });
+
+  clock.advance(2000);
+  assert.equal(second.score.get().seconds, 5, 'the timer goes on after the reload');
+
+  second.persistence.saveNow();
+  assert.equal(load('game', storage).score.seconds, 5, 'the live time is saved when the page is left');
+});
+
+test('a won game records a real best time, and a damaged score stack drops the save', () => {
+  const clock = fakeClock();
+  const storage = fakeStorage();
+  save('game', savedNearWin(), storage);
+  const world = openWorld(storage, clock);
+  world.persistence.resume();
+  assert.ok(world.store.dispatch({ type: 'move', from: 'tableau-0', to: 'tableau-1', count: 1 }).ok);
+  clock.advance(4000);
+  assert.ok(world.store.dispatch({ type: 'move', from: 'tableau-1', to: 'foundation-2', count: 1 }).ok);
+  assert.equal(world.stats.get().bestSeconds, 4);
+  assert.equal(world.stats.get().fewestMoves, 2);
+
+  const bad = savedNearWin('bad-score');
+  bad.score = { ...bad.score, scoreUndo: [1], scoreRedo: [] };
+  const store = fakeStorage();
+  save('game', bad, store);
+  assert.equal(loadSavedGame(store), null, 'a score stack that does not match the history is damaged');
+
+  const negative = savedNearWin('negative-score');
+  negative.score = { ...negative.score, score: -5 };
+  save('game', negative, store);
+  assert.equal(loadSavedGame(store), null, 'a negative score is damaged');
 });
 
 test('settings are remembered, and damage falls back to draw one', () => {

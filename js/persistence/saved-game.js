@@ -78,15 +78,15 @@ export function historyIsSound(history, state) {
 }
 
 function validScore(score) {
-  return (
-    isObject(score) &&
-    Number.isFinite(score.score) &&
-    Number.isFinite(score.moves) &&
-    Number.isFinite(score.seconds) &&
-    score.moves >= 0 &&
-    score.seconds >= 0
-  );
+  if (!isObject(score)) return false;
+  if (!isCount(score.score) || !isCount(score.moves) || !isCount(score.seconds)) return false;
+  if (score.started !== undefined && typeof score.started !== 'boolean') return false;
+  if (score.scoreUndo !== undefined && !isScoreStack(score.scoreUndo)) return false;
+  if (score.scoreRedo !== undefined && !isScoreStack(score.scoreRedo)) return false;
+  return true;
 }
+
+const isScoreStack = (list) => Array.isArray(list) && list.every(isCount);
 
 function validCounted(counted) {
   return (
@@ -107,6 +107,15 @@ export function parseSavedGame(raw) {
   if (stateProblems(raw.state).length) return null;
   if (!validCounted(raw.counted) || !validScore(raw.score)) return null;
   if (!historyIsSound(raw.history, raw.state)) return null;
+  // The score keeper remembers one score per undo and redo entry, in step with the history.
+  if (raw.history.undo.length > 0 && raw.score.scoreUndo === undefined) return null;
+  if (raw.history.redo.length > 0 && raw.score.scoreRedo === undefined) return null;
+  if (raw.score.scoreUndo !== undefined && raw.score.scoreUndo.length !== raw.history.undo.length) {
+    return null;
+  }
+  if (raw.score.scoreRedo !== undefined && raw.score.scoreRedo.length !== raw.history.redo.length) {
+    return null;
+  }
 
   return {
     version: SAVE_VERSION,
@@ -117,7 +126,14 @@ export function parseSavedGame(raw) {
       undo: raw.history.undo.map((entry) => ({ state: entry.state, move: entry.move })),
       redo: raw.history.redo.map((entry) => ({ state: entry.state, move: entry.move })),
     },
-    score: { score: raw.score.score, moves: raw.score.moves, seconds: raw.score.seconds },
+    score: {
+      score: raw.score.score,
+      moves: raw.score.moves,
+      seconds: raw.score.seconds,
+      ...(raw.score.started === undefined ? {} : { started: raw.score.started }),
+      ...(raw.score.scoreUndo === undefined ? {} : { scoreUndo: [...raw.score.scoreUndo] }),
+      ...(raw.score.scoreRedo === undefined ? {} : { scoreRedo: [...raw.score.scoreRedo] }),
+    },
   };
 }
 
@@ -151,10 +167,11 @@ export function saveGame(game, { id, counted }, storage) {
   const data = snapshotGame(game, { id, counted });
   if (save(KEY, data, storage)) return true;
   data.history = { undo: [], redo: [] };
+  data.score = { ...data.score, scoreUndo: [], scoreRedo: [] };
   return save(KEY, data, storage);
 }
 
-/** A won game is not kept: the next visit deals a new one. */
+/** Remove the saved game, e.g. when it was damaged and cannot be resumed. */
 export function forgetSavedGame(storage) {
   remove(KEY, storage);
 }
