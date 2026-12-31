@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="en" data-theme="neon">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Neon Nights theme preview</title>
+  <link rel="stylesheet" href="../../../css/base.css">
+  <link rel="stylesheet" href="../../../css/table.css">
+  <link rel="stylesheet" href="../../../css/cards.css">
+  <link rel="stylesheet" href="../../../css/input.css">
+  <link rel="stylesheet" href="../../../css/history.css">
+  <link rel="stylesheet" href="../../../css/score.css">
+  <link rel="stylesheet" href="../../../css/animations.css">
+  <link rel="stylesheet" href="../../../css/settings.css">
+  <link rel="stylesheet" href="theme.css">
+</head>
+<body>
+  <header class="toolbar">
+    <h1>Klondike</h1>
+    <button type="button" id="new-game">New game</button>
+    <div class="slot" id="slot-history">
+      <button type="button">Undo</button>
+      <button type="button">Redo</button>
+      <button type="button" id="hint-button">Hint</button>
+    </div>
+    <div class="slot" id="slot-settings">
+      <select aria-label="Cards to draw for new games">
+        <option value="1">Draw one</option>
+        <option value="3" selected>Draw three</option>
+      </select>
+      <button type="button" id="settings-button">Settings</button>
+    </div>
+    <div class="slot" id="slot-score">
+      <div class="score-panel">
+        <span class="score-item"><span class="score-label">Score</span><span class="score-value score-value--score">240</span></span>
+        <span class="score-item"><span class="score-label">Moves</span><span class="score-value score-value--moves">37</span></span>
+        <span class="score-item"><span class="score-label">Time</span><span class="score-value score-value--time">2:14</span></span>
+      </div>
+      <button type="button" id="stats-button">Stats</button>
+    </div>
+  </header>
+
+  <main class="table">
+    <div id="board" class="board"></div>
+  </main>
+  <p id="status" class="status" role="status">Neon Nights theme preview. Pick up a card, or press Hint.</p>
+
+  <div class="demo-tools">
+    <button type="button" id="hint-toggle">Show hint</button>
+    <button type="button" id="select-toggle">Select a card</button>
+    <button type="button" id="win-toggle">Show win message</button>
+    <span><input type="checkbox" id="reduce-motion"> preview reduced motion</span>
+  </div>
+
+  <section class="demo-gallery">
+    <h2>All 52 cards at 45 px</h2>
+    <div class="strip" id="strip-phone"></div>
+    <h2>Stacked column: top fifth only</h2>
+    <div class="columns" id="stacked"></div>
+    <h2>All 52 cards at 104 px</h2>
+    <div class="strip" id="strip-desktop"></div>
+    <h2>Court cards</h2>
+    <div class="strip" id="courts"></div>
+    <h2>Card backs</h2>
+    <div class="strip" id="backs"></div>
+  </section>
+
+  <dialog class="panel" id="settings-panel" aria-labelledby="settings-title">
+    <div class="panel-inner">
+      <h2 class="panel-title" id="settings-title">Settings</h2>
+      <div class="panel-body">
+        <fieldset class="settings-group">
+          <legend>Cards to draw</legend>
+          <label class="choice"><input type="radio" name="draw-count" value="1"><span>Draw one</span></label>
+          <label class="choice"><input type="radio" name="draw-count" value="3" checked><span>Draw three</span></label>
+        </fieldset>
+        <p class="settings-note">This counts from the next new game.</p>
+      </div>
+      <div class="panel-actions">
+        <button type="button" data-close>Close</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog class="panel" id="stats-panel" aria-labelledby="stats-title">
+    <div class="panel-inner">
+      <h2 class="panel-title" id="stats-title">Statistics</h2>
+      <div class="panel-body">
+        <dl class="stats-list">
+          <dt>Games played</dt><dd>14</dd>
+          <dt>Games won</dt><dd>9</dd>
+          <dt>Win rate</dt><dd>64%</dd>
+          <dt>Current streak</dt><dd>2</dd>
+          <dt>Best streak</dt><dd>4</dd>
+          <dt>Best time</dt><dd>3:42</dd>
+          <dt>Fewest moves</dt><dd>118</dd>
+        </dl>
+        <div class="confirm-box">
+          <p>Reset all statistics? This cannot be undone.</p>
+          <button type="button">Cancel</button>
+          <button type="button" class="danger">Reset</button>
+        </div>
+      </div>
+      <div class="panel-actions">
+        <button type="button">Reset statistics</button>
+        <button type="button" data-close>Close</button>
+      </div>
+    </div>
+  </dialog>
+
+  <div class="win-message" id="win-message" hidden>
+    <h2>You won!</h2>
+    <p>All 52 cards are on the foundations.</p>
+    <button type="button" id="win-close">New game</button>
+  </div>
+
+  <style>
+    .win-message[hidden] { display: none; }
+    .demo-reduce-motion body::after,
+    .demo-reduce-motion .pile.is-hint-source::after,
+    .demo-reduce-motion .pile.is-hint-destination::after { animation: none !important; }
+    .demo-tools {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      justify-content: center;
+      padding: 4px 8px 12px;
+      position: relative;
+      z-index: 1;
+    }
+    .demo-tools input { accent-color: #ff2d8a; }
+    .demo-gallery {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 8px 12px 48px;
+      position: relative;
+      z-index: 1;
+    }
+    .demo-gallery h2 {
+      font-size: 1rem;
+      margin: 22px 0 8px;
+      color: #9ff6ff;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      text-shadow: 0 0 10px rgb(25 230 255 / 45%);
+    }
+    .strip { display: flex; flex-wrap: wrap; gap: 6px; align-items: flex-start; }
+    .strip .card { position: relative; width: var(--w); height: calc(var(--w) * 1.4); }
+    .strip.phone { --w: 45px; }
+    .strip.desktop { --w: 104px; }
+    .columns { display: flex; flex-wrap: wrap; gap: 18px; align-items: flex-start; }
+    .columns .column { position: relative; width: 45px; height: calc(45px * 1.4 + 12 * 45px * 1.4 * .2); }
+    .columns .column .card {
+      position: absolute;
+      left: 0;
+      width: 45px;
+      height: calc(45px * 1.4);
+      top: calc(var(--i) * 45px * 1.4 * .2);
+    }
+  </style>
+
+  <script type="module">
+    import { cardFaceSvg, cardBackSvg } from './cards.js';
+
+    const SUITS = ['spades', 'hearts', 'clubs', 'diamonds'];
+    const cardEl = (suit, rank, faceUp = true) => {
+      const el = document.createElement('div');
+      el.className = `card ${suit === 'hearts' || suit === 'diamonds' ? 'red' : 'black'} ${faceUp ? 'is-face-up' : 'is-face-down'}`;
+      el.dataset.card = `${suit[0].toUpperCase()}${rank}`;
+      const face = document.createElement('div');
+      face.className = 'card-face';
+      face.innerHTML = cardFaceSvg({ suit, rank });
+      const back = document.createElement('div');
+      back.className = 'card-back';
+      back.innerHTML = cardBackSvg();
+      el.append(face, back);
+      return el;
+    };
+
+    // Board mock.
+    const board = document.getElementById('board');
+    board.style.setProperty('--card-w', 'clamp(52px, 7.2vw, 108px)');
+    const rowTop = document.createElement('div');
+    rowTop.className = 'row row-top';
+    board.append(rowTop);
+
+    function pile(id, { empty = false, canRecycle = false, cards = [] } = {}) {
+      const el = document.createElement('div');
+      const kind = id.split('-')[0];
+      el.className = `pile pile-${kind}` + (empty ? ' is-empty' : '') + (canRecycle ? ' can-recycle' : '');
+      el.dataset.pile = id;
+      for (const { suit, rank, faceUp = true, fan = 0, down = 0, up = 0 } of cards) {
+        const card = cardEl(suit, rank, faceUp);
+        card.style.setProperty('--fan', fan);
+        card.style.setProperty('--down', down);
+        card.style.setProperty('--up', up);
+        el.append(card);
+      }
+      return el;
+    }
+
+    const stockCards = Array.from({ length: 5 }, () => ({ suit: 'spades', rank: 3, faceUp: false, down: 0 }));
+    rowTop.append(
+      pile('stock', { cards: stockCards }),
+      pile('waste', { cards: [
+        { suit: 'hearts', rank: 10, fan: 0 },
+        { suit: 'clubs', rank: 7, fan: 1 },
+        { suit: 'diamonds', rank: 4, fan: 2 },
+      ] }),
+      pile('foundation-0', { cards: [{ suit: 'clubs', rank: 1 }] }),
+      pile('foundation-1', { cards: [{ suit: 'diamonds', rank: 1 }, { suit: 'diamonds', rank: 2 }, { suit: 'diamonds', rank: 3 }] }),
+      pile('foundation-2', { cards: [{ suit: 'hearts', rank: 1 }, { suit: 'hearts', rank: 2 }] }),
+      pile('foundation-3', { empty: true }),
+    );
+
+    const rowTableau = document.createElement('div');
+    rowTableau.className = 'row row-tableau';
+    board.append(rowTableau);
+
+    const columns = [
+      [{ suit: 'spades', rank: 13, faceUp: false }, { suit: 'hearts', rank: 9 }],
+      [{ suit: 'clubs', rank: 12, faceUp: false }, { suit: 'spades', rank: 11, faceUp: false }, { suit: 'clubs', rank: 6 }],
+      [{ suit: 'diamonds', rank: 8, faceUp: false }, { suit: 'hearts', rank: 4, faceUp: false }, { suit: 'diamonds', rank: 9 }],
+      [{ suit: 'hearts', rank: 2, faceUp: false }, { suit: 'clubs', rank: 10, faceUp: false }, { suit: 'spades', rank: 5, faceUp: false }, { suit: 'hearts', rank: 8 }],
+      [{ suit: 'spades', rank: 7, faceUp: false }, { suit: 'diamonds', rank: 6, faceUp: false }, { suit: 'clubs', rank: 3, faceUp: false }, { suit: 'spades', rank: 12, faceUp: false }, { suit: 'hearts', rank: 7 }],
+      [{ suit: 'clubs', rank: 4, faceUp: false }, { suit: 'hearts', rank: 11, faceUp: false }, { suit: 'spades', rank: 2, faceUp: false }, { suit: 'diamonds', rank: 11, faceUp: false }, { suit: 'hearts', rank: 6 }, { suit: 'clubs', rank: 5 }, { suit: 'spades', rank: 4 }, { suit: 'hearts', rank: 3 }, { suit: 'spades', rank: 6 }, { suit: 'clubs', rank: 7 }, { suit: 'hearts', rank: 5 }, { suit: 'spades', rank: 8 }, { suit: 'diamonds', rank: 7 }],
+      [],
+    ];
+    columns.forEach((cards, i) => {
+      let down = 0;
+      let up = 0;
+      const built = cards.map((c, j) => {
+        const faceUp = c.faceUp ?? true;
+        const opts = { ...c, faceUp, down, up };
+        if (faceUp && j > 0) up += 1;
+        if (!faceUp) down += 1;
+        return opts;
+      });
+      // Recompute counts before each card: --down/--up on a card count cards under it.
+      let d = 0;
+      let u = 0;
+      const fixed = cards.map((c) => {
+        const faceUp = c.faceUp ?? true;
+        const out = { ...c, faceUp, down: d, up: u };
+        if (faceUp) u += 1;
+        else d += 1;
+        return out;
+      });
+      const el = pile(`tableau-${i}`, { empty: cards.length === 0, cards: fixed });
+      el.style.setProperty('--down', d);
+      el.style.setProperty('--up', u);
+      rowTableau.append(el);
+    });
+
+    // Galleries.
+    const wrapper = (svg) => {
+      const el = document.createElement('div');
+      el.className = 'card is-face-up';
+      const face = document.createElement('div');
+      face.className = 'card-face';
+      face.innerHTML = svg;
+      el.append(face);
+      return el;
+    };
+    const allCards = SUITS.flatMap((suit) =>
+      Array.from({ length: 13 }, (_, i) => wrapper(cardFaceSvg({ suit, rank: i + 1 }))));
+    for (const id of ['strip-phone', 'strip-desktop']) {
+      const strip = document.getElementById(id);
+      strip.classList.add(id === 'strip-phone' ? 'phone' : 'desktop');
+      for (const el of allCards) strip.append(el.cloneNode(true));
+    }
+    const courts = document.getElementById('courts');
+    courts.classList.add('desktop');
+    for (const suit of SUITS) {
+      for (const rank of [11, 12, 13]) courts.append(wrapper(cardFaceSvg({ suit, rank })));
+    }
+    const backs = document.getElementById('backs');
+    backs.classList.add('desktop');
+    for (let i = 0; i < 5; i += 1) backs.append(wrapper(cardBackSvg()));
+    for (let i = 0; i < 5; i += 1) {
+      const el = wrapper(cardBackSvg());
+      el.style.setProperty('--w', '45px');
+      el.style.width = '45px';
+      el.style.height = '63px';
+      backs.append(el);
+    }
+
+    const stacked = document.getElementById('stacked');
+    for (const first of [0, 2]) {
+      const col = document.createElement('div');
+      col.className = 'column';
+      for (let i = 0; i < 13; i += 1) {
+        const el = wrapper(cardFaceSvg({ suit: SUITS[(first + i) % 4], rank: 13 - i }));
+        el.style.setProperty('--i', i);
+        col.append(el);
+      }
+      stacked.append(col);
+    }
+
+    // Interactive bits.
+    const boardsDiff = () => {
+      const firstCard = document.querySelector('[data-pile="tableau-5"] .card:last-child');
+      if (firstCard) firstCard.classList.add('is-hint-source');
+      const target = document.querySelector('[data-pile="foundation-3"]');
+      if (target) target.classList.add('is-hint-destination');
+    };
+    let hintOn = false;
+    document.getElementById('hint-button').addEventListener('click', () => {
+      hintOn = !hintOn;
+      if (hintOn) boardsDiff();
+      else {
+        document.querySelectorAll('.is-hint-source, .is-hint-destination').forEach((el) => {
+          el.classList.remove('is-hint-source', 'is-hint-destination');
+        });
+      }
+      document.getElementById('status').textContent = hintOn
+        ? 'Hint: move the 7 of diamonds from column 6 to foundation 4.'
+        : 'Hint cleared.';
+    });
+    document.getElementById('hint-toggle').addEventListener('click', () => document.getElementById('hint-button').click());
+    let selected = false;
+    document.getElementById('select-toggle').addEventListener('click', () => {
+      selected = !selected;
+      document.querySelectorAll('.is-selected').forEach((el) => el.classList.remove('is-selected'));
+      if (selected) document.querySelector('[data-pile="tableau-5"] .card:last-child')?.classList.add('is-selected');
+    });
+    document.getElementById('settings-button').addEventListener('click', () => {
+      document.getElementById('settings-panel').showModal();
+    });
+    document.getElementById('stats-button').addEventListener('click', () => {
+      document.getElementById('stats-panel').showModal();
+    });
+    document.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => b.closest('dialog').close()));
+    const win = document.getElementById('win-message');
+    document.getElementById('win-toggle').addEventListener('click', () => { win.hidden = !win.hidden; });
+    document.getElementById('win-close').addEventListener('click', () => { win.hidden = true; });
+    document.getElementById('reduce-motion').addEventListener('change', (e) => {
+      document.documentElement.classList.toggle('demo-reduce-motion', e.target.checked);
+    });
+  </script>
+</body>
+</html>
