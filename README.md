@@ -21,6 +21,23 @@ Move all 52 cards to the four foundations, each suit in order from ace to king.
 
 Add `?seed=123` to the address to deal a known game.
 
+## Scoring
+
+The game uses classic standard Klondike scoring. Every point value lives in `POINTS` in
+`js/score/score.js`, and the score never drops below zero:
+
+| Move | Points |
+| --- | --- |
+| Card to a foundation | +10 |
+| Waste card to a column | +5 |
+| Turning over a column card | +5 |
+| Foundation card back to a column | -15 |
+
+A move that both reaches a foundation and turns over the card below earns both bonuses.
+The move count goes up for every move, including draws and turning the waste over. The
+timer starts with the first move, pauses while the tab is hidden, and stops when the game
+is won. Undo takes back the score and move of the undone move, and redo puts them back.
+
 ## Run it locally
 
 You need [Node](https://nodejs.org) 22 or later. Browsers do not load JavaScript modules from
@@ -46,6 +63,7 @@ files belong to which piece of work.
 
 ## Artwork
 
-The cards are drawn with CSS and the suit characters of Unicode, in the fonts of the player's
-device. The repository holds no artwork, fonts or sounds by others. Note the source and the
-licence here if you add any.
+The card faces and back are original SVG drawings made for this project, in
+`assets/cards/card-art.js` (see `assets/cards/README.md`). They are drawn into the page once
+per card. The repository holds no third-party artwork, fonts or sounds. Note the source and
+the licence here if you add any.
