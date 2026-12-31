@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 const root = fileURLToPath(new URL('..', import.meta.url));
 const read = (file) => readFileSync(root + file, 'utf8');
 const list = (dir) => readdirSync(root + dir, { recursive: true }).map((f) => `${dir}/${f}`.replaceAll('\\', '/'));
-const files = new Set(['index.html', ...list('js'), ...list('css'), ...list('assets')]);
+const files = new Set(['index.html', ...list('js'), ...list('css'), ...list('assets'), ...list('src')]);
 const scripts = [...files].filter((f) => f.endsWith('.js'));
 
 test('every file that index.html names is there, by a relative path', () => {
