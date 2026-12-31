@@ -22,7 +22,6 @@ export function installDrag(game, selection) {
   let lastTap = null;
   let suppressClick = false;
   let suppressDblclickCard = null;
-  let suppressDblclickUntil = 0;
 
   const pileFromPoint = (x, y) => document.elementFromPoint(x, y)?.closest?.('.pile') ?? null;
 
@@ -47,7 +46,6 @@ export function installDrag(game, selection) {
     suppressClick = true;
     if (cancelled) {
       suppressDblclickCard = drag.cardEl?.dataset.card ?? null;
-      suppressDblclickUntil = performance.now() + 500;
     }
   }
 
@@ -117,6 +115,7 @@ export function installDrag(game, selection) {
     if (pending || !event.isPrimary) return;
     if (event.pointerType === 'mouse' && event.button !== 0) return;
     suppressClick = false;
+    suppressDblclickCard = null;
 
     const cardEl = event.target.closest?.('.card');
     const pileEl = event.target.closest?.('.pile');
@@ -186,12 +185,10 @@ export function installDrag(game, selection) {
       }
     } finally {
       pending = null;
-      clearTransforms(drag);
       clearMarks(drag);
       selection.clear();
       suppressClick = true;
       suppressDblclickCard = drag.cardEl?.dataset.card ?? null;
-      suppressDblclickUntil = performance.now() + 500;
     }
 
     if (result && !result.ok) announce(result.reason);
@@ -236,7 +233,6 @@ export function installDrag(game, selection) {
   board.addEventListener(
     'dblclick',
     (event) => {
-      if (performance.now() > suppressDblclickUntil) return;
       if (event.target.closest?.('.card')?.dataset.card !== suppressDblclickCard) return;
       event.preventDefault();
       event.stopImmediatePropagation();
