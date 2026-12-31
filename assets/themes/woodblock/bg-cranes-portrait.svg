@@ -1,0 +1,299 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="780" height="1688" viewBox="0 0 780 1688" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <radialGradient id="washi" cx="48%" cy="38%" r="82%">
+      <stop offset="0" stop-color="#f9f0dc"/>
+      <stop offset=".56" stop-color="#f2e5c7"/>
+      <stop offset="1" stop-color="#e3cea4"/>
+    </radialGradient>
+    <linearGradient id="lowerWash" x1="0" y1="0" x2="0" y2="1">
+      <stop offset=".46" stop-color="#f4e8ce" stop-opacity="0"/>
+      <stop offset="1" stop-color="#ddc396" stop-opacity=".46"/>
+    </linearGradient>
+    <radialGradient id="sunDisc" cx="38%" cy="32%" r="78%">
+      <stop offset="0" stop-color="#d45d38"/>
+      <stop offset=".48" stop-color="#c14326"/>
+      <stop offset="1" stop-color="#a8321c"/>
+    </radialGradient>
+    <linearGradient id="craneWhite" x1=".12" y1="0" x2=".55" y2="1">
+      <stop offset="0" stop-color="#fffdf5"/>
+      <stop offset=".56" stop-color="#fcf5e4"/>
+      <stop offset="1" stop-color="#ecdcba"/>
+    </linearGradient>
+    <linearGradient id="covertShade" x1=".1" y1="0" x2=".72" y2="1">
+      <stop offset="0" stop-color="#fefaf0"/>
+      <stop offset=".6" stop-color="#f7eed9"/>
+      <stop offset="1" stop-color="#e6d2a9"/>
+    </linearGradient>
+    <linearGradient id="waterFill" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#c2d5d5"/>
+      <stop offset=".55" stop-color="#a9c3c8"/>
+      <stop offset="1" stop-color="#8dacb7"/>
+    </linearGradient>
+    <linearGradient id="mistBand" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fcf5e6"/>
+      <stop offset="1" stop-color="#f2e5cb"/>
+    </linearGradient>
+    <radialGradient id="sunHalo" cx="50%" cy="50%" r="50%">
+      <stop offset=".62" stop-color="#e3a765" stop-opacity=".32"/>
+      <stop offset="1" stop-color="#e3a765" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="leafDeep" x1=".1" y1="0" x2=".9" y2="1">
+      <stop offset="0" stop-color="#2c5878"/>
+      <stop offset="1" stop-color="#16324a"/>
+    </linearGradient>
+
+    <path id="feather" d="M 0,0 C -5,-22 -11,-52 -9,-80 C -7,-98 -2,-112 2,-118 C 7,-110 12,-96 14,-80 C 16,-52 9,-22 2,0 Z"/>
+    <path id="feather-s" d="M -1,0 C -8,-16 -16,-38 -14,-58 C -12,-70 -7,-78 -2,-82 C 4,-84 10,-78 12,-68 C 15,-56 13,-38 8,-22 C 5,-12 1,-6 -1,0 Z"/>
+
+    <g id="plume">
+      <path d="M 0,0 C 12,-11 30,-17 48,-14 C 60,-12 66,-6 64,-1 C 56,8 34,11 14,7 C 7,5 2,3 0,0 Z" fill="#e8cc93" stroke="#7e5c24" stroke-width="1.7" stroke-linejoin="round"/>
+      <path d="M 9,-1 C 23,-8 40,-10 54,-7 M 10,4 C 24,7 40,7 54,3" fill="none" stroke="#9d712e" stroke-width="1.2" stroke-linecap="round" opacity=".72"/>
+      <path d="M 62,-7 C 72,-12 80,-20 84,-29 M 64,-1 C 76,-2 86,-5 94,-11 M 58,5 C 66,11 72,19 74,28" fill="none" stroke="#6d4e1e" stroke-width="1.3" stroke-linecap="round" opacity=".8"/>
+    </g>
+
+    <!-- Far (forward) wing: slim curved blade sweeping up and right. -->
+    <g id="wing-front">
+      <path d="M 132.5 -94.9 C 146.3 -72.6 129.6 -58.9 110.5 -76.9 C 124.3 -54.6 107.6 -40.9 88.5 -58.9 C 102.3 -36.6 85.6 -22.9 66.5 -40.9 C 80.3 -18.6 63.6 -4.9 44.5 -22.9 L 42.0 -26.0 L 130.0 -98.0 Z" fill="#1f2b37"/>
+      <g fill="none" stroke="#f8efdc" stroke-width="1.7" stroke-linecap="round">
+        <path d="M 111.8 -75.4 L 123.4 -61.2 M 89.8 -57.4 L 101.4 -43.2 M 67.8 -39.4 L 79.4 -25.2"/>
+      </g>
+      <g fill="#1f2b37" stroke="#f8efdc" stroke-width="1.7" stroke-linejoin="round">
+        <use href="#feather" transform="translate(116,-77) rotate(116) scale(.74)"/>
+        <use href="#feather" transform="translate(121,-82) rotate(102) scale(.9)"/>
+        <use href="#feather" transform="translate(123,-88) rotate(88) scale(1.04)"/>
+        <use href="#feather" transform="translate(121,-94) rotate(74) scale(1.12)"/>
+        <use href="#feather" transform="translate(116,-99) rotate(60) scale(1.1)"/>
+        <use href="#feather" transform="translate(110,-102) rotate(46) scale(1.04)"/>
+      </g>
+      <path d="M 62,-28 C 80,-44 100,-62 116,-78 C 104,-72 92,-64 78,-54 C 70,-46 64,-38 58,-30 Z" fill="#e6d2a9" opacity=".45"/>
+      <path d="M 34,-22 C 56,-52 86,-86 112,-102 C 122,-108 134,-108 138,-100 C 140,-94 139,-90 134,-86 Q 106,-68 78,-46 Q 60,-34 42,-26 C 38,-23 36,-22 34,-22 Z" fill="url(#covertShade)" stroke="#1f2b37" stroke-width="3.2" stroke-linejoin="round"/>
+      <path d="M 34,-22 C 56,-52 86,-86 112,-103 C 86,-80 58,-48 38,-24 Z" fill="#1f2b37"/>
+      <g fill="none" stroke="#2c3f4d" stroke-width="1.6" stroke-linecap="round" opacity=".68">
+        <path d="M 46,-30 C 62,-50 84,-72 106,-90"/>
+        <path d="M 64,-33 C 78,-48 94,-62 108,-74"/>
+        <path d="M 80,-48 C 88,-56 96,-64 104,-70" opacity=".55" stroke-width="1.3"/>
+      </g>
+    </g>
+
+    <!-- Near (back) wing: long curved blade sweeping up and left, with a scalloped black trailing band. -->
+    <g id="wing-back">
+      <path d="M -115.5 -124.1 C -140.4 -107.1 -130.4 -88.9 -102.3 -100.1 C -127.2 -83.1 -117.2 -64.9 -89.1 -76.1 C -114.0 -59.1 -104.0 -40.9 -75.9 -52.1 C -100.8 -35.1 -90.8 -16.9 -62.7 -28.1 C -87.6 -11.1 -77.6 7.1 -49.5 -4.1 L -46.0 -6.0 L -112.0 -126.0 Z" fill="#1f2b37"/>
+      <g fill="none" stroke="#f8efdc" stroke-width="1.8" stroke-linecap="round">
+        <path d="M -104.1 -99.2 L -123.0 -89.1 M -90.9 -75.2 L -109.8 -65.1 M -77.7 -51.2 L -96.6 -41.1 M -64.5 -27.2 L -83.4 -17.1"/>
+      </g>
+      <g fill="#1f2b37" stroke="#f8efdc" stroke-width="1.8" stroke-linejoin="round">
+        <use href="#feather" transform="translate(-98,-99) rotate(-115) scale(.9)"/>
+        <use href="#feather" transform="translate(-101,-106) rotate(-102) scale(1.14)"/>
+        <use href="#feather" transform="translate(-101,-113) rotate(-89) scale(1.3)"/>
+        <use href="#feather" transform="translate(-97,-119) rotate(-76) scale(1.36)"/>
+        <use href="#feather" transform="translate(-91,-123) rotate(-63) scale(1.32)"/>
+        <use href="#feather" transform="translate(-84,-126) rotate(-50) scale(1.22)"/>
+      </g>
+      <path d="M -28,-24 C -46,-38 -66,-58 -84,-82 C -70,-64 -50,-46 -22,-26 Z" fill="#e6d2a9" opacity=".5"/>
+      <path d="M 24,-20 C -2,-52 -40,-96 -84,-124 C -98,-133 -112,-134 -118,-125 C -122,-118 -121,-112 -116,-106 Q -90,-74 -72,-44 Q -60,-24 -46,-6 C -30,-15 -6,-23 24,-20 Z" fill="url(#covertShade)" stroke="#1f2b37" stroke-width="3.5" stroke-linejoin="round"/>
+      <path d="M 24,-20 C -2,-52 -40,-96 -84,-124 C -40,-98 -4,-58 20,-22 Z" fill="#1f2b37"/>
+      <g fill="none" stroke="#2c3f4d" stroke-width="1.7" stroke-linecap="round" opacity=".68">
+        <path d="M 8,-28 C -10,-48 -34,-76 -62,-104"/>
+        <path d="M -10,-30 C -26,-48 -46,-70 -68,-90"/>
+        <path d="M -28,-30 C -40,-42 -52,-56 -64,-70"/>
+        <path d="M -42,-26 C -50,-34 -56,-42 -60,-50" opacity=".55" stroke-width="1.3"/>
+      </g>
+    </g>
+
+    <!-- Crane body, neck, head, legs and tail in profile, facing right. -->
+    <g id="crane-core">
+      <!-- Long trailing legs -->
+      <g fill="none" stroke="#1f2b37" stroke-linecap="round">
+        <path d="M -46,18 C -88,26 -140,34 -194,40" stroke-width="4"/>
+        <path d="M -50,26 C -94,38 -146,48 -206,56" stroke-width="4.4"/>
+        <path d="M -194,40 C -202,41 -208,41 -214,40 M -194,40 C -200,44 -205,47 -210,49" stroke-width="2.5"/>
+        <path d="M -206,56 C -214,57 -220,57 -226,56 M -206,56 C -212,60 -217,63 -222,65" stroke-width="2.7"/>
+      </g>
+      <!-- White tail -->
+      <path d="M -64,4 C -86,4 -106,8 -120,16 C -108,24 -86,28 -64,24 Z" fill="url(#craneWhite)" stroke="#1f2b37" stroke-width="2.4" stroke-linejoin="round"/>
+      <!-- Black drooping rump plumes -->
+      <g fill="#1f2b37">
+        <path d="M -54,10 C -78,14 -100,22 -116,36 C -119,40 -115,43 -110,40 C -94,30 -72,24 -52,18 Z"/>
+        <path d="M -58,19 C -82,25 -102,34 -112,46 C -115,50 -110,53 -105,49 C -92,39 -72,33 -54,26 Z"/>
+        <path d="M -50,26 C -68,32 -84,40 -94,50 C -96,53 -93,55 -89,53 C -78,45 -64,40 -48,34 Z"/>
+      </g>
+      <!-- Body -->
+      <path d="M -82,5 C -72,-12 -48,-27 -20,-33 C 8,-38 34,-35 56,-25 C 70,-19 80,-7 82,5 C 84,16 73,26 57,30 C 30,36 -2,34 -30,28 C -52,24 -72,18 -82,5 Z" fill="url(#craneWhite)" stroke="#1f2b37" stroke-width="3.7" stroke-linejoin="round"/>
+      <path d="M 82,5 C 85,17 73,28 57,32 C 30,38 -2,36 -30,30 C -50,26 -68,20 -78,10 C -64,18 -46,23 -24,26 C 2,30 32,30 54,24 C 68,20 77,13 82,5 Z" fill="#1f2b37"/>
+      <path d="M 82,5 C 83,-7 75,-17 62,-24 C 72,-16 78,-6 78,4 Z" fill="#1f2b37"/>
+      <!-- Black neck -->
+      <path d="M 58,-24 C 84,-32 108,-37 136,-34 C 160,-32 178,-26 194,-21 L 194,-8 C 178,-13 160,-17 138,-19 C 110,-21 86,-16 62,-2 Z" fill="#1f2b37"/>
+      <!-- White nape -->
+      <path d="M 184,-24 C 172,-30 156,-32 140,-31 C 154,-28 168,-25 179,-19 Z" fill="#fbf4e3"/>
+      <!-- Head -->
+      <ellipse cx="204" cy="-17" rx="15" ry="12" fill="#1f2b37"/>
+      <path d="M 184,-22 C 194,-26 206,-24 210,-18 C 208,-11 196,-8 184,-11 C 178,-14 178,-19 184,-22 Z" fill="#fbf4e3"/>
+      <circle cx="201" cy="-17" r="1.9" fill="#1f2b37"/>
+      <!-- Red crown -->
+      <path d="M 190,-24 C 196,-35 213,-36 221,-26 C 214,-22 200,-22 190,-24 Z" fill="#c43b23"/>
+      <!-- Bill -->
+      <path d="M 215,-23 C 228,-22 242,-20 254,-15 C 255,-13 254,-12 252,-12 C 240,-14 228,-14 216,-12 Z" fill="#b07a30" stroke="#1f2b37" stroke-width="2.2" stroke-linejoin="round"/>
+    </g>
+
+    <g id="crane-up">
+      <use href="#wing-front"/>
+      <use href="#crane-core"/>
+      <use href="#wing-back"/>
+    </g>
+
+    <g id="crane-down">
+      <use href="#wing-front" transform="scale(1,-1)"/>
+      <use href="#crane-core"/>
+      <use href="#wing-back" transform="scale(1,-1)"/>
+    </g>
+  </defs>
+
+  <!-- Warm washi paper -->
+  <rect width="780" height="1688" fill="url(#washi)"/>
+  <rect width="780" height="1688" fill="url(#lowerWash)"/>
+
+  <!-- Sparse paper fibres -->
+  <g fill="none" stroke-linecap="round">
+    <g stroke="#fff9ec" stroke-width="2" stroke-opacity=".5">
+      <path d="M 64 192 C 78 188 92 190 106 186"/>
+      <path d="M 238 140 C 252 136 266 138 280 134"/>
+      <path d="M 46 488 C 60 484 74 486 88 482"/>
+      <path d="M 168 612 C 182 608 196 610 210 606"/>
+      <path d="M 330 286 C 344 282 358 284 372 280"/>
+      <path d="M 512 336 C 526 332 540 334 554 330"/>
+      <path d="M 664 240 C 678 236 692 238 706 234"/>
+      <path d="M 728 646 C 740 642 752 644 764 640"/>
+      <path d="M 388 742 C 402 738 416 740 430 736"/>
+      <path d="M 52 812 C 66 808 80 810 94 806"/>
+      <path d="M 250 1030 C 264 1026 278 1028 292 1024"/>
+      <path d="M 704 900 C 718 896 732 898 746 894"/>
+      <path d="M 482 1112 C 496 1108 510 1110 524 1106"/>
+      <path d="M 160 1440 C 174 1436 188 1438 202 1434"/>
+      <path d="M 404 1560 C 418 1556 432 1558 446 1554"/>
+      <path d="M 690 1600 C 704 1596 718 1598 732 1594"/>
+      <path d="M 330 1650 C 344 1646 358 1648 372 1644"/>
+    </g>
+    <g stroke="#b59660" stroke-width="1.7" stroke-opacity=".34">
+      <path d="M 120 360 C 132 364 144 362 156 366"/>
+      <path d="M 420 480 C 432 484 444 482 456 486"/>
+      <path d="M 652 420 C 664 424 676 422 688 426"/>
+      <path d="M 80 700 C 92 704 104 702 116 706"/>
+      <path d="M 560 780 C 572 784 584 782 596 786"/>
+      <path d="M 310 880 C 322 884 334 882 346 886"/>
+      <path d="M 46 1120 C 58 1124 70 1122 82 1126"/>
+      <path d="M 742 1260 C 754 1264 766 1262 778 1266"/>
+      <path d="M 244 1330 C 256 1334 268 1332 280 1336"/>
+      <path d="M 496 1470 C 508 1474 520 1472 532 1476"/>
+      <path d="M 220 1610 C 232 1614 244 1612 256 1616"/>
+      <path d="M 610 1660 C 622 1664 634 1662 646 1666"/>
+    </g>
+  </g>
+
+  <!-- Stylised flat kasumi cloud banks -->
+  <g>
+    <g fill="#93a8ac" opacity=".38">
+      <path d="M 800 812 H 566 C 536 812 516 826 516 844 C 516 862 536 876 566 876 H 800 Z"/>
+      <path d="M 800 872 H 474 C 446 872 428 886 428 902 C 428 918 448 930 476 930 H 800 Z"/>
+    </g>
+    <g fill="#d5ad70" opacity=".34">
+      <path d="M -20 966 H 190 C 220 966 240 980 240 996 C 240 1012 220 1024 190 1024 H -20 Z"/>
+      <path d="M 12 1018 H 258 C 284 1018 302 1030 302 1044 C 302 1058 284 1070 258 1070 H 12 C -8 1070 -22 1058 -22 1044 C -22 1030 -8 1020 12 1018 Z"/>
+    </g>
+  </g>
+
+  <!-- Large vermilion sun, low on the right -->
+  <circle cx="522" cy="1226" r="372" fill="url(#sunHalo)"/>
+  <circle cx="548" cy="1240" r="222" fill="url(#sunDisc)"/>
+
+  <!-- Mist bands crossing the sun -->
+  <g fill="url(#mistBand)" opacity=".93">
+    <path d="M 800 1116 H 296 C 254 1116 230 1132 230 1152 C 230 1172 254 1188 296 1188 H 800 Z"/>
+    <path d="M 800 1204 H 430 C 406 1204 392 1214 392 1226 C 392 1238 406 1248 430 1248 H 800 Z"/>
+  </g>
+
+  <!-- Quiet water at the bottom -->
+  <g>
+    <path d="M 0 1512 C 110 1500 220 1520 360 1514 C 470 1509 560 1520 660 1514 C 720 1511 760 1504 800 1500 V 1688 H 0 Z" fill="url(#waterFill)" opacity=".82"/>
+    <g fill="#c45a3e" opacity=".3">
+      <path d="M 452 1528 C 520 1523 600 1523 660 1528 C 642 1537 610 1542 556 1542 C 502 1542 470 1537 452 1528 Z"/>
+      <path d="M 486 1550 C 532 1546 598 1546 640 1550 C 624 1557 600 1560 562 1560 C 524 1560 498 1557 486 1550 Z"/>
+      <path d="M 512 1572 C 544 1569 594 1569 622 1572 C 610 1577 592 1579 566 1579 C 540 1579 522 1577 512 1572 Z"/>
+      <path d="M 540 1594 C 562 1592 596 1592 614 1594 C 604 1598 590 1600 576 1600 C 560 1600 548 1598 540 1594 Z"/>
+    </g>
+    <path d="M 0 1512 C 110 1500 220 1520 360 1514 C 470 1509 560 1520 660 1514 C 720 1511 760 1504 800 1500" fill="none" stroke="#537e93" stroke-width="3.4" stroke-opacity=".55" stroke-linecap="round"/>
+    <g fill="none" stroke-linecap="round">
+      <path d="M 60 1560 C 100 1552 140 1552 180 1560 M 250 1546 C 290 1538 330 1538 370 1546 M 410 1592 C 460 1584 510 1584 560 1592 M 640 1552 C 680 1544 720 1544 760 1552" stroke="#3f6c86" stroke-width="3" stroke-opacity=".48"/>
+      <path d="M 130 1608 C 170 1600 210 1600 250 1608 M 320 1622 C 360 1614 400 1614 440 1622 M 600 1628 C 640 1620 680 1620 720 1628" stroke="#fbf4e4" stroke-width="2.6" stroke-opacity=".55"/>
+    </g>
+  </g>
+
+  <!-- Small distant crane in the open left sky -->
+  <g transform="translate(122 906) rotate(-10) scale(.23)">
+    <use href="#crane-up"/>
+  </g>
+
+  <!-- Lead crane, wings in a strong upstroke -->
+  <g transform="translate(332 1254) rotate(-6) scale(.71)">
+    <use href="#crane-up"/>
+  </g>
+
+  <!-- Second crane above the sun, wings in a downstroke -->
+  <g transform="translate(588 1006) rotate(-9) scale(.36)">
+    <use href="#crane-down"/>
+  </g>
+
+  <!-- Quiet reeds at the bottom left -->
+  <g>
+    <g fill="#6f97ae" opacity=".5">
+      <path d="M 138.1 1692.3 Q 170.1 1481.1 172.0 1330.0 Q 143.5 1478.9 133.9 1691.7 Z"/>
+      <path d="M 77.5 1691.7 Q 63.8 1508.3 0.0 1350.0 Q 48.2 1511.7 74.5 1692.3 Z"/>
+    </g>
+    <g fill="none" stroke="#1f2b37" stroke-linecap="round">
+      <path d="M 108 1690 C 106 1575 108 1465 116 1378 C 120 1342 124 1314 128 1288" stroke-width="3.6"/>
+      <path d="M 82 1688 C 76 1570 58 1450 30 1360 C 22 1335 12 1312 0 1296" stroke-width="3.4"/>
+      <path d="M 140 1692 C 164 1580 204 1490 252 1420" stroke-width="3"/>
+      <path d="M 60 1690 C 52 1600 34 1520 8 1460" stroke-width="3"/>
+      <path d="M 170 1694 C 204 1630 248 1580 300 1550" stroke-width="2.6"/>
+      <path d="M 44 1690 C 38 1640 26 1600 10 1572" stroke-width="2.6"/>
+    </g>
+    <g fill="#16324a" stroke="#142a3d" stroke-width="1.7" stroke-linejoin="round">
+      <path d="M 101.5 1691.6 Q 79.7 1497.6 10.0 1320.0 Q 60.3 1502.4 98.5 1692.4 Z"/>
+      <path d="M 129.5 1692.2 Q 127.9 1491.5 176.0 1368.0 Q 108.1 1488.5 126.5 1691.8 Z"/>
+      <path d="M 113.5 1691.9 Q 106.0 1439.4 82.0 1200.0 Q 86.0 1440.6 110.5 1692.1 Z" fill="#244f73"/>
+      <path d="M 65.4 1691.5 Q 54.2 1608.0 16.0 1540.0 Q 41.8 1612.0 62.6 1692.5 Z" fill="#1f2b37"/>
+      <path d="M 167.4 1692.5 Q 196.6 1582.4 236.0 1500.0 Q 183.4 1577.6 164.6 1691.5 Z" fill="#244f73"/>
+    </g>
+    <g fill="#4c7691" stroke="#142a3d" stroke-width="1.6" stroke-linejoin="round">
+      <path d="M 85.4 1691.5 Q 57.9 1566.9 -10.0 1450.0 Q 42.1 1573.1 82.6 1692.5 Z"/>
+      <path d="M 147.4 1692.5 Q 178.1 1522.7 250.0 1380.0 Q 161.9 1517.3 144.6 1691.5 Z"/>
+    </g>
+    <use href="#plume" transform="translate(128 1290) rotate(22) scale(.98)"/>
+    <use href="#plume" transform="translate(0 1298) rotate(-34) scale(.92)"/>
+    <use href="#plume" transform="translate(250 1422) rotate(30) scale(.86)"/>
+    <use href="#plume" transform="translate(8 1462) rotate(-32) scale(.74)"/>
+    <use href="#plume" transform="translate(298 1552) rotate(22) scale(.66)"/>
+    <use href="#plume" transform="translate(10 1574) rotate(-30) scale(.52)"/>
+  </g>
+
+  <!-- A smaller reed clump in the bottom right corner -->
+  <g>
+    <g fill="none" stroke="#1f2b37" stroke-linecap="round">
+      <path d="M 672 1690 C 664 1610 648 1530 624 1462 C 614 1435 602 1412 590 1396" stroke-width="3.2"/>
+      <path d="M 712 1690 C 724 1620 744 1560 772 1520" stroke-width="2.8"/>
+      <path d="M 754 1690 C 748 1640 736 1590 718 1554" stroke-width="2.4"/>
+      <path d="M 634 1690 C 618 1640 592 1600 554 1572" stroke-width="2.2"/>
+    </g>
+    <g fill="#16324a" stroke="#142a3d" stroke-width="1.6" stroke-linejoin="round">
+      <path d="M 681.5 1691.6 Q 672.7 1527.8 610.0 1410.0 Q 655.3 1532.2 678.5 1692.4 Z"/>
+      <path d="M 763.5 1692.3 Q 779.9 1611.1 786.0 1560.0 Q 768.1 1608.9 760.5 1691.7 Z" fill="#1f2b37"/>
+    </g>
+    <g fill="#4c7691" stroke="#142a3d" stroke-width="1.6" stroke-linejoin="round">
+      <path d="M 723.4 1692.5 Q 759.6 1552.4 792.0 1470.0 Q 744.4 1547.6 720.6 1691.5 Z"/>
+      <path d="M 651.3 1691.3 Q 632.2 1586.8 560.0 1520.0 Q 619.8 1593.2 648.7 1692.7 Z"/>
+    </g>
+    <use href="#plume" transform="translate(588 1398) rotate(-32) scale(.92)"/>
+    <use href="#plume" transform="translate(774 1522) rotate(26) scale(.76)"/>
+    <use href="#plume" transform="translate(716 1556) rotate(34) scale(.58)"/>
+    <use href="#plume" transform="translate(552 1574) rotate(-26) scale(.56)"/>
+  </g>
+</svg>
