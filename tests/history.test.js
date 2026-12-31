@@ -2,8 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createStore } from '../js/store.js';
 import { createHistory } from '../js/history/history.js';
-import { createRandom } from '../js/rules/cards.js';
+import { createRandom, SUITS, RANKS } from '../js/rules/cards.js';
 import { legalMoves } from '../js/rules/moves.js';
+import { isWon } from '../js/rules/win.js';
 
 function playRandom(store, seed, steps) {
   const random = createRandom(seed);
@@ -130,4 +131,28 @@ test('a snapshot keeps a long history through JSON and restore', () => {
     assert.deepEqual(store.getState(), states[i]);
   }
   assert.equal(history.canUndo(), false);
+});
+
+test('the winning move can be undone and redone', () => {
+  const store = createStore();
+  const history = createHistory(store);
+  const nearWon = {
+    version: 1,
+    seed: 1,
+    drawCount: 1,
+    stock: [],
+    waste: [],
+    foundations: SUITS.map((suit) => RANKS
+      .filter((rank) => !(suit === 'spades' && rank === 13))
+      .map((rank) => ({ id: suit[0].toUpperCase() + rank, suit, rank, faceUp: true }))),
+    tableau: [[{ id: 'S13', suit: 'spades', rank: 13, faceUp: true }], [], [], [], [], [], []],
+  };
+  store.replace(nearWon, { cause: 'load' });
+  history.restore({ undo: [], redo: [] });
+  assert.deepEqual(store.dispatch({ type: 'move', from: 'tableau-0', to: 'foundation-3', count: 1 }), { ok: true });
+  assert.equal(isWon(store.getState()), true);
+  assert.equal(history.undo(), true);
+  assert.equal(isWon(store.getState()), false);
+  assert.equal(history.redo(), true);
+  assert.equal(isWon(store.getState()), true);
 });

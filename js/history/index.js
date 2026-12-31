@@ -44,7 +44,10 @@ export function installHistory(game) {
   };
   const undo = button('Undo', () => { history.undo(); });
   const redo = button('Redo', () => { history.redo(); });
-  button('Hint', () => { showHint(); });
+  const hint = button('Hint', () => { showHint(); });
+  undo.title = 'Undo (Ctrl+Z or Cmd+Z)';
+  redo.title = 'Redo (Ctrl+Shift+Z, Cmd+Shift+Z or Ctrl+Y)';
+  hint.title = 'Show a useful move';
   undo.setAttribute('aria-keyshortcuts', 'Control+Z Meta+Z');
   redo.setAttribute('aria-keyshortcuts', 'Control+Shift+Z Meta+Shift+Z Control+Y Meta+Y');
 
