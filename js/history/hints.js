@@ -1,7 +1,7 @@
 // PIECE (c): suggests moves. Never touches the page, and never looks at a card the
 // player cannot see: face-down cards lose their identity and the stock loses its order.
 import { getPile, pileKind } from '../rules/piles.js';
-import { applyMove, legalMoves } from '../rules/moves.js';
+import { applyMove, legalMoves, turnedOverCard } from '../rules/moves.js';
 
 const HIDDEN = Object.freeze({ id: '?', suit: '?', rank: 0, faceUp: false });
 
@@ -106,4 +106,157 @@ export function findHints(state) {
  */
 export function findHint(state) {
   return findHints(state)[0] ?? null;
+}
+
+const cardIds = (cards) => cards.map((card) => (card.faceUp ? card.id : '-')).join(',');
+
+/** A state as the player can see it: hidden cards blank and only the stock's length. */
+function visibleKey(state) {
+  return [
+    state.stock.length,
+    cardIds(state.waste),
+    state.foundations.map(cardIds).join('|'),
+    state.tableau.map(cardIds).join('|'),
+  ].join(';');
+}
+
+/** A move that makes lasting progress, so positions from before it may be revisited. */
+function isProgressMove(before, move) {
+  if (move.type !== 'move') return false;
+  if (move.to.startsWith('foundation-') || move.from === 'waste') return true;
+  if (pileKind(move.from) !== 'tableau') return false;
+  if (turnedOverCard(before, move)) return true;
+  return getPile(before, move.from).length === move.count &&
+    getPile(before, move.to).length > 0;
+}
+
+function freshPass(state) {
+  const stock = state.stock.length;
+  const waste = state.waste.length;
+  if (!stock && !waste) return { phase: 'done' };
+  if (!stock) return { phase: 'awaiting-recycle' };
+  return { phase: 'current', needNextPass: waste > 0 };
+}
+
+function advancePass(pass, move, before, after) {
+  if (move.type === 'move') return freshPass(after);
+  if (move.type === 'recycle') {
+    return pass.phase === 'awaiting-recycle' ? { phase: 'next-pass' } : pass;
+  }
+  if (move.type === 'draw') {
+    if (pass.phase === 'current' && after.stock.length === 0) {
+      return pass.needNextPass ? { phase: 'awaiting-recycle' } : { phase: 'done' };
+    }
+    if (pass.phase === 'next-pass' && after.stock.length === 0) return { phase: 'done' };
+  }
+  return pass;
+}
+
+/**
+ * Keeps enough visible history to stop hints from cycling and to know when a stock
+ * pass has been exhausted. It never inspects a face-down card or the stock's order.
+ */
+export function createHintTracker(initialState = null) {
+  let epochs = [];
+  let pass = { phase: 'done' };
+  let steps = [];
+  let currentKey = null;
+
+  function reset(state) {
+    steps = [];
+    if (!state) {
+      epochs = [];
+      pass = { phase: 'done' };
+      currentKey = null;
+      return;
+    }
+    currentKey = visibleKey(state);
+    epochs = [new Map([[currentKey, 1]])];
+    pass = freshPass(state);
+  }
+
+  function record(previous, move, next) {
+    if (!previous || !next || currentKey !== visibleKey(previous)) {
+      reset(next);
+      return;
+    }
+    const previousPass = { ...pass };
+    const progress = isProgressMove(previous, move);
+    const afterKey = visibleKey(next);
+    pass = advancePass(pass, move, previous, next);
+    if (progress) epochs.push(new Map());
+    const epoch = epochs.at(-1);
+    epoch.set(afterKey, (epoch.get(afterKey) ?? 0) + 1);
+    currentKey = afterKey;
+    steps.push({ afterKey, openedEpoch: progress, previousPass });
+  }
+
+  function undo(previous, next) {
+    const expected = previous ? visibleKey(previous) : null;
+    const step = steps.at(-1);
+    if (!step || !next || expected !== currentKey || step.afterKey !== expected) {
+      reset(next);
+      return;
+    }
+    steps.pop();
+    const epoch = epochs.at(-1);
+    const count = epoch.get(step.afterKey) ?? 0;
+    if (count > 1) epoch.set(step.afterKey, count - 1);
+    else epoch.delete(step.afterKey);
+    if (step.openedEpoch) epochs.pop();
+    pass = step.previousPass;
+    currentKey = visibleKey(next);
+    if (!epochs.length || !epochs.at(-1).has(currentKey)) reset(next);
+  }
+
+  function rebuild(undoEntries, state) {
+    if (!Array.isArray(undoEntries) || undoEntries.length === 0) {
+      reset(state);
+      return;
+    }
+    try {
+      reset(undoEntries[0].state);
+      for (const entry of undoEntries) {
+        const next = applyMove(entry.state, entry.move);
+        record(entry.state, entry.move, next);
+      }
+      if (currentKey !== visibleKey(state)) reset(state);
+    } catch {
+      reset(state);
+    }
+  }
+
+  function hints(state) {
+    if (!state) return [];
+    if (currentKey !== visibleKey(state)) reset(state);
+    const seen = epochs.at(-1);
+    const stockCanHelp = pass.phase !== 'done';
+    const out = [];
+    for (const move of findHints(state)) {
+      if (move.type === 'draw' || move.type === 'recycle') {
+        if (stockCanHelp) out.push(move);
+        continue;
+      }
+      const after = applyMove(state, move);
+      if (!isProgressMove(state, move) && seen.has(visibleKey(after))) continue;
+      out.push(move);
+    }
+    return out;
+  }
+
+  reset(initialState);
+  return { reset, record, undo, rebuild, hints };
+}
+
+/** Update a tracker from a store change, keeping undo and redo in step with the board. */
+export function trackHistoryChange(tracker, change) {
+  if (change.cause === 'new' || change.cause === 'load') {
+    tracker.reset(change.state);
+  } else if (change.cause === 'move') {
+    tracker.record(change.previous, change.move, change.state);
+  } else if (change.cause === 'undo') {
+    tracker.undo(change.previous, change.state);
+  } else if (change.cause === 'redo') {
+    tracker.record(change.previous, change.move, change.state);
+  }
 }

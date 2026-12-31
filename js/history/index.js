@@ -1,10 +1,11 @@
 // PIECE (c): undo, redo and hints. Fills #slot-history. Styled by css/history.css.
 import { createHistory } from './history.js';
-import { findHints } from './hints.js';
+import { createHintTracker, trackHistoryChange } from './hints.js';
 import { cardName } from '../rules/cards.js';
 import { getPile } from '../rules/piles.js';
 
 const HINT_MS = 3000;
+const NO_HINT = 'No useful move from here. Undo is worth a try.';
 
 const PILE_NAMES = {
   stock: 'the stock',
@@ -33,6 +34,7 @@ function isTypingTarget(target) {
 export function installHistory(game) {
   const { store, slots, announce, renderer } = game;
   const history = createHistory(store);
+  const hintTracker = createHintTracker(store.getState());
 
   const button = (label, act) => {
     const el = document.createElement('button');
@@ -107,20 +109,20 @@ export function installHistory(game) {
     const state = store.getState();
     clearMarks();
     if (!state) {
-      announce('No useful move is left.');
+      announce(NO_HINT);
       return null;
     }
 
     if (state !== hintState) {
       hintState = state;
-      hintMoves = findHints(state);
+      hintMoves = hintTracker.hints(state);
       hintIndex = 0;
     } else if (hintMoves.length) {
       hintIndex = (hintIndex + 1) % hintMoves.length;
     }
 
     if (!hintMoves.length) {
-      announce('No useful move is left.');
+      announce(NO_HINT);
       return null;
     }
 
@@ -135,7 +137,8 @@ export function installHistory(game) {
     undo.disabled = !history.canUndo();
     redo.disabled = !history.canRedo();
   };
-  store.subscribe(() => {
+  store.subscribe((change) => {
+    trackHistoryChange(hintTracker, change);
     refresh();
     resetHintCycle();
   });
@@ -143,6 +146,7 @@ export function installHistory(game) {
 
   const restore = (data) => {
     history.restore(data);
+    hintTracker.rebuild(data?.undo, store.getState());
     resetHintCycle();
     refresh();
   };

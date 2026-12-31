@@ -3,7 +3,10 @@ import assert from 'node:assert/strict';
 import { deal } from '../js/rules/deal.js';
 import { createRandom } from '../js/rules/cards.js';
 import { applyMove, isLegalMove, legalMoves } from '../js/rules/moves.js';
-import { findHint, findHints } from '../js/history/hints.js';
+import { isWon } from '../js/rules/win.js';
+import { findHint, findHints, createHintTracker, trackHistoryChange } from '../js/history/hints.js';
+import { createHistory } from '../js/history/history.js';
+import { createStore } from '../js/store.js';
 import { move, position } from './helpers.js';
 
 const key = (m) => JSON.stringify(m);
@@ -139,4 +142,195 @@ test('a foundation move that would strand a visible card is not suggested', () =
 test('hints answer no useful move plainly with an empty list', () => {
   assert.deepEqual(findHints(position({ tableau: ['S13', 'H13'] })), []);
   assert.equal(findHint(null), null);
+});
+
+function followHints(state, drawCount, maxSteps = 1000) {
+  const tracker = createHintTracker(state);
+  let current = state;
+  const path = [current];
+  let steps = 0;
+  while (steps < maxSteps) {
+    if (isWon(current)) return { outcome: 'won', steps, state: current, path };
+    const list = tracker.hints(current);
+    if (!list.length) return { outcome: 'stopped', steps, state: current, path };
+    for (const hint of list) assert.ok(isLegalMove(current, hint), `${key(hint)} must be legal`);
+    const next = applyMove(current, list[0]);
+    tracker.record(current, list[0], next);
+    current = next;
+    path.push(current);
+    steps++;
+  }
+  return { outcome: 'max', steps, state: current, path };
+}
+
+test('following hints ends every game in 50 seeds of each draw setting, without loops', () => {
+  const wins = {};
+  const results = new Map();
+  for (const drawCount of [1, 3]) {
+    wins[drawCount] = 0;
+    for (let seed = 1; seed <= 50; seed++) {
+      const result = followHints(deal({ seed, drawCount }), drawCount);
+      assert.notEqual(result.outcome, 'max', `seed ${seed}, draw ${drawCount} looped`);
+      assert.ok(result.steps <= 300, `seed ${seed}, draw ${drawCount} took ${result.steps} steps`);
+      if (result.outcome === 'won') wins[drawCount]++;
+      results.set(`${drawCount}:${seed}`, result);
+    }
+  }
+  assert.equal(results.get('1:1').outcome, 'won', 'seed 1 draw one should still win');
+  assert.equal(results.get('3:1').outcome, 'stopped', 'seed 1 draw three ends at a no-move position');
+  assert.equal(results.get('1:6').outcome, 'stopped', 'seed 6 draw one ends at a no-move position');
+  assert.equal(results.get('3:6').outcome, 'stopped', 'seed 6 draw three ends at a no-move position');
+  assert.ok(results.get('3:6').steps >= 21, 'draw three did not give up before the next full pass');
+  assert.ok(wins[1] >= 13, `draw one won only ${wins[1]} of 50, no better than before`);
+  assert.ok(wins[3] >= 4, `draw three won only ${wins[3]} of 50, no better than before`);
+  assert.ok(wins[1] + wins[3] > 0);
+});
+
+test('the tracker blocks moving back to a position already seen since progress', () => {
+  const state = position({
+    stock: 'S2',
+    tableau: [
+      'H13 S12 H11 C10 D9 C8 D7 C6 D5 C4 D3',
+      'D13 C12 D11 S10 H9',
+      '',
+      '',
+      'S8 H7 S6',
+    ],
+  });
+  const tracker = createHintTracker(state);
+  const forward = move('tableau-0', 'tableau-1', 6);
+  assert.ok(tracker.hints(state).some((hint) => key(hint) === key(forward)));
+  const after = applyMove(state, forward);
+  tracker.record(state, forward, after);
+  const next = tracker.hints(after);
+  assert.equal(next.some((hint) => key(hint) === key(move('tableau-1', 'tableau-0', 6))), false);
+  assert.ok(next.some((hint) => key(hint) === key(move('tableau-4', 'tableau-0', 3))));
+});
+
+test('a full stock pass with no card move ends the hints, without suggesting a recycle', () => {
+  for (const drawCount of [1, 3]) {
+    const start = position({ drawCount, stock: 'C2 D3 H4 S5' });
+    const result = followHints(start, drawCount);
+    assert.equal(result.outcome, 'stopped');
+    assert.equal(result.state.stock.length, 0);
+    assert.ok(result.state.waste.length > 0);
+    assert.equal(result.steps, drawCount === 1 ? 4 : 2);
+    assert.equal(result.path.some((state, i) => i > 0 && state.stock.length > result.path[i - 1].stock.length), false);
+  }
+});
+
+test('draw three plays a waste card and still runs through the changed next pass', () => {
+  const start = position({
+    drawCount: 3,
+    stock: 'H10 H12 C10 D11 S10 H9',
+    waste: 'C9 S2',
+    tableau: ['D3'],
+  });
+  const result = followHints(start, 3, 50);
+  assert.equal(result.outcome, 'stopped');
+  assert.deepEqual(result.path[1].tableau[0].at(-1), { id: 'S2', suit: 'spades', rank: 2, faceUp: true });
+  const moves = result.path.slice(0, -1).map((state, i) => {
+    const before = state;
+    const after = result.path[i + 1];
+    if (before.stock.length > after.stock.length) return 'draw';
+    if (!before.stock.length && after.stock.length) return 'recycle';
+    return 'move';
+  });
+  assert.equal(moves[0], 'move');
+  const recycleAt = moves.indexOf('recycle');
+  assert.ok(recycleAt > 0);
+  assert.ok(moves.slice(recycleAt + 1).includes('draw'), 'draws continue after the recycle');
+  assert.equal(result.state.stock.length, 0);
+  assert.equal(result.state.waste.length, 7);
+});
+
+test('tracker memory follows undo, redo and history snapshot restore', () => {
+  const store = createStore();
+  const history = createHistory(store);
+  const tracker = createHintTracker();
+  store.subscribe((change) => trackHistoryChange(tracker, change));
+  store.newGame({ seed: 6, drawCount: 3 });
+
+  const states = [store.getState()];
+  const hintLists = [];
+  for (let i = 0; i < 25; i++) {
+    const list = tracker.hints(store.getState());
+    if (!list.length) break;
+    hintLists.push(list);
+    assert.deepEqual(store.dispatch(list[0]), { ok: true });
+    states.push(store.getState());
+  }
+  assert.ok(states.length > 20);
+  const finalHints = tracker.hints(store.getState());
+
+  for (let i = states.length - 2; i >= 0; i--) {
+    assert.equal(history.undo(), true);
+    assert.deepEqual(tracker.hints(store.getState()), hintLists[i], `undo to ${i}`);
+  }
+  for (let i = 1; i < states.length; i++) {
+    assert.equal(history.redo(), true);
+    assert.deepEqual(
+      tracker.hints(store.getState()),
+      i === states.length - 1 ? finalHints : hintLists[i],
+      `redo to ${i}`,
+    );
+  }
+
+  history.undo();
+  history.undo();
+  const savedState = store.getState();
+  const savedHistory = history.snapshot();
+  const savedHints = tracker.hints(savedState);
+  assert.deepEqual(Object.keys(savedHistory).sort(), ['redo', 'undo']);
+
+  store.newGame({ seed: 1 });
+  assert.equal(history.canUndo(), false);
+  store.replace(savedState, { cause: 'load' });
+  history.restore(savedHistory);
+  tracker.rebuild(savedHistory.undo, store.getState());
+  assert.deepEqual(tracker.hints(store.getState()), savedHints);
+
+  const restoredIndex = states.length - 3;
+  for (let i = restoredIndex + 1; i < states.length; i++) {
+    assert.equal(history.redo(), true);
+    assert.deepEqual(
+      tracker.hints(store.getState()),
+      i === states.length - 1 ? finalHints : hintLists[i],
+      `redo after restore to ${i}`,
+    );
+  }
+});
+
+test('tracker hints ignore hidden cards and stock order after play', () => {
+  const random = createRandom(777);
+  let state = deal({ seed: 7, drawCount: 3 });
+  const tracker = createHintTracker(state);
+  for (let i = 0; i < 12; i++) {
+    const hint = tracker.hints(state)[0];
+    if (!hint) break;
+    const next = applyMove(state, hint);
+    tracker.record(state, hint, next);
+    state = next;
+  }
+  const scrambled = scrambleHidden(state, random);
+  assert.deepEqual(tracker.hints(scrambled), tracker.hints(state));
+});
+
+test('a restored position with no hint memory still finishes without looping', () => {
+  const mid = followHints(deal({ seed: 6, drawCount: 3 }), 3).path[12];
+  const tracker = createHintTracker(mid);
+  let state = mid;
+  let steps = 0;
+  while (steps < 500) {
+    if (isWon(state)) break;
+    const list = tracker.hints(state);
+    if (!list.length) break;
+    const next = applyMove(state, list[0]);
+    tracker.record(state, list[0], next);
+    state = next;
+    steps++;
+  }
+  assert.ok(steps < 500, 'a fresh tracker at a mid-game position looped');
+  assert.equal(tracker.hints(state).length, 0);
+  assert.equal(isWon(state), false);
 });
