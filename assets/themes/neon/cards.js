@@ -3,15 +3,20 @@
 // Same interface as assets/cards/card-art.js: cardFaceSvg({ suit, rank }) and
 // cardBackSvg(). Nothing here touches the page. The markup uses no ids, <style>,
 // <text>, fonts, images or filters, so any number of cards can sit inline on one
-// page and dragging stays cheap. See ../../../assets/cards/README.md.
+// page and dragging stays cheap. See ../../cards/README.md.
 
 const WIDTH = 250;
 const HEIGHT = 350;
 const CX = WIDTH / 2;
 const CY = HEIGHT / 2;
 
-const GLASS = '#0b0824';
-const GLASS_DEEP = '#120a35';
+// Deep indigo glass for faces, a brighter plum glass for backs, so the two
+// sides of a card are told apart even before the rank shows.
+const GLASS = '#130d38';
+const GLASS_LIGHT = '#1e1550';
+const GLASS_DEEP = '#07041c';
+const BACK_GLASS = '#2c1163';
+const BACK_DEEP = '#150830';
 const WHITE = '#ffffff';
 
 // Two neon colours only, as in solitaire: hot pink for hearts and diamonds,
@@ -25,15 +30,15 @@ const SUITS = {
   },
   diamonds: {
     color: '#ff2d8a',
-    shape: 'M0 -50L14 -32L41 0L14 32L0 50L-14 32L-41 0L-14 -32Z',
+    shape: 'M0 -50L16 -32L41 0L16 32L0 50L-16 32L-41 0L-16 -32Z',
   },
   clubs: {
     color: '#19e6ff',
     shape:
-      'M0 -46a19 19 0 1 0 0 38a19 19 0 1 0 0 -38Z' +
-      'M-25 -16a19 19 0 1 0 0 38a19 19 0 1 0 0 -38Z' +
-      'M25 -16a19 19 0 1 0 0 38a19 19 0 1 0 0 -38Z' +
-      'M-8 6H8L13 42C13 46 10 49 6 49H-6C-10 49 -13 46 -13 42Z',
+      'M0 -47a20 20 0 1 0 0 40a20 20 0 1 0 0 -40Z' +
+      'M-26 -16a20 20 0 1 0 0 40a20 20 0 1 0 0 -40Z' +
+      'M26 -16a20 20 0 1 0 0 40a20 20 0 1 0 0 -40Z' +
+      'M-8 6H8L14 42C14 47 11 50 6 50H-6C-11 50 -14 47 -14 42Z',
   },
   spades: {
     color: '#19e6ff',
@@ -92,35 +97,38 @@ const PIPS = {
 
 const num = (n) => String(Math.round(n * 1000) / 1000);
 
-// A bright tube line: a wide translucent glow under a crisp core.
+// A neon tube: a soft spill, a solid coloured tube and a white-hot core. The
+// core keeps pink as bright as cyan at small sizes and makes a card read at 45 px.
 const tube = (d, color, width, part = null, extra = '') =>
-  `<path d="${d}" fill="none" stroke="${color}" stroke-opacity="0.2" stroke-width="${num(width * 2.4)}" stroke-linecap="round" stroke-linejoin="round"/>` +
-  `<path${part ? ` data-part="${part}"` : ''} d="${d}" fill="none" stroke="${color}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round"${extra}/>`;
+  `<path d="${d}" fill="none" stroke="${color}" stroke-opacity="0.18" stroke-width="${num(width * 2.1)}" stroke-linecap="round" stroke-linejoin="round"${extra}/>` +
+  `<path${part ? ` data-part="${part}"` : ''} d="${d}" fill="none" stroke="${color}" stroke-width="${num(width)}" stroke-linecap="round" stroke-linejoin="round"${extra}/>` +
+  `<path d="${d}" fill="none" stroke="${WHITE}" stroke-opacity="0.86" stroke-width="${num(width * 0.36)}" stroke-linecap="round" stroke-linejoin="round"${extra}/>`;
 
-const star = (x, y, r, color) =>
-  `<path d="M${x} ${y - r}L${num(x + r * 0.28)} ${num(y - r * 0.28)}L${x + r} ${y}L${num(x + r * 0.28)} ${num(y + r * 0.28)}L${x} ${y + r}L${num(x - r * 0.28)} ${num(y + r * 0.28)}L${x - r} ${y}L${num(x - r * 0.28)} ${num(y - r * 0.28)}Z" fill="${color}" fill-opacity="0.9"/>`;
+const star = (x, y, r, color, opacity = 0.95) =>
+  `<path d="M${x} ${num(y - r)}L${num(x + r * 0.3)} ${num(y - r * 0.3)}L${num(x + r)} ${y}L${num(x + r * 0.3)} ${num(y + r * 0.3)}L${x} ${num(y + r)}L${num(x - r * 0.3)} ${num(y + r * 0.3)}L${num(x - r)} ${y}L${num(x - r * 0.3)} ${num(y - r * 0.3)}Z" fill="${color}" fill-opacity="${opacity}"/>`;
 
-// The glass card and its neon bezel.
+// The glass card and its bold neon bezel, thick enough to hold at 45 px wide.
 function frame(suit) {
   const { color } = SUITS[suit];
   return (
-    `<rect x="1" y="1" width="${WIDTH - 2}" height="${HEIGHT - 2}" rx="18" fill="${GLASS}"/>` +
-    `<path d="M20 3H230C238 3 245 9 247 19V98C192 64 128 42 3 35V20C3 10 10 3 20 3Z" fill="${WHITE}" fill-opacity="0.045"/>` +
-    `<rect x="15" y="15" width="${WIDTH - 30}" height="${HEIGHT - 30}" rx="11" fill="none" stroke="${WHITE}" stroke-opacity="0.07" stroke-width="1.5"/>` +
-    `<path d="M10 175H${WIDTH - 10}" stroke="${color}" stroke-opacity="0.12" stroke-width="1.5"/>` +
-    `<rect x="4.5" y="4.5" width="${WIDTH - 9}" height="${HEIGHT - 9}" rx="16" fill="none" stroke="${color}" stroke-opacity="0.2" stroke-width="9"/>` +
-    `<rect x="4.5" y="4.5" width="${WIDTH - 9}" height="${HEIGHT - 9}" rx="16" fill="none" stroke="${color}" stroke-width="2.6"/>`
+    `<rect x="0" y="0" width="${WIDTH}" height="${HEIGHT}" rx="16" fill="${GLASS}"/>` +
+    `<path d="M18 2H232C240 2 246 8 248 18V84C190 58 120 42 2 34V18C2 10 10 2 18 2Z" fill="${GLASS_LIGHT}"/>` +
+    `<path d="M2 304C60 324 120 334 248 324V332C248 340 240 348 232 348H18C10 348 2 340 2 332Z" fill="${GLASS_DEEP}" fill-opacity="0.6"/>` +
+    `<rect x="18" y="18" width="${WIDTH - 36}" height="${HEIGHT - 36}" rx="9" fill="none" stroke="${WHITE}" stroke-opacity="0.1" stroke-width="1.4"/>` +
+    `<rect x="8" y="8" width="${WIDTH - 16}" height="${HEIGHT - 16}" rx="12" fill="none" stroke="${color}" stroke-opacity="0.2" stroke-width="15"/>` +
+    `<rect data-part="frame" x="8" y="8" width="${WIDTH - 16}" height="${HEIGHT - 16}" rx="12" fill="none" stroke="${color}" stroke-width="7"/>` +
+    `<rect data-part="frame-core" x="8" y="8" width="${WIDTH - 16}" height="${HEIGHT - 16}" rx="12" fill="none" stroke="${WHITE}" stroke-opacity="0.86" stroke-width="2.4"/>`
   );
 }
 
-// Rank and suit both stay inside the top fifth and the left half, so they show
-// in stacked columns and in the draw-three fan.
-const RANK_X = 10;
-const RANK_Y = 9;
+// Rank and suit stay inside the top fifth and the left half, with clear
+// margins to the frame, so both show in stacked columns and the draw-three fan.
+const RANK_X = 26;
+const RANK_Y = 15;
 const RANK_SCALE = 0.9;
-const CORNER_SUIT_X = 94;
-const CORNER_SUIT_Y = 36;
-const CORNER_SUIT_SCALE = 0.5;
+const CORNER_SUIT_X = 99;
+const CORNER_SUIT_Y = 40;
+const CORNER_SUIT_SCALE = 0.52;
 
 function corner(suit, rank) {
   const { color, shape } = SUITS[suit];
@@ -128,39 +136,47 @@ function corner(suit, rank) {
   const s = num(CORNER_SUIT_SCALE);
   const rankTf = `translate(${RANK_X} ${RANK_Y}) scale(${RANK_SCALE})`;
   const suitTf = `translate(${CORNER_SUIT_X} ${CORNER_SUIT_Y}) scale(${s})`;
-  const suitGlowTf = `translate(${CORNER_SUIT_X} ${CORNER_SUIT_Y}) scale(${num(CORNER_SUIT_SCALE * 1.18)})`;
+  const suitGlowTf = `translate(${CORNER_SUIT_X} ${CORNER_SUIT_Y}) scale(${num(CORNER_SUIT_SCALE * 1.16)})`;
   return (
-    tube(d, color, 7.5, 'rank', ` transform="${rankTf}"`) +
-    `<path transform="${suitGlowTf}" d="${shape}" fill="${color}" fill-opacity="0.22"/>` +
+    tube(d, color, 11, 'rank', ` transform="${rankTf}"`) +
+    `<path transform="${suitGlowTf}" d="${shape}" fill="${color}" fill-opacity="0.26"/>` +
     `<path data-part="corner-suit" transform="${suitTf}" d="${shape}" fill="${color}"/>` +
-    `<path transform="${suitTf}" d="${shape}" fill="none" stroke="${WHITE}" stroke-opacity="0.4" stroke-width="3" stroke-linejoin="round"/>`
+    `<path transform="${suitTf}" d="${shape}" fill="none" stroke="${WHITE}" stroke-opacity="0.65" stroke-width="${num(2.2 / CORNER_SUIT_SCALE)}" stroke-linejoin="round"/>`
   );
 }
 
-/** One suit mark, with a soft glow copy underneath and a glassy inner rim. */
+/** One suit mark, with a soft glow copy underneath and a glassy bright rim. */
 function suitMark(suit, x, y, size, part, flip = false) {
   const { color, shape } = SUITS[suit];
   const s = num(size / 100);
   const at = `translate(${num(x)} ${num(y)})`;
   const turn = flip ? ' rotate(180)' : '';
   const mainTf = `${at} scale(${s})${turn}`;
-  const glowTf = `${at} scale(${num(s * 1.16)})${turn}`;
+  const glowTf = `${at} scale(${num(s * 1.14)})${turn}`;
   return (
-    `<path transform="${glowTf}" d="${shape}" fill="${color}" fill-opacity="0.22"/>` +
+    `<path transform="${glowTf}" d="${shape}" fill="${color}" fill-opacity="0.24"/>` +
     `<path data-part="${part}" transform="${mainTf}" d="${shape}" fill="${color}"/>` +
-    `<path transform="${mainTf}" d="${shape}" fill="none" stroke="${WHITE}" stroke-opacity="0.42" stroke-width="1.8" stroke-linejoin="round"/>`
+    `<path transform="${mainTf}" d="${shape}" fill="none" stroke="${WHITE}" stroke-opacity="0.62" stroke-width="${num(2.2 / s)}" stroke-linejoin="round"/>`
   );
+}
+
+/** A small suit badge for a court figure's chest or crown. */
+function badge(suit, x, y, size, fill = WHITE) {
+  const { shape } = SUITS[suit];
+  const s = num(size / 100);
+  return `<path transform="translate(${num(x)} ${num(y)}) scale(${s})" d="${shape}" fill="${fill}"/>`;
 }
 
 function aceArt(suit) {
   const { color } = SUITS[suit];
   const ring =
-    `<circle cx="${CX}" cy="${CY}" r="84" fill="none" stroke="${color}" stroke-opacity="0.18" stroke-width="9"/>` +
-    `<circle cx="${CX}" cy="${CY}" r="84" fill="none" stroke="${color}" stroke-opacity="0.85" stroke-width="2.2"/>` +
-    `<circle cx="${CX}" cy="${CY}" r="70" fill="none" stroke="${WHITE}" stroke-opacity="0.16" stroke-width="1.5" stroke-dasharray="3 10"/>` +
-    star(52, 108, 9, color) + star(198, 108, 9, color) +
-    star(52, 242, 9, color) + star(198, 242, 9, color);
-  return ring + suitMark(suit, CX, CY, 140, 'pip');
+    `<circle cx="${CX}" cy="${CY}" r="86" fill="none" stroke="${color}" stroke-opacity="0.16" stroke-width="12"/>` +
+    `<circle cx="${CX}" cy="${CY}" r="86" fill="none" stroke="${color}" stroke-width="5"/>` +
+    `<circle cx="${CX}" cy="${CY}" r="86" fill="none" stroke="${WHITE}" stroke-opacity="0.86" stroke-width="1.9"/>` +
+    `<circle cx="${CX}" cy="${CY}" r="70" fill="none" stroke="${WHITE}" stroke-opacity="0.24" stroke-width="1.6" stroke-dasharray="3 10"/>` +
+    star(54, 108, 10, color) + star(196, 108, 10, color) +
+    star(54, 242, 10, color) + star(196, 242, 10, color);
+  return ring + suitMark(suit, CX, CY, 148, 'pip');
 }
 
 function pipArt(suit, rank) {
@@ -169,75 +185,146 @@ function pipArt(suit, rank) {
     .join('');
 }
 
-// Court cards: an art-deco neon portrait frame and one single neon line drawing per rank.
+// Court cards: a lit panel, a large suit sigil behind the figure so a pink
+// court card still says heart or diamond, and a bold filled portrait.
 function courtFrame(suit) {
-  const { color } = SUITS[suit];
-  const octagon = 'M54 74H196L216 94V256L196 276H54L34 256V94Z';
+  const { color, shape } = SUITS[suit];
+  const s = 1.68;
+  const glowTf = `translate(125 188) scale(${num(s * 1.06)})`;
+  const sigilTf = `translate(125 188) scale(${s})`;
   return (
-    `<circle cx="125" cy="160" r="62" fill="${color}" fill-opacity="0.055"/>` +
-    `<circle cx="125" cy="160" r="62" fill="none" stroke="${color}" stroke-opacity="0.24" stroke-width="2"/>` +
-    `<path d="${octagon}" fill="${WHITE}" fill-opacity="0.03"/>` +
-    `<path d="${octagon}" fill="none" stroke="${color}" stroke-opacity="0.18" stroke-width="9" stroke-linejoin="round"/>` +
-    `<path d="${octagon}" fill="none" stroke="${color}" stroke-opacity="0.9" stroke-width="2.2" stroke-linejoin="round"/>` +
-    '<path d="M58 83H192L207 98V252L192 267H58L43 252V98Z" fill="none" stroke="' + color + '" stroke-opacity="0.32" stroke-width="1.4" stroke-linejoin="round"/>' +
-    '<path d="M104 287H146" fill="none" stroke="' + color + '" stroke-opacity="0.4" stroke-width="2" stroke-linecap="round"/>' +
-    '<path d="M125 281l4 6-4 6-4-6Z" fill="' + color + '" fill-opacity="0.7"/>'
+    `<rect data-part="court-frame" x="38" y="82" width="174" height="226" rx="16" fill="${GLASS_LIGHT}" fill-opacity="0.62" stroke="${color}" stroke-opacity="0.4" stroke-width="2.4"/>` +
+    `<path transform="${glowTf}" d="${shape}" fill="${color}" fill-opacity="0.16"/>` +
+    `<path data-part="court-sigil" transform="${sigilTf}" d="${shape}" fill="${color}" fill-opacity="0.18" stroke="${color}" stroke-opacity="0.8" stroke-width="2.4" stroke-linejoin="round"/>` +
+    `<path transform="${sigilTf}" d="${shape}" fill="none" stroke="${WHITE}" stroke-opacity="0.45" stroke-width="0.8" stroke-linejoin="round"/>`
   );
 }
 
-const COURT_LINES = {
-  11:
-    'M99 136C94 124 98 108 108 100C114 94 122 92 125 92C136 92 148 100 152 114C154 122 153 130 151 136' +
-    'M103 120C113 107 135 105 147 118' +
-    'M104 135V150C104 164 112 174 125 176C138 174 146 164 146 150V135' +
-    'M104 139H146L140 151H130L125 145L120 151H110Z' +
-    'M118 163Q125 166 132 163' +
-    'M99 183L85 197L103 208L125 220L147 208L165 197L151 183' +
-    'M113 185L125 211L137 185' +
-    'M80 250L96 212L125 232L154 212L170 250M80 250H170' +
-    'M131 222L118 237H127L121 251L139 230H130Z' +
-    'M162 126L165 134L173 137L165 140L162 148L159 140L151 137L159 134Z',
-  12:
-    'M99 121L92 86L110 101L125 80L140 101L158 86L151 121Z' +
-    'M101 113H149' +
-    'M125 92l4 7-4 7-4-7Z' +
-    'M100 124C84 140 80 174 88 210C92 216 100 214 101 206' +
-    'M150 124C166 140 170 174 162 210C158 216 150 214 149 206' +
-    'M97 150C92 170 92 190 96 206M153 150C158 170 158 190 154 206' +
-    'M106 132V153C106 168 114 177 125 177C136 177 144 168 144 153V132' +
-    'M106 132Q125 118 144 132' +
-    'M111 151Q117 145 123 151M127 151Q133 145 139 151' +
-    'M111 151l-3 3M139 151l3 3' +
-    'M119 165Q125 171 131 165' +
-    'M115 177V190M135 177V190' +
-    'M108 192Q125 208 142 192' +
-    'M125 199l5 8-5 8-5-8Z' +
-    'M76 250C82 226 101 212 125 206C149 212 168 226 174 250M76 250H174' +
-    'M103 208Q125 230 147 208M125 230V250' +
-    'M185 114L188 124L198 128L188 132L185 142L182 132L172 128L182 124Z' +
-    'M62 140L64 147L71 149L64 151L62 158L60 151L53 149L60 147Z',
-  13:
-    'M96 120V92H108V104H117V88H133V104H142V92H154V120Z' +
-    'M98 114H152' +
-    'M125 88V78M119 83H131' +
-    'M100 124C96 134 98 142 102 148M150 124C154 134 152 142 148 148' +
-    'M108 131H122M128 131H142' +
-    'M110 140Q116 136 122 140M128 140Q134 136 140 140' +
-    'M103 122V142C103 152 106 159 110 165M147 122V142C147 152 144 159 140 165' +
-    'M100 143C100 166 111 184 125 186C139 184 150 166 150 143C143 154 135 158 125 158C115 158 107 154 100 143Z' +
-    'M114 151Q125 146 136 151' +
-    'M117 172L114 184M133 172L136 184' +
-    'M74 250C80 218 102 200 125 196C148 200 170 218 176 250M74 250H176' +
-    'M100 200L125 228L150 200' +
-    'M99 210H151' +
-    'M105 210V218M117 210V218M133 210V218M145 210V218' +
-    'M190 104V246M182 104H198M190 88L197 104L183 104Z' +
-    'M190 78l4 7-4 7-4-7Z',
-};
+function kingFigure(suit) {
+  const { color } = SUITS[suit];
+  const W = WHITE;
+  const D = GLASS_DEEP;
+  return (
+    // rays behind the crown
+    `<path d="M98 118L88 96M111 110L106 86M125 108V82M139 110L144 86M152 118L162 96" fill="none" stroke="${color}" stroke-width="5" stroke-linecap="round"/>` +
+    // shoulders and armour
+    `<path data-part="court-figure" d="M46 310C46 268 70 240 100 226L125 250L150 226C180 240 204 268 204 310Z" fill="${color}" stroke="${W}" stroke-opacity="0.75" stroke-width="4" stroke-linejoin="round"/>` +
+    `<path d="M100 226L125 258L150 226L138 214H112Z" fill="${D}"/>` +
+    `<path d="M125 258V310" stroke="${W}" stroke-opacity="0.7" stroke-width="4" stroke-linecap="round"/>` +
+    `<circle cx="74" cy="260" r="9" fill="${W}"/><circle cx="176" cy="260" r="9" fill="${W}"/>` +
+    badge(suit, 125, 288, 30) +
+    // neck
+    `<path d="M112 196H138V230H112Z" fill="${W}"/>` +
+    `<path d="M108 208H142L148 226H102Z" fill="${D}"/>` +
+    `<path d="M108 208H142" stroke="${W}" stroke-opacity="0.5" stroke-width="2.4" stroke-linecap="round"/>` +
+    // face
+    `<path d="M97 140C97 122 109 110 125 110C141 110 153 122 153 140V166C153 190 141 204 125 204C109 204 97 190 97 166Z" fill="${W}"/>` +
+    // beard and mouth
+    `<path d="M99 164C101 188 111 208 125 208C139 208 149 188 151 164C146 178 137 188 125 188C113 188 104 178 99 164Z" fill="${D}"/>` +
+    `<path d="M116 190Q125 196 134 190" fill="none" stroke="${W}" stroke-width="3.2" stroke-linecap="round"/>` +
+    // visor
+    `<rect x="95" y="144" width="60" height="16" rx="8" fill="${D}" stroke="${color}" stroke-width="2.6"/>` +
+    `<path d="M104 148l6 8M140 148l6 8" stroke="${W}" stroke-width="2.4" stroke-linecap="round"/>` +
+    // side hair
+    `<path d="M96 142C87 154 86 174 93 190L104 179Z" fill="${color}"/>` +
+    `<path d="M154 142C163 154 164 174 157 190L146 179Z" fill="${color}"/>` +
+    // crown
+    `<path d="M86 132L93 90L111 113L125 80L139 113L157 90L164 132Z" fill="${color}" stroke="${W}" stroke-opacity="0.9" stroke-width="4" stroke-linejoin="round"/>` +
+    `<rect x="86" y="124" width="78" height="12" rx="4" fill="${D}" stroke="${W}" stroke-opacity="0.85" stroke-width="2.4"/>` +
+    star(125, 108, 9, W) +
+    `<circle cx="99" cy="130" r="4" fill="${W}"/><circle cx="151" cy="130" r="4" fill="${W}"/>` +
+    // scepter
+    `<path d="M199 132V304" fill="none" stroke="${color}" stroke-width="7" stroke-linecap="round"/>` +
+    `<path d="M199 132V304" fill="none" stroke="${W}" stroke-opacity="0.85" stroke-width="2.4" stroke-linecap="round"/>` +
+    `<circle cx="199" cy="120" r="13" fill="${W}"/>` +
+    `<circle cx="199" cy="120" r="13" fill="none" stroke="${color}" stroke-width="4"/>` +
+    badge(suit, 199, 120, 17, color)
+  );
+}
+
+function queenFigure(suit) {
+  const { color } = SUITS[suit];
+  const W = WHITE;
+  const D = GLASS_DEEP;
+  return (
+    // hair mass
+    `<path data-part="court-figure" d="M84 140C84 104 102 86 125 86C148 86 166 104 166 140V206C166 222 154 232 140 226L134 202H116L110 226C96 232 84 222 84 206Z" fill="${color}" stroke="${W}" stroke-opacity="0.75" stroke-width="4" stroke-linejoin="round"/>` +
+    // shoulders and gown
+    `<path d="M54 310C54 266 78 238 108 222H142C172 238 196 266 196 310Z" fill="${color}" stroke="${W}" stroke-opacity="0.75" stroke-width="4" stroke-linejoin="round"/>` +
+    `<path d="M108 222C108 242 116 254 125 254C134 254 142 242 142 222" fill="none" stroke="${W}" stroke-width="4"/>` +
+    `<path d="M110 272H140L135 310H115Z" fill="${D}" fill-opacity="0.5"/>` +
+    badge(suit, 125, 290, 26) +
+    // neck and choker
+    `<path d="M113 194H137V226H113Z" fill="${W}"/>` +
+    `<rect x="112" y="208" width="26" height="7" rx="3.5" fill="${D}"/>` +
+    // face
+    `<path d="M101 130C101 112 112 102 125 102C138 102 149 112 149 130V164C149 184 138 196 125 196C112 196 101 184 101 164Z" fill="${W}"/>` +
+    // side locks
+    `<path d="M101 122C92 136 90 160 96 182L108 170C104 154 104 136 108 124Z" fill="${color}"/>` +
+    `<path d="M149 122C158 136 160 160 154 182L142 170C146 154 146 136 142 124Z" fill="${color}"/>` +
+    // tiara
+    `<path d="M94 116L92 86L109 102L125 80L141 102L158 86L156 116Z" fill="${color}" stroke="${W}" stroke-opacity="0.9" stroke-width="4" stroke-linejoin="round"/>` +
+    star(125, 98, 9, W) +
+    // visor
+    `<rect x="101" y="140" width="48" height="14" rx="7" fill="${D}" stroke="${color}" stroke-width="2.6"/>` +
+    `<path d="M109 144l5 6M136 144l5 6" stroke="${W}" stroke-width="2.2" stroke-linecap="round"/>` +
+    // lips
+    `<path d="M115 170Q125 179 135 170Q125 166 115 170Z" fill="${color}"/>` +
+    // earrings
+    star(91, 162, 7, W) + star(159, 162, 7, W) +
+    // raised arm and orb
+    `<path d="M168 258C188 252 198 234 198 216" fill="none" stroke="${color}" stroke-width="12" stroke-linecap="round"/>` +
+    `<path d="M168 258C188 252 198 234 198 216" fill="none" stroke="${W}" stroke-opacity="0.6" stroke-width="3" stroke-linecap="round"/>` +
+    `<circle cx="198" cy="198" r="17" fill="${color}" stroke="${W}" stroke-width="4"/>` +
+    badge(suit, 198, 198, 22, W)
+  );
+}
+
+function jackFigure(suit) {
+  const { color } = SUITS[suit];
+  const W = WHITE;
+  const D = GLASS_DEEP;
+  return (
+    // popped jacket collar and shoulders
+    `<path d="M104 222L84 198L104 214L113 238Z" fill="${color}" stroke="${W}" stroke-opacity="0.8" stroke-width="3.5" stroke-linejoin="round"/>` +
+    `<path d="M146 222L166 198L146 214L137 238Z" fill="${color}" stroke="${W}" stroke-opacity="0.8" stroke-width="3.5" stroke-linejoin="round"/>` +
+    `<path data-part="court-figure" d="M50 310C50 266 74 238 104 222H146C176 238 200 266 200 310Z" fill="${color}" stroke="${W}" stroke-opacity="0.75" stroke-width="4" stroke-linejoin="round"/>` +
+    `<path d="M104 222L125 258L146 222L134 210H116Z" fill="${D}"/>` +
+    // chest lightning bolt
+    `<path d="M130 262L116 286H127L119 308L142 280H130Z" fill="${W}"/>` +
+    badge(suit, 78, 272, 24) +
+    // neck
+    `<path d="M112 188H138V224H112Z" fill="${W}"/>` +
+    `<rect x="112" y="194" width="26" height="8" rx="4" fill="${D}"/>` +
+    `<path d="M115 198H135" stroke="${W}" stroke-opacity="0.5" stroke-width="2" stroke-linecap="round"/>` +
+    // face
+    `<path d="M103 134C103 118 113 108 125 108C137 108 147 118 147 134V162C147 180 137 192 125 192C113 192 103 180 103 162Z" fill="${W}"/>` +
+    // side hair
+    `<path d="M103 124C94 138 93 156 98 172L108 162C105 150 105 136 108 126Z" fill="${color}"/>` +
+    `<path d="M147 124C156 138 157 156 152 172L142 162C145 150 145 136 142 126Z" fill="${color}"/>` +
+    // peaked cap
+    `<path d="M86 126C86 98 104 82 127 82C150 82 166 100 166 126Z" fill="${color}" stroke="${W}" stroke-opacity="0.9" stroke-width="4" stroke-linejoin="round"/>` +
+    `<path d="M82 126C110 116 152 116 178 130L172 142C146 130 110 130 88 140Z" fill="${color}" stroke="${W}" stroke-opacity="0.9" stroke-width="3.5" stroke-linejoin="round"/>` +
+    // bolt badge on cap
+    `<path d="M131 94L117 114H127L119 130L143 104H131Z" fill="${W}"/>` +
+    // goggles
+    `<rect x="100" y="142" width="50" height="14" rx="7" fill="${D}" stroke="${color}" stroke-width="2.6"/>` +
+    `<path d="M108 146l5 6M135 146l5 6" stroke="${W}" stroke-width="2.2" stroke-linecap="round"/>` +
+    // smirk
+    `<path d="M116 170Q126 178 138 166" fill="none" stroke="${D}" stroke-width="3.5" stroke-linecap="round"/>` +
+    // earring
+    star(152, 164, 7, W)
+  );
+}
 
 function courtArt(suit, rank) {
   const { color } = SUITS[suit];
-  return courtFrame(suit) + tube(COURT_LINES[rank], color, 5, 'court-line');
+  const figure =
+    rank === 11 ? jackFigure(suit) : rank === 12 ? queenFigure(suit) : kingFigure(suit);
+  const base =
+    `<path d="M84 322H166" fill="none" stroke="${color}" stroke-opacity="0.6" stroke-width="3" stroke-linecap="round"/>` +
+    star(125, 322, 7, color);
+  return courtFrame(suit) + figure + base;
 }
 
 function svg(label, body) {
@@ -266,7 +353,8 @@ export function cardFaceSvg({ suit, rank } = {}) {
 }
 
 /**
- * The back shared by every card: a striped neon sunset emblem over a perspective grid.
+ * The back shared by every card: a striped sunset over a neon grid on a
+ * plum field, with an arch and stars across the top fifth.
  * @returns {string} a complete <svg> element
  */
 export function cardBackSvg() {
@@ -274,31 +362,31 @@ export function cardBackSvg() {
   const orange = '#ff9a3c';
   const cyan = '#19e6ff';
   const violet = '#8b5cff';
-  const dark = '#120a35';
+  const dark = BACK_DEEP;
 
   // A diamond lattice inside the inner panel, clipped to its box.
-  const [x0, y0, x1, y1] = [17, 17, 233, 333];
+  const [x0, y0, x1, y1] = [24, 24, 226, 326];
   let lattice = '';
-  for (let c = -320; c <= 240; c += 32) {
+  for (let c = -320; c <= 240; c += 44) {
     const ya = Math.max(y0, x0 - c);
     const yb = Math.min(y1, x1 - c);
     if (yb - ya > 1) lattice += `M${num(ya + c)} ${num(ya)}L${num(yb + c)} ${num(yb)}`;
   }
-  for (let c = 34; c <= 566; c += 32) {
+  for (let c = 46; c <= 566; c += 44) {
     const ya = Math.max(y0, c - x1);
     const yb = Math.min(y1, c - x0);
     if (yb - ya > 1) lattice += `M${num(c - ya)} ${num(ya)}L${num(c - yb)} ${num(yb)}`;
   }
 
   // Striped synthwave sun.
-  const sunY = 143;
-  const sunR = 48;
+  const sunY = 166;
+  const sunR = 52;
   const slats = [
-    [135, 5],
-    [145, 6],
-    [156, 7],
-    [168, 8],
-    [181, 9],
+    [156, 6],
+    [167, 7],
+    [179, 8],
+    [192, 9],
+    [206, 9],
   ];
   let stripes = '';
   for (const [top, height] of slats) {
@@ -310,34 +398,43 @@ export function cardBackSvg() {
   const rays = [-90, -60, -30, 0, 30, 60, 90, 120, 150, 180, 210, 240]
     .map((deg) => {
       const rad = (deg * Math.PI) / 180;
-      const r1 = sunR + 10;
-      const r2 = sunR + 20;
+      const r1 = sunR + 12;
+      const r2 = sunR + 24;
       return `M${num(CX + Math.cos(rad) * r1)} ${num(sunY + Math.sin(rad) * r1)}L${num(CX + Math.cos(rad) * r2)} ${num(sunY + Math.sin(rad) * r2)}`;
     })
     .join('');
 
-  const horizon = 205;
+  const horizon = 236;
   const grid = (
     `M40 ${horizon}H210` +
-    'M125 205L52 298M125 205L80 298M125 205L104 298M125 205L146 298' +
-    'M125 205L170 298M125 205L198 298' +
-    'M78 232H172M66 252H184M54 278H196M48 302H202'
+    'M125 236L46 310M125 236L72 310M125 236L98 310M125 236L125 310' +
+    'M125 236L152 310M125 236L178 310M125 236L204 310' +
+    `M72 256H178M58 274H192M46 294H204`
   );
 
   const body =
-    `<rect x="1" y="1" width="${WIDTH - 2}" height="${HEIGHT - 2}" rx="18" fill="${GLASS}"/>` +
-    `<rect x="12" y="12" width="${WIDTH - 24}" height="${HEIGHT - 24}" rx="12" fill="${GLASS_DEEP}" stroke="${pink}" stroke-opacity="0.25" stroke-width="8"/>` +
-    `<path d="${lattice}" fill="none" stroke="${violet}" stroke-opacity="0.24" stroke-width="1.4"/>` +
-    `<rect x="17" y="17" width="${WIDTH - 34}" height="${HEIGHT - 34}" rx="10" fill="none" stroke="${pink}" stroke-opacity="0.9" stroke-width="2.5"/>` +
-    `<rect x="23" y="23" width="${WIDTH - 46}" height="${HEIGHT - 46}" rx="7" fill="none" stroke="${cyan}" stroke-opacity="0.55" stroke-width="1.5"/>` +
+    `<rect x="0" y="0" width="${WIDTH}" height="${HEIGHT}" rx="16" fill="${BACK_GLASS}"/>` +
+    `<path d="M18 2H232C240 2 246 8 248 18V70C190 50 120 38 2 32V18C2 10 10 2 18 2Z" fill="${violet}" fill-opacity="0.35"/>` +
+    `<path d="${lattice}" fill="none" stroke="${violet}" stroke-opacity="0.26" stroke-width="1.6"/>` +
+    `<rect x="20" y="20" width="${WIDTH - 40}" height="${HEIGHT - 40}" rx="9" fill="none" stroke="${cyan}" stroke-opacity="0.85" stroke-width="3"/>` +
+    `<rect x="8" y="8" width="${WIDTH - 16}" height="${HEIGHT - 16}" rx="12" fill="none" stroke="${pink}" stroke-opacity="0.18" stroke-width="15"/>` +
+    `<rect x="8" y="8" width="${WIDTH - 16}" height="${HEIGHT - 16}" rx="12" fill="none" stroke="${pink}" stroke-width="7"/>` +
+    `<rect x="8" y="8" width="${WIDTH - 16}" height="${HEIGHT - 16}" rx="12" fill="none" stroke="${WHITE}" stroke-opacity="0.86" stroke-width="2.4"/>` +
+    // top and bottom arches: the pattern a stacked back shows
+    `<path data-part="back-arch" d="M44 60Q125 22 206 60" fill="none" stroke="${pink}" stroke-opacity="0.85" stroke-width="4" stroke-linecap="round"/>` +
+    `<path d="M44 60Q125 22 206 60" fill="none" stroke="${WHITE}" stroke-opacity="0.75" stroke-width="1.4" stroke-linecap="round"/>` +
+    `<path d="M44 290Q125 328 206 290" fill="none" stroke="${pink}" stroke-opacity="0.85" stroke-width="4" stroke-linecap="round"/>` +
+    `<path d="M44 290Q125 328 206 290" fill="none" stroke="${WHITE}" stroke-opacity="0.75" stroke-width="1.4" stroke-linecap="round"/>` +
+    star(125, 38, 9, cyan) + star(78, 48, 6, cyan) + star(172, 48, 6, cyan) +
+    star(125, 312, 9, cyan) + star(78, 302, 6, cyan) + star(172, 302, 6, cyan) +
+    // sun and grid emblem
+    `<circle cx="${CX}" cy="${sunY}" r="${sunR + 18}" fill="${pink}" fill-opacity="0.14"/>` +
     `<circle data-part="emblem-sun" cx="${CX}" cy="${sunY}" r="${sunR}" fill="${orange}"/>` +
     stripes +
-    `<circle cx="${CX}" cy="${sunY}" r="${sunR}" fill="none" stroke="${pink}" stroke-width="3"/>` +
-    `<path d="${rays}" fill="none" stroke="${pink}" stroke-width="3" stroke-linecap="round"/>` +
-    `<path data-part="emblem-grid" d="${grid}" fill="none" stroke="${cyan}" stroke-opacity="0.85" stroke-width="2" stroke-linecap="round"/>` +
-    star(52, 58, 8, cyan) + star(198, 58, 8, cyan) +
-    star(125, 40, 8, pink) + star(125, 316, 8, pink) +
-    `<path d="M112 76L125 66L138 76" fill="none" stroke="${pink}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>`;
+    `<circle cx="${CX}" cy="${sunY}" r="${sunR}" fill="none" stroke="${pink}" stroke-width="4"/>` +
+    `<circle cx="${CX}" cy="${sunY}" r="${sunR}" fill="none" stroke="${WHITE}" stroke-opacity="0.55" stroke-width="1.4"/>` +
+    `<path d="${rays}" fill="none" stroke="${pink}" stroke-width="4" stroke-linecap="round"/>` +
+    `<path data-part="emblem-grid" d="${grid}" fill="none" stroke="${cyan}" stroke-opacity="0.9" stroke-width="2.6" stroke-linecap="round"/>`;
 
   return svg('Face-down card', body);
 }
