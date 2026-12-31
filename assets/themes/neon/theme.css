@@ -139,12 +139,13 @@
   max-width: calc(100% - 16px);
   margin: 0 auto;
   padding: 5px 14px 6px;
-  border: 1px solid rgb(25 230 255 / 32%);
+  border: 1px solid rgb(25 230 255 / 58%);
   border-radius: 999px;
-  background: rgb(7 3 22 / 82%);
-  color: #eee4ff;
-  box-shadow: 0 0 16px rgb(0 0 0 / 45%), inset 0 0 12px rgb(25 230 255 / 8%);
-  text-shadow: 0 0 8px rgb(155 92 255 / 55%);
+  background: rgb(6 2 20 / 90%);
+  color: #ffffff;
+  font-weight: 600;
+  box-shadow: 0 0 18px rgb(0 0 0 / 55%), 0 0 14px rgb(25 230 255 / 24%), inset 0 0 12px rgb(25 230 255 / 12%);
+  text-shadow: 0 0 8px rgb(25 230 255 / 45%);
 }
 
 :root[data-theme="neon"] .status:empty {
@@ -228,15 +229,87 @@
   box-shadow: 0 0 16px 3px rgb(255 228 92 / 62%);
 }
 
-:root[data-theme="neon"] .card.is-hint-source {
-  box-shadow: 0 0 0 4px var(--neon-yellow), 0 0 22px 6px rgb(255 228 92 / 78%);
+/* Hints: a solid hot-pink neon tube on the cards to move and a dashed lime
+   landing frame on the destination, sized with the card so they never cross
+   the next card's rank or suit. */
+:root[data-theme="neon"] .card.is-hint-source,
+:root[data-theme="neon"] .pile.is-hint-source {
+  --neon-hint-core: #ffd0e8;
+  --neon-hint-tube: #ff2d8a;
+  --neon-hint-glow: rgb(255 45 138 / 70%);
+  --neon-hint-style: solid;
+  --neon-hint-out: clamp(1.5px, calc(var(--card-w) * .035), 6px);
+  --neon-hint-w: clamp(1.5px, calc(var(--card-w) * .028), 4px);
 }
 
+:root[data-theme="neon"] .pile.is-hint-destination {
+  --neon-hint-core: #d8ffb0;
+  --neon-hint-tube: #84ff2e;
+  --neon-hint-glow: rgb(132 255 46 / 62%);
+  --neon-hint-style: dashed;
+  --neon-hint-out: clamp(1.5px, calc(var(--card-w) * .035), 6px);
+  --neon-hint-w: clamp(1.5px, calc(var(--card-w) * .028), 4px);
+}
+
+:root[data-theme="neon"] .card.is-hint-source {
+  box-shadow: none;
+}
+
+:root[data-theme="neon"] .card.is-hint-source::after,
 :root[data-theme="neon"] .pile.is-hint-source::after,
+:root[data-theme="neon"] .pile.is-hint-destination::after,
+:root[data-theme="neon"] .pile-waste.is-hint-source:not(:empty) > .card:last-child::after,
+:root[data-theme="neon"] .pile-waste.is-hint-destination:not(:empty) > .card:last-child::after {
+  content: "";
+  position: absolute;
+  inset: calc(-1 * var(--neon-hint-out));
+  z-index: 4;
+  border: var(--neon-hint-w) var(--neon-hint-style) var(--neon-hint-core);
+  border-radius: calc(var(--card-w) * .1 + var(--neon-hint-out));
+  box-shadow:
+    0 0 0 1px var(--neon-hint-tube),
+    0 0 calc(var(--card-w) * .12) 1px var(--neon-hint-tube),
+    0 0 calc(var(--card-w) * .24) calc(var(--neon-hint-out) + 1px) var(--neon-hint-glow);
+  pointer-events: none;
+  animation: none;
+}
+
+:root[data-theme="neon"] .card.is-hint-source::after,
+:root[data-theme="neon"] .pile-waste.is-hint-source:not(:empty) > .card:last-child::after,
+:root[data-theme="neon"] .pile-waste.is-hint-destination:not(:empty) > .card:last-child::after {
+  z-index: 5;
+}
+
 :root[data-theme="neon"] .pile.is-hint-destination::after {
-  border: 4px solid var(--neon-yellow);
-  box-shadow: 0 0 18px rgb(255 228 92 / 72%), inset 0 0 14px rgb(255 228 92 / 28%);
-  animation: hint-pulse 900ms ease-in-out infinite alternate;
+  top: auto;
+  bottom: calc(-1 * var(--neon-hint-out));
+  height: calc(var(--card-h) + 2 * var(--neon-hint-out));
+}
+
+:root[data-theme="neon"] .pile-tableau.is-hint-destination:has(> .card:nth-child(2))::after {
+  border-top-style: none;
+}
+
+:root[data-theme="neon"] .pile-waste.is-hint-source:not(:empty)::after,
+:root[data-theme="neon"] .pile-waste.is-hint-destination:not(:empty)::after {
+  display: none;
+}
+
+:root[data-theme="neon"] .pile-waste:has(> .card:nth-child(2)) > .card.is-hint-source::after,
+:root[data-theme="neon"] .pile-waste.is-hint-source:has(> .card:nth-child(2)) > .card:last-child::after,
+:root[data-theme="neon"] .pile-waste.is-hint-destination:has(> .card:nth-child(2)) > .card:last-child::after {
+  border-left-style: none;
+}
+
+:root[data-theme="neon"] .pile.is-hint-destination.is-empty::before {
+  border-color: #c8ff90;
+  background: rgb(132 255 46 / 10%);
+  box-shadow: inset 0 0 22px rgb(132 255 46 / 22%), 0 0 14px rgb(132 255 46 / 34%);
+}
+
+:root[data-theme="neon"] .pile-stock.can-recycle.is-hint-destination::before {
+  color: #ecffd2;
+  text-shadow: 0 0 14px #84ff2e;
 }
 
 /* Score bar */
