@@ -16,6 +16,9 @@
   --neon-yellow: #ffe45c;
   --neon-glass: #0b0824;
   --neon-glass-light: #1b1046;
+  --panel-focus: #19e6ff;
+  --panel-choice-hover: rgb(25 230 255 / 12%);
+  --panel-border: rgb(25 230 255 / 26%);
   --pad: 8px;
   color-scheme: dark;
   background: #050213;
@@ -114,8 +117,8 @@
 }
 
 :root[data-theme="neon"] button:active:not(:disabled) {
-  transform: translateY(1px);
-  box-shadow: 0 0 10px rgb(255 45 138 / 45%), inset 0 2px 5px rgb(0 0 0 / 45%);
+  transform: translateY(2px);
+  box-shadow: 0 0 7px rgb(255 45 138 / 34%), inset 0 2px 6px rgb(0 0 0 / 55%);
 }
 
 :root[data-theme="neon"] button:disabled {
@@ -204,38 +207,103 @@
   cursor: grab;
 }
 
+/* Interactive states: a white core inside a tight neon tube keeps the edge
+   crisp on both pink and cyan cards, and the glow stays too short to wash the
+   rank strip of the card above it in a stacked column. */
+:root[data-theme="neon"] .pile-tableau .card.is-face-up,
+:root[data-theme="neon"] .pile-waste > .card.is-top,
+:root[data-theme="neon"] .pile-foundation > .card.is-top,
+:root[data-theme="neon"] .pile-stock > .card.is-top {
+  transition: box-shadow .1s ease;
+}
+
+/* Resting pointer: the card lights up, and in a column the cards that would
+   come with it show a white edge so the player can see the run first. */
+:root[data-theme="neon"] body:not(.is-dragging) .pile-tableau .card.is-face-up:not(.is-selected):not(.is-hint-source):hover {
+  box-shadow: 0 0 0 2px #ffffff, 0 0 12px 2px rgb(25 230 255 / 42%);
+}
+
+:root[data-theme="neon"] body:not(.is-dragging) .pile-tableau .card.is-face-up:not(.is-selected):not(.is-hint-source):hover ~ .card.is-face-up:not(.is-selected):not(.is-hint-source) {
+  box-shadow: 0 0 0 2px rgb(255 255 255 / 78%);
+}
+
+:root[data-theme="neon"] body:not(.is-dragging) .pile-waste > .card.is-top:not(.is-selected):not(.is-hint-source):hover,
+:root[data-theme="neon"] body:not(.is-dragging) .pile-foundation > .card.is-top:not(.is-selected):not(.is-hint-source):hover,
+:root[data-theme="neon"] body:not(.is-dragging) .pile-stock:not(.is-empty):hover > .card.is-top {
+  box-shadow: 0 0 0 2px #ffffff, 0 0 12px 2px rgb(25 230 255 / 42%);
+}
+
+:root[data-theme="neon"] body:not(.is-dragging) .pile-stock:not(.is-empty):not(.can-recycle):active > .card.is-top {
+  transform: translateY(1px);
+  box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px var(--neon-cyan), 0 0 10px 2px rgb(25 230 255 / 45%);
+}
+
+:root[data-theme="neon"] .pile-stock.can-recycle:active::before {
+  transform: translateY(1px);
+  border-color: var(--neon-yellow);
+  background: rgb(255 228 92 / 22%);
+  box-shadow: inset 0 0 22px rgb(255 228 92 / 28%), 0 0 12px rgb(255 228 92 / 45%);
+}
+
 /* Selection, dragging, hints and focus */
 :root[data-theme="neon"] .card.is-selected {
-  box-shadow: 0 0 0 3px var(--neon-cyan), 0 0 20px 4px rgb(25 230 255 / 65%);
+  box-shadow: 0 0 0 2px #ffffff, 0 0 0 5px var(--neon-cyan), 0 0 12px 2px rgb(25 230 255 / 45%);
 }
 
 :root[data-theme="neon"] .card.is-dragging {
-  box-shadow: 0 0 24px 6px rgb(255 45 138 / 45%);
+  transition: none;
+  box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px var(--neon-pink), 0 0 12px 2px rgb(255 45 138 / 50%);
 }
 
+:root[data-theme="neon"] .pile .card.is-dragging {
+  transition: none;
+}
+
+/* A legal pile switches on in yellow around its slot and the card that would
+   take the drop; the one under the pointer goes white-hot. */
 :root[data-theme="neon"] .pile.is-drop-target {
-  box-shadow: 0 0 0 3px var(--neon-cyan), 0 0 18px 4px rgb(25 230 255 / 48%);
+  box-shadow: 0 0 0 3px rgb(255 228 92 / 72%), 0 0 16px 3px rgb(255 228 92 / 38%);
+}
+
+:root[data-theme="neon"] .pile.is-drop-target > .card.is-top {
+  transition: none;
+  box-shadow: 0 0 0 2px #fff7c2, 0 0 0 5px var(--neon-yellow), 0 0 12px 2px rgb(255 228 92 / 55%);
 }
 
 :root[data-theme="neon"] .pile.is-drop-hover {
-  box-shadow: 0 0 0 4px #ffffff, 0 0 24px 6px rgb(25 230 255 / 78%);
+  box-shadow: 0 0 0 2px #ffffff, 0 0 0 6px var(--neon-yellow), 0 0 20px 4px rgb(255 228 92 / 72%);
+}
+
+:root[data-theme="neon"] .pile.is-drop-hover > .card.is-top {
+  transition: none;
+  box-shadow: 0 0 0 2px #ffffff, 0 0 0 6px var(--neon-yellow), 0 0 14px 3px rgb(255 228 92 / 78%);
+}
+
+:root[data-theme="neon"] .pile.is-drop-target::before,
+:root[data-theme="neon"] .pile.is-drop-hover::before {
+  border-style: solid;
+  border-color: var(--neon-yellow);
+  background: rgb(255 228 92 / 12%);
+  color: var(--neon-yellow);
+  text-shadow: 0 0 14px rgb(255 228 92 / 85%);
+  box-shadow: inset 0 0 18px rgb(255 228 92 / 16%), 0 0 16px rgb(255 228 92 / 42%);
 }
 
 :root[data-theme="neon"] .card:focus-visible,
 :root[data-theme="neon"] .pile:focus-visible {
   outline: 3px solid var(--neon-yellow);
   outline-offset: 3px;
-  box-shadow: 0 0 16px 3px rgb(255 228 92 / 62%);
+  box-shadow: 0 0 12px 2px rgb(255 228 92 / 62%);
 }
 
 :root[data-theme="neon"] .card.is-hint-source {
-  box-shadow: 0 0 0 4px var(--neon-yellow), 0 0 22px 6px rgb(255 228 92 / 78%);
+  box-shadow: 0 0 0 3px var(--neon-yellow), 0 0 14px 3px rgb(255 228 92 / 70%);
 }
 
 :root[data-theme="neon"] .pile.is-hint-source::after,
 :root[data-theme="neon"] .pile.is-hint-destination::after {
   border: 4px solid var(--neon-yellow);
-  box-shadow: 0 0 18px rgb(255 228 92 / 72%), inset 0 0 14px rgb(255 228 92 / 28%);
+  box-shadow: 0 0 16px rgb(255 228 92 / 72%);
   animation: hint-pulse 900ms ease-in-out infinite alternate;
 }
 
@@ -297,6 +365,50 @@
   border-color: #ffffff;
   color: #14062e;
   box-shadow: 0 0 24px rgb(255 45 138 / 82%), 0 0 12px rgb(255 228 92 / 55%);
+}
+
+/* Finish: the primary end-of-game action, bright and unmistakable against the
+   backdrop instead of a small dark toolbar button. */
+:root[data-theme="neon"] .finish-button {
+  min-height: 46px;
+  padding: 0 28px;
+  border: 2px solid #fff7c2;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #fff28a, #ffd23f 62%, #ffb52e);
+  color: #1a0933;
+  font-size: 1rem;
+  font-weight: 800;
+  letter-spacing: .1em;
+  text-shadow: none;
+  box-shadow:
+    0 0 0 1px rgb(255 45 138 / 65%),
+    0 0 20px rgb(255 228 92 / 70%),
+    0 0 44px rgb(255 228 92 / 30%),
+    0 6px 18px rgb(0 0 0 / 55%);
+}
+
+:root[data-theme="neon"] .finish-button:hover:not(:disabled) {
+  background: linear-gradient(180deg, #fffbd0, #ffe45c 60%, #ffc53d);
+  border-color: #ffffff;
+  color: #14062e;
+  box-shadow:
+    0 0 0 2px rgb(255 45 138 / 75%),
+    0 0 26px rgb(255 228 92 / 88%),
+    0 0 56px rgb(255 45 138 / 35%),
+    0 6px 18px rgb(0 0 0 / 55%);
+}
+
+:root[data-theme="neon"] .finish-button:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow:
+    0 0 0 1px rgb(255 45 138 / 70%),
+    0 0 12px rgb(255 228 92 / 60%),
+    inset 0 2px 6px rgb(120 50 0 / 45%);
+}
+
+:root[data-theme="neon"] .finish-button:disabled {
+  opacity: .72;
+  box-shadow: 0 0 14px rgb(255 228 92 / 40%);
 }
 
 /* Settings and statistics panels */
@@ -391,6 +503,31 @@
   border-color: rgb(25 230 255 / 28%);
 }
 
+:root[data-theme="neon"] .theme-choice {
+  border-color: rgb(25 230 255 / 28%);
+  transition: background-color .12s ease, border-color .12s ease, box-shadow .12s ease;
+}
+
+:root[data-theme="neon"] .theme-choice:hover {
+  border-color: var(--neon-cyan);
+  background: rgb(25 230 255 / 12%);
+  box-shadow: 0 0 14px rgb(25 230 255 / 28%);
+}
+
+:root[data-theme="neon"] .theme-choice:has(input:checked) {
+  border-color: var(--neon-cyan);
+  background: rgb(25 230 255 / 14%);
+  box-shadow: 0 0 0 1px rgb(25 230 255 / 45%), 0 0 16px rgb(25 230 255 / 32%);
+}
+
+:root[data-theme="neon"] .theme-choice:focus-within {
+  outline-color: var(--neon-yellow);
+}
+
+:root[data-theme="neon"] .theme-choice input:checked + .theme-swatch {
+  box-shadow: 0 0 0 2px var(--neon-cyan), 0 0 12px rgb(25 230 255 / 60%);
+}
+
 :root[data-theme="neon"] .choice input {
   accent-color: var(--neon-pink);
 }
@@ -432,5 +569,15 @@
 
   :root[data-theme="neon"] .win-message {
     animation: none;
+  }
+
+  :root[data-theme="neon"] .pile-tableau .card.is-face-up,
+  :root[data-theme="neon"] .pile-waste > .card.is-top,
+  :root[data-theme="neon"] .pile-foundation > .card.is-top,
+  :root[data-theme="neon"] .pile-stock > .card.is-top,
+  :root[data-theme="neon"] .theme-choice,
+  :root[data-theme="neon"] button,
+  :root[data-theme="neon"] select {
+    transition: none;
   }
 }

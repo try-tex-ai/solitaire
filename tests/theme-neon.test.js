@@ -286,3 +286,81 @@ test('the demo page loads the theme and the neon card module', () => {
   assert.match(html, /href="theme\.css"/);
   assert.match(html, /from '\.\/cards\.js'|from "\.\/cards\.js"/);
 });
+
+const neonCss = () => read('assets/themes/neon/theme.css').replace(/\/\*[\s\S]*?\*\//g, '');
+
+function ruleBlock(css, selector) {
+  const at = css.indexOf(selector);
+  assert.notEqual(at, -1, `missing rule ${selector}`);
+  const open = css.indexOf('{', at);
+  return css.slice(open + 1, css.indexOf('}', open));
+}
+
+test('neon lights a card under the pointer and previews the run it would bring', () => {
+  const css = neonCss();
+  assert.match(
+    css,
+    /:root\[data-theme="neon"\] body:not\(\.is-dragging\) \.pile-tableau \.card\.is-face-up[^{]*:hover\s*\{[^}]*box-shadow/,
+  );
+  assert.match(
+    css,
+    /:root\[data-theme="neon"\] body:not\(\.is-dragging\) \.pile-tableau \.card\.is-face-up[^{]*:hover ~ \.card\.is-face-up[^{]*\{[^}]*box-shadow/,
+  );
+  assert.match(css, /body:not\(\.is-dragging\) \.pile-waste > \.card\.is-top[^{]*:hover/);
+  assert.match(css, /body:not\(\.is-dragging\) \.pile-stock:not\(\.is-empty\):hover > \.card\.is-top/);
+});
+
+test('neon gives selection, dragging and legal drops a crisp edge', () => {
+  const css = neonCss();
+  const selected = ruleBlock(css, ':root[data-theme="neon"] .card.is-selected {');
+  assert.match(selected, /box-shadow:[^;]*#ffffff/);
+  assert.match(selected, /var\(--neon-cyan\)/);
+  const dragging = ruleBlock(css, ':root[data-theme="neon"] .card.is-dragging {');
+  assert.match(dragging, /box-shadow:[^;]*#ffffff/);
+  assert.match(dragging, /var\(--neon-pink\)/);
+  const targetTop = ruleBlock(css, ':root[data-theme="neon"] .pile.is-drop-target > .card.is-top {');
+  assert.match(targetTop, /box-shadow:[^;]*var\(--neon-yellow\)/);
+  const hoverTop = ruleBlock(css, ':root[data-theme="neon"] .pile.is-drop-hover > .card.is-top {');
+  assert.match(hoverTop, /box-shadow:[^;]*#ffffff[^;]*var\(--neon-yellow\)/);
+  const targetSlot = ruleBlock(css, ':root[data-theme="neon"] .pile.is-drop-target::before');
+  assert.match(targetSlot, /border-color:\s*var\(--neon-yellow\)/);
+  assert.match(targetSlot, /box-shadow:[^;]*rgb\(255 228 92/);
+});
+
+test('neon keeps card glows short enough to leave the rank strip above clear', () => {
+  const css = neonCss();
+  const selectors = [
+    ':root[data-theme="neon"] .card.is-selected {',
+    ':root[data-theme="neon"] .card.is-dragging {',
+    ':root[data-theme="neon"] .card.is-hint-source {',
+    ':root[data-theme="neon"] .pile.is-drop-target > .card.is-top {',
+    ':root[data-theme="neon"] .pile.is-drop-hover > .card.is-top {',
+  ];
+  for (const selector of selectors) {
+    const block = ruleBlock(css, selector);
+    const shadow = block.match(/box-shadow:([^;]+)/)?.[1] ?? '';
+    for (const [, px] of shadow.matchAll(/(\d+(?:\.\d+)?)px/g)) {
+      assert.ok(Number(px) <= 14, `${selector}: ${px}px shadow reaches the rank strip above`);
+    }
+  }
+});
+
+test('neon gives Finish and the Settings tiles their own neon treatment', () => {
+  const css = neonCss();
+  const finish = ruleBlock(css, ':root[data-theme="neon"] .finish-button {');
+  assert.match(finish, /font-size:\s*1rem/);
+  assert.match(finish, /background:\s*linear-gradient/);
+  assert.match(finish, /color:\s*#1a0933/);
+  assert.match(css, /--panel-focus:\s*#19e6ff/);
+  assert.match(css, /--panel-choice-hover:\s*rgb\(25 230 255/);
+  assert.match(css, /:root\[data-theme="neon"\] \.theme-choice:hover\s*\{[^}]*var\(--neon-cyan\)/);
+  assert.match(css, /:root\[data-theme="neon"\] \.theme-choice:has\(input:checked\)\s*\{/);
+  assert.match(css, /:root\[data-theme="neon"\] button:active:not\(:disabled\)\s*\{[^}]*translateY\(2px\)/);
+});
+
+test('neon stops its transitions and pulses for reduced motion', () => {
+  const css = read('assets/themes/neon/theme.css');
+  const reduced = css.slice(css.indexOf('@media (prefers-reduced-motion: reduce)'));
+  assert.match(reduced, /animation:\s*none/);
+  assert.match(reduced, /transition:\s*none/);
+});
