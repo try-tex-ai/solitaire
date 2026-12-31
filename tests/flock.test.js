@@ -5,7 +5,7 @@ import {
   CHOREOGRAPHY, TOTAL, createFlock, heartOutline, heartPoint, isFinishedFlock, resizeFlock,
   sampleFlock, stillFlock,
 } from '../src/celebration/flock-physics.js';
-import { createRandom } from '../src/celebration/physics.js';
+import { createRandom, launchOrder } from '../src/celebration/physics.js';
 
 const SUITS = ['clubs', 'diamonds', 'hearts', 'spades'];
 const deck = SUITS.flatMap((suit) =>
@@ -527,4 +527,210 @@ test('starting again on the same container ends the first one', () => {
   again.stop();
   assert.equal(second, 1);
   assertEndedOnce(run);
+});
+
+// ---- Leaving the foundations ----
+
+const FPS_MS = 16;
+const FPS_SECONDS = FPS_MS / 1000;
+
+test('onCardLeave reports every card once, top-down per suit, as each is first drawn', () => {
+  const page = pretendPage();
+  const events = [];
+  let frame = 0;
+  const run = startCelebration({
+    container: page.container, cards: deck, origins,
+    onCardLeave: (card) => events.push({ key: name(card), frame }),
+  });
+  const ordered = launchOrder(deck);
+  const spriteFor = new Map(ordered.map((card, i) => [name(card), page.canvases[1 + i]]));
+  const calls = page.canvas().calls;
+  const drawnAt = new Map();
+  while (frame < 260 && events.length < deck.length) {
+    const from = calls.length;
+    frame += 1;
+    page.pass(FPS_MS);
+    const drawn = calls.slice(from).filter(([call]) => call === 'drawImage').map(([, image]) => image);
+    for (const card of ordered) {
+      const key = name(card);
+      if (!drawnAt.has(key) && drawn.includes(spriteFor.get(key))) drawnAt.set(key, frame);
+    }
+  }
+  run.stop();
+
+  assert.equal(events.length, 52, 'not every card was reported');
+  assert.equal(new Set(events.map((e) => e.key)).size, 52, 'a card was reported twice');
+  const sim = makeFlock();
+  for (const event of events) {
+    const bird = sim.birds.find((b) => name(b.card) === event.key);
+    const time = (event.frame - 1) * FPS_SECONDS;
+    assert.ok(time + 1e-9 >= bird.launchAt, `${event.key} left before its take-off`);
+    assert.ok((event.frame - 2) * FPS_SECONDS + 1e-9 < bird.launchAt,
+      `${event.key} waited past its take-off`);
+    assert.equal(drawnAt.get(event.key), event.frame,
+      `${event.key} was reported in a frame it was not drawn in`);
+  }
+  for (const suit of SUITS) {
+    const ranks = events
+      .filter((e) => e.key.startsWith(`${suit} `))
+      .map((e) => Number(e.key.split(' ')[1]));
+    assert.deepEqual(ranks, [13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1],
+      `${suit} did not leave from the top down`);
+  }
+});
+
+test('a late frame reports every card due since the last one, and reports none before', () => {
+  const page = pretendPage();
+  const events = [];
+  let frame = 0;
+  const run = startCelebration({
+    container: page.container, cards: deck, origins,
+    onCardLeave: (card) => events.push({ key: name(card), frame }),
+  });
+  const ordered = launchOrder(deck);
+  const spriteFor = new Map(ordered.map((card, i) => [name(card), page.canvases[1 + i]]));
+  const step = (ms) => {
+    const from = page.canvas().calls.length;
+    frame += 1;
+    page.pass(ms, { frameMs: ms });
+    return page.canvas().calls.slice(from)
+      .filter(([call]) => call === 'drawImage')
+      .map(([, image]) => image);
+  };
+
+  step(FPS_MS); // first frame: 0 seconds
+  step(FPS_MS); // 0.016
+  step(FPS_MS); // 0.032
+  assert.equal(events.length, 0, 'a card left before its take-off');
+  const drawn = step(80); // 0.112: two cards are due at once
+  const due = makeFlock().birds
+    .filter((bird) => bird.launchAt <= 0.112 + 1e-9)
+    .map((bird) => name(bird.card));
+  assert.ok(due.length >= 2, 'the test needs more than one card due in the late frame');
+  assert.deepEqual(events.map((e) => e.key), due);
+  assert.ok(events.every((e) => e.frame === frame));
+  for (const key of due) assert.ok(drawn.includes(spriteFor.get(key)), `${key} was not drawn`);
+  run.stop();
+});
+
+test('onCardLeave is never called after stop() or onDone, nor before the first frame', () => {
+  const early = pretendPage();
+  const earlyCards = [];
+  const first = startCelebration({
+    container: early.container, cards: deck, origins,
+    onCardLeave: (card) => earlyCards.push(card),
+  });
+  assert.equal(earlyCards.length, 0);
+  first.stop();
+  early.pass(13_000);
+  assert.equal(earlyCards.length, 0);
+  early.assertClean();
+
+  const mid = pretendPage();
+  const midCards = [];
+  const second = startCelebration({
+    container: mid.container, cards: deck, origins,
+    onCardLeave: (card) => midCards.push(card),
+  });
+  mid.pass(700);
+  const seen = midCards.length;
+  assert.ok(seen > 0 && seen < 52, `expected some but not all cards, got ${seen}`);
+  second.stop();
+  mid.pass(13_000);
+  assert.equal(midCards.length, seen, 'called again after stop()');
+  mid.assertClean();
+
+  const end = pretendPage();
+  const endCards = [];
+  let atDone = -1;
+  let done = 0;
+  startCelebration({
+    container: end.container, cards: deck, origins,
+    onCardLeave: (card) => endCards.push(card),
+    onDone: () => { done += 1; atDone = endCards.length; },
+  });
+  end.pass(13_000);
+  assert.equal(done, 1);
+  assert.equal(atDone, 52, 'a card was reported after onDone');
+  assert.equal(endCards.length, 52);
+  end.pass(5_000);
+  assert.equal(endCards.length, 52);
+  end.assertClean();
+});
+
+test('stopping from inside onCardLeave ends the show and reports no more', () => {
+  const page = pretendPage();
+  const cards = [];
+  let done = 0;
+  let celebration = null;
+  celebration = startCelebration({
+    container: page.container, cards: deck, origins,
+    onCardLeave: (card) => {
+      cards.push(name(card));
+      celebration.stop();
+    },
+    onDone: () => { done += 1; },
+  });
+  page.pass(2_000);
+  assert.equal(cards.length, 1);
+  assert.equal(done, 1);
+  page.pass(13_000);
+  assert.equal(cards.length, 1);
+  assert.equal(done, 1);
+  page.assertClean();
+});
+
+test('reduced motion reports every card the still picture shows on its first frame', () => {
+  for (const [options, pageOptions] of [
+    [{ reducedMotion: true }, {}],
+    [{}, { prefersReduced: true }],
+  ]) {
+    const page = pretendPage(pageOptions);
+    const events = [];
+    let done = 0;
+    startCelebration({
+      container: page.container, cards: deck, origins, ...options,
+      onCardLeave: (card) => events.push(name(card)),
+      onDone: () => { done += 1; },
+    });
+    assert.equal(events.length, 52, 'not reported in the first still frame');
+    assert.equal(new Set(events).size, 52);
+    const calls = page.canvas().calls;
+    assert.ok(calls.filter(([call]) => call === 'drawImage').length >= 52,
+      'the still picture was not drawn');
+    for (const suit of SUITS) {
+      const ranks = events
+        .filter((key) => key.startsWith(`${suit} `))
+        .map((key) => Number(key.split(' ')[1]));
+      assert.deepEqual(ranks, [13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1]);
+    }
+    page.resize(600, 500);
+    page.pass(100);
+    assert.equal(events.length, 52, 'a still redraw reported cards again');
+    page.pass(TIMING.still + 200);
+    assert.equal(done, 1);
+    assert.equal(events.length, 52);
+    page.assertClean();
+  }
+});
+
+test('an error thrown by onCardLeave does not break or freeze the show', () => {
+  const page = pretendPage();
+  const seen = [];
+  let done = 0;
+  startCelebration({
+    container: page.container, cards: deck, origins,
+    onCardLeave: (card) => {
+      seen.push(name(card));
+      if (seen.length === 1 || seen.length === 7) throw new Error('callback failed');
+    },
+    onDone: () => { done += 1; },
+  });
+  page.pass(1_200);
+  assert.ok(seen.length > 10 && seen.length < 52, `show stalled at ${seen.length} cards`);
+  page.pass(13_000);
+  assert.equal(seen.length, 52);
+  assert.equal(new Set(seen).size, 52);
+  assert.equal(done, 1);
+  page.assertClean();
 });

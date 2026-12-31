@@ -24,7 +24,8 @@ function flockScale(width, height, dpr) {
 
 /** See README.md in this directory for the interface. */
 export function startCelebration({
-  container, cards = [], origins = [], reducedMotion, onDone, drawCard = defaultDrawCard,
+  container, cards = [], origins = [], reducedMotion, onDone, onCardLeave,
+  drawCard = defaultDrawCard,
 }) {
   playing.get(container)?.();
 
@@ -62,6 +63,25 @@ export function startCelebration({
   let spriteScale = 1;
   let shadow = null;
   const sprites = new Map(); // bird index -> picture of its card
+  const reported = new Set(); // bird indexes already handed to onCardLeave
+
+  // Tell the game as each card is first painted, so its foundation card can be
+  // hidden in the same frame. A failing callback must not stop the show.
+  function reportLeaving(states) {
+    if (typeof onCardLeave !== 'function' || ended) return;
+    for (const state of states) {
+      if (!state.visible) continue;
+      const { index, card } = state.bird;
+      if (reported.has(index)) continue;
+      reported.add(index);
+      try {
+        onCardLeave({ suit: card.suit, rank: card.rank });
+      } catch {
+        // Keep the show going even if the game's callback fails.
+      }
+      if (ended) return;
+    }
+  }
 
   function finish() {
     if (ended) return;
@@ -265,6 +285,8 @@ export function startCelebration({
     ctx.globalAlpha = 1;
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     if (width === 0 || height === 0) return;
+    reportLeaving(states);
+    if (ended) return;
     const size = clamp(Math.min(width, height) / 800, 0.5, 1.5);
     for (const state of states) {
       if (state.visible) drawShadow(state, size);
@@ -296,6 +318,7 @@ export function startCelebration({
       if (fadingSince === null) {
         simTime += elapsed;
         if (width > 0 && height > 0) drawStates(sampleFlock(sim, simTime));
+        if (ended) return;
         if (isFinishedFlock(sim, simTime) || now - started >= TIMING.longestRun) {
           fadingSince = now;
         }
@@ -340,8 +363,8 @@ export function startCelebration({
     buildShadow();
     if (still) {
       drawStill();
-      timer = win.setTimeout(finish, TIMING.still);
-    } else {
+      if (!ended) timer = win.setTimeout(finish, TIMING.still);
+    } else if (!ended) {
       timer = win.setTimeout(finish, TIMING.safety);
       frameId = win.requestAnimationFrame(frame);
     }
