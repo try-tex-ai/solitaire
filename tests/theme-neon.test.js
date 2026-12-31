@@ -688,10 +688,12 @@ test('neon keeps card glows short enough to leave the rank strip above clear', (
 
 test('neon gives Finish and the Settings tiles their own neon treatment', () => {
   const css = neonCss();
-  const finish = ruleBlock(css, ':root[data-theme="neon"] .finish-button {');
-  assert.match(finish, /font-size:\s*1rem/);
+  const finish = ruleBlock(css, ':root[data-theme="neon"] .toolbar .finish-button {');
+  assert.match(finish, /font-size:\s*\.95rem/);
   assert.match(finish, /background:\s*linear-gradient/);
   assert.match(finish, /color:\s*#1a0933/);
+  const finishActive = ruleBlock(css, ':root[data-theme="neon"] .toolbar .finish-button:active:not(:disabled) {');
+  assert.doesNotMatch(finishActive, /transform:/, 'the toolbar button keeps its vertical centring');
   assert.match(css, /--panel-focus:\s*#19e6ff/);
   assert.match(css, /--panel-choice-hover:\s*rgb\(25 230 255/);
   assert.match(css, /:root\[data-theme="neon"\] \.theme-choice:hover\s*\{[^}]*var\(--neon-cyan\)/);

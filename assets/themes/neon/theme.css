@@ -367,46 +367,44 @@
   box-shadow: 0 0 24px rgb(255 45 138 / 82%), 0 0 12px rgb(255 228 92 / 55%);
 }
 
-/* Finish: the primary end-of-game action, bright and unmistakable against the
-   backdrop instead of a small dark toolbar button. */
-:root[data-theme="neon"] .finish-button {
-  min-height: 46px;
-  padding: 0 28px;
+/* Finish: a bright lit sign in the toolbar that still fits the title's space
+   on the narrowest phone, so it never overlaps New game. */
+:root[data-theme="neon"] .toolbar .finish-button {
+  padding: 0 18px;
   border: 2px solid #fff7c2;
   border-radius: 999px;
   background: linear-gradient(180deg, #fff28a, #ffd23f 62%, #ffb52e);
   color: #1a0933;
-  font-size: 1rem;
+  font-size: .95rem;
   font-weight: 800;
-  letter-spacing: .1em;
+  letter-spacing: .09em;
   text-shadow: none;
   box-shadow:
     0 0 0 1px rgb(255 45 138 / 65%),
-    0 0 20px rgb(255 228 92 / 70%),
-    0 0 44px rgb(255 228 92 / 30%),
-    0 6px 18px rgb(0 0 0 / 55%);
+    0 0 18px rgb(255 228 92 / 70%),
+    0 0 38px rgb(255 228 92 / 30%),
+    0 4px 14px rgb(0 0 0 / 55%);
 }
 
-:root[data-theme="neon"] .finish-button:hover:not(:disabled) {
+:root[data-theme="neon"] .toolbar .finish-button:hover:not(:disabled) {
   background: linear-gradient(180deg, #fffbd0, #ffe45c 60%, #ffc53d);
   border-color: #ffffff;
   color: #14062e;
   box-shadow:
     0 0 0 2px rgb(255 45 138 / 75%),
-    0 0 26px rgb(255 228 92 / 88%),
-    0 0 56px rgb(255 45 138 / 35%),
-    0 6px 18px rgb(0 0 0 / 55%);
+    0 0 24px rgb(255 228 92 / 88%),
+    0 0 50px rgb(255 45 138 / 35%),
+    0 4px 14px rgb(0 0 0 / 55%);
 }
 
-:root[data-theme="neon"] .finish-button:active:not(:disabled) {
-  transform: translateY(2px);
+:root[data-theme="neon"] .toolbar .finish-button:active:not(:disabled) {
   box-shadow:
     0 0 0 1px rgb(255 45 138 / 70%),
     0 0 12px rgb(255 228 92 / 60%),
     inset 0 2px 6px rgb(120 50 0 / 45%);
 }
 
-:root[data-theme="neon"] .finish-button:disabled {
+:root[data-theme="neon"] .toolbar .finish-button:disabled {
   opacity: .72;
   box-shadow: 0 0 14px rgb(255 228 92 / 40%);
 }
