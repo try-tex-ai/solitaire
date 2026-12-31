@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Card artwork preview</title>
+<style>
+  body { margin: 0; padding: 16px; background: #1d6b45; color: #fff; font: 16px/1.4 system-ui, sans-serif; }
+  h1 { font-size: 1.4rem; margin: 0 0 8px; }
+  h2 { font-size: 1.1rem; margin: 24px 0 8px; }
+  .cards { display: flex; flex-wrap: wrap; gap: 6px; }
+  .card { width: var(--w); height: calc(var(--w) * 1.4); }
+  .card svg { display: block; width: 100%; height: 100%; }
+  .phone { --w: 45px; }
+  .desktop { --w: 120px; }
+  .grey { filter: grayscale(1); }
+  .columns { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px; }
+  .column .card + .card { margin-top: calc(var(--w) * -1.12); } /* leaves the top fifth showing */
+</style>
+</head>
+<body>
+<h1>Card artwork preview</h1>
+<noscript>This preview needs JavaScript.</noscript>
+<p id="status">If no cards appear, serve this folder over HTTP: browsers do not load modules from file://.</p>
+<h2>Phone size, 45 px wide</h2>
+<div class="cards phone" data-show="deck"></div>
+<h2>Stacked columns, only the top fifth showing</h2>
+<div class="columns" id="columns"></div>
+<h2>Phone size without colour: suits told apart by shape</h2>
+<div class="cards phone grey" data-show="deck"></div>
+<h2>Desktop size, 120 px wide</h2>
+<div class="cards desktop" data-show="deck"></div>
+<script type="module">
+  import { cardFaceSvg, cardBackSvg } from './card-art.js';
+
+  const suits = ['spades', 'hearts', 'clubs', 'diamonds'];
+  const wrap = (svg) => `<div class="card">${svg}</div>`;
+  const deck = suits.flatMap((suit) =>
+    Array.from({ length: 13 }, (_, i) => wrap(cardFaceSvg({ suit, rank: i + 1 }))));
+  deck.push(wrap(cardBackSvg()));
+  for (const place of document.querySelectorAll('[data-show="deck"]')) place.innerHTML = deck.join('');
+
+  // Three face-down cards, then king to ace in alternating colours.
+  const column = (first) => wrap(cardBackSvg()).repeat(3) + Array.from({ length: 13 }, (_, i) =>
+    wrap(cardFaceSvg({ suit: suits[(first + i) % 4], rank: 13 - i }))).join('');
+  document.getElementById('columns').innerHTML = ['phone', 'desktop'].flatMap((size) =>
+    [0, 1].map((first) => `<div class="column ${size}">${column(first)}</div>`)).join('');
+  document.getElementById('status').remove();
+</script>
+</body>
+</html>
