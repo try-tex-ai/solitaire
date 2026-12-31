@@ -312,7 +312,7 @@
   --pixel-hint: #c44dff;
   --pixel-hint-band: clamp(4px, calc(var(--card-w) * .045), 6px);
   --pixel-hint-edge: clamp(2px, calc(var(--card-w) * .015), 3px);
-  --pixel-hint-badge: clamp(18px, calc(var(--card-w) * .24), 30px);
+  --pixel-hint-badge: clamp(16px, calc(var(--card-w) * .24), 32px);
 }
 
 :root[data-theme="pixel"] .card.is-hint-source {
@@ -360,8 +360,8 @@
 :root[data-theme="pixel"] .pile.is-hint-source > .card:last-child::before {
   content: "";
   position: absolute;
-  top: calc(var(--pixel-hint-edge) + 2px);
-  right: calc(var(--pixel-hint-edge) + 2px);
+  top: calc(var(--pixel-hint-edge) + 1px);
+  right: calc(var(--pixel-hint-edge) + 1px);
   z-index: 7;
   width: var(--pixel-hint-badge);
   height: var(--pixel-hint-badge);
@@ -372,8 +372,8 @@
 :root[data-theme="pixel"] .pile.is-hint-destination > .card:last-child::before {
   content: "";
   position: absolute;
-  top: calc(var(--pixel-hint-edge) + 2px);
-  right: calc(var(--pixel-hint-edge) + 2px);
+  top: calc(var(--pixel-hint-edge) + 1px);
+  right: calc(var(--pixel-hint-edge) + 1px);
   z-index: 7;
   width: var(--pixel-hint-badge);
   height: var(--pixel-hint-badge);

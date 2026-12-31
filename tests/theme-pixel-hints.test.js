@@ -208,6 +208,21 @@ test('the hint art is crisp, original pixel art with the two different badges', 
   assert.doesNotMatch(arrow, /#fff7d8/i, 'the arrow is not a copy of the hand');
 });
 
+test('a badge stays clear of the top-left rank and suit on the narrowest phone card', () => {
+  const vars = hintRules.find((rule) => decl(rule.body, '--pixel-hint-badge'));
+  assert.ok(vars, 'the badge size is a theme custom property');
+  const badge = decl(vars.body, '--pixel-hint-badge');
+  const min = Number(badge.match(/clamp\(([\d.]+)px/)[1]);
+  assert.ok(min <= 16, `badge minimum ${min}px must fit beside a 38px card's rank/suit`);
+
+  const badges = hintRules.filter((rule) => decl(rule.body, 'width') === 'var(--pixel-hint-badge)');
+  assert.ok(badges.length >= 2, 'card badges are sized by the badge property');
+  for (const rule of badges) {
+    assert.equal(decl(rule.body, 'height'), 'var(--pixel-hint-badge)');
+    assert.match(decl(rule.body, 'right'), /^calc\(var\(--pixel-hint-edge\) \+ 1px\)$/);
+  }
+});
+
 test('the hint status line is readable, higher contrast and no taller than before', () => {
   const status = rules.find((rule) => rule.selector.trim() === ':root[data-theme="pixel"] .status:not(:empty)');
   assert.ok(status, 'pixel status rule exists');
