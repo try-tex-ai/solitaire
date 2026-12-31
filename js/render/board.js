@@ -52,7 +52,7 @@ export function createRenderer(root) {
     const statusHeight = status ? status.getBoundingClientRect().height : 0;
     const availableHeight = Math.max(
       metrics.cardH,
-      window.innerHeight - tableauTop - statusHeight - padBottom,
+      window.scrollY + window.innerHeight - tableauTop - statusHeight - padBottom,
     );
 
     for (const id of TABLEAUS) {

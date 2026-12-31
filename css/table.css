@@ -38,8 +38,9 @@
 .pile.is-empty::before { border-style: dashed; }
 .pile-foundation::before { content: "A"; }
 .pile-stock { cursor: pointer; }
-.pile-stock::before { content: "\21BB"; font-family: inherit; font-size: calc(var(--card-w) * .44); }
+.pile-stock::before { content: ""; font-family: inherit; font-size: calc(var(--card-w) * .44); }
 .pile-stock.can-recycle::before {
+  content: "\21BB";
   border-color: rgb(255 211 77 / 72%);
   background: rgb(255 211 77 / 10%);
   color: var(--highlight);

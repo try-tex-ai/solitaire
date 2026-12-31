@@ -7,6 +7,7 @@ import {
   COLUMN_COUNT,
   DEFAULT_DOWN_STEP,
   DEFAULT_UP_STEP,
+  MAX_CARD_W,
   MIN_DOWN_STEP,
   MIN_UP_STEP,
 } from '../js/render/layout.js';
@@ -29,9 +30,15 @@ test('seven columns fit the available width from 320px phones to desktop', () =>
 test('card size is bounded and never wider than its column share', () => {
   const phone = boardMetrics({ width: 304, height: 740 });
   assert.ok(phone.cardW < 45, `phone card should be compact, got ${phone.cardW}`);
-  const desktop = boardMetrics({ width: 1424, height: 900 });
-  assert.equal(desktop.cardW, 116);
-  assert.ok(desktop.width < 1424, 'desktop board is centered inside the table');
+  const laptop = boardMetrics({ width: 1424, height: 900 });
+  assert.equal(laptop.cardW, 135, 'a 900px-tall laptop is capped by height');
+  assert.ok(laptop.width < 1424, 'laptop board is centered inside the table');
+  const desktop = boardMetrics({ width: 1904, height: 1080 });
+  assert.equal(desktop.cardW, 162);
+  assert.ok(desktop.width > 1100, 'cards are a good size on a desktop screen');
+  const large = boardMetrics({ width: 2544, height: 1440 });
+  assert.equal(large.cardW, MAX_CARD_W);
+  assert.ok(large.width > 1300, 'the board fills a good share of a large screen');
   const tiny = boardMetrics({ width: 100, height: 900 });
   assert.equal(tiny.cardW, 28, 'cards never shrink below the readable minimum');
 });

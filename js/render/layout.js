@@ -5,7 +5,7 @@
 export const COLUMN_COUNT = 7;
 export const CARD_ASPECT = 1.4;
 export const MIN_CARD_W = 28;
-export const MAX_CARD_W = 116;
+export const MAX_CARD_W = 200;
 
 // On short screens (phones in landscape) cap the card width by the viewport height so
 // the top row and a normal column still fit on screen.
