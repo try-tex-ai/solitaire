@@ -25,7 +25,9 @@ Plain data that survives `JSON.stringify`. The store freezes it deeply.
   foundations: [[Card], [Card], [Card], [Card]],   // any suit may start any foundation
   tableau: [[Card], /* 7 columns */],
 }
-Card = { id: 'H12', suit: 'H', rank: 12, faceUp: true }   // suit S H D C; rank 1 (ace) to 13 (king)
+Card = { id: 'H12', suit: 'hearts', rank: 12, faceUp: true }
+// suit: 'clubs', 'diamonds', 'hearts' or 'spades'. rank: 1 (ace) to 13 (king).
+// id: the suit's first letter and the rank. Read suit and rank from their own fields, not from the id.
 ```
 
 **In every pile the last card is the top one**: the next to be drawn, or the one that can be played.
@@ -158,17 +160,27 @@ What other pieces may rely on, and piece (b) must keep:
 
 ## Who owns what
 
+Two parts are made apart from the pieces, in folders of their own: the card artwork in `assets/cards/`
+(with `tests/card-art.test.js`) and the win celebration in `src/celebration/` (with
+`tests/celebration.test.js`). They use the same suits and ranks. Leave their files alone, and wire them in here:
+
+- Artwork: in `js/render/card-view.js`, put `cardFaceSvg({ suit, rank })` and `cardBackSvg()` in place of the
+  simple drawing in `createCardElement`.
+- Celebration: in `js/animations/index.js`, call `startCelebration({ container, cards, origins, reducedMotion, onDone })`
+  where the win message is, and `stop()` when the next change comes. It wants `origins` in the order
+  clubs, diamonds, hearts, spades, but here any suit may be on any foundation, so sort them by the suit of each pile.
+
 Stay in your own files. Add new files beside them as you need. Every stub says what is left to do.
 
 | Piece | Files | Now |
 | --- | --- | --- |
-| **(a)** Drag and drop, touch, keyboard | `js/input/index.js`, `click.js`, `click-logic.js`, `selection.js`, `drag.js`, `keyboard.js`; `css/input.css`; `test/click-logic.test.js` | Clicking works. `drag.js` and `keyboard.js` are empty. |
+| **(a)** Drag and drop, touch, keyboard | `js/input/index.js`, `click.js`, `click-logic.js`, `selection.js`, `drag.js`, `keyboard.js`; `css/input.css`; `tests/click-logic.test.js` | Clicking works. `drag.js` and `keyboard.js` are empty. |
 | **(b)** Card faces, backs, table, responsive layout | `js/render/board.js`, `card-view.js`; `css/table.css`, `css/cards.css`, `css/base.css` | Plain cards. |
 | **(c)** Undo, redo, hints | `js/history/index.js`, `history.js`, `hints.js`; `css/history.css` | Undo and redo work. `findHint` returns `null` and has no button. |
 | **(d)** Score, move count, timer | `js/score/index.js`, `score.js`; `css/score.css` | Counts moves. Score and seconds stay 0. |
 | **(e)** Animations, win celebration | `js/animations/index.js`; `css/animations.css` | A win is a sentence in the status line. |
 | **(f)** Saving, settings, statistics | `js/persistence/index.js`, `storage.js`, `settings.js`, `saved-game.js`, `stats.js`; `css/settings.css` | The draw setting works and is kept. `saved-game.js` and `stats.js` do nothing. |
-| Shared | `index.html`, `js/main.js`, `js/store.js`, `js/rules/`, `scripts/serve.js`, `package.json`, `test/` | Change as little as you can, and say so in the pull request. |
+| Shared | `index.html`, `js/main.js`, `js/store.js`, `js/rules/`, `scripts/serve.js`, `package.json`, `tests/` | Change as little as you can, and say so in the pull request. |
 
 Where pieces meet:
 
@@ -186,9 +198,9 @@ Where pieces meet:
 
 ## Tests
 
-`npm test` runs every `test/*.test.js`. Put new tests in a new file. `test/helpers.js` builds positions from text:
+`npm test` runs every `tests/*.test.js`. Put new tests in a new file. `tests/helpers.js` builds positions from text:
 `position({ waste: 'H7', tableau: ['-S6 S8'] })`, where `-` means face down; `assertWhole(state)` checks
-that all 52 cards are there exactly once. `test/random-play.js` plays random games and checks the
+that all 52 cards are there exactly once. `tests/random-play.js` plays random games and checks the
 legal moves against a second version of the rules. If you change a rule, change both.
 
-`test/site.test.js` checks that every import and every file in `index.html` exists, in the right case.
+`tests/site.test.js` checks that every import and every file in `index.html` exists, in the right case.

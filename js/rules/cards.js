@@ -1,15 +1,16 @@
 // Cards, and a shuffle that a seed makes repeatable. Never touches the page.
 
-/** @typedef {'S'|'H'|'D'|'C'} Suit */
+/** @typedef {'clubs'|'diamonds'|'hearts'|'spades'} Suit */
+/** The id is the first letter of the suit and the rank, such as 'H12'. */
 /** @typedef {{id: string, suit: Suit, rank: number, faceUp: boolean}} Card */
 
-export const SUITS = Object.freeze(['S', 'H', 'D', 'C']);
+export const SUITS = Object.freeze(['clubs', 'diamonds', 'hearts', 'spades']);
 export const RANKS = Object.freeze([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]);
 
-const SUIT_NAMES = { S: 'Spades', H: 'Hearts', D: 'Diamonds', C: 'Clubs' };
+const SUIT_NAMES = { clubs: 'Clubs', diamonds: 'Diamonds', hearts: 'Hearts', spades: 'Spades' };
 const RANK_NAMES = { 1: 'Ace', 11: 'Jack', 12: 'Queen', 13: 'King' };
 
-export const colorOf = (card) => (card.suit === 'H' || card.suit === 'D' ? 'red' : 'black');
+export const colorOf = (card) => (card.suit === 'hearts' || card.suit === 'diamonds' ? 'red' : 'black');
 
 /** "Queen of Hearts" */
 export const cardName = (card) =>
@@ -17,7 +18,9 @@ export const cardName = (card) =>
 
 /** The 52 cards in a fixed order, face down. */
 export const createDeck = () =>
-  SUITS.flatMap((suit) => RANKS.map((rank) => ({ id: `${suit}${rank}`, suit, rank, faceUp: false })));
+  SUITS.flatMap((suit) =>
+    RANKS.map((rank) => ({ id: suit[0].toUpperCase() + rank, suit, rank, faceUp: false })),
+  );
 
 /** A generator of numbers in [0, 1) that always gives the same run for a seed (mulberry32). */
 export function createRandom(seed) {

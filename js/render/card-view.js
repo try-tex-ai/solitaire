@@ -2,7 +2,7 @@
 import { cardName, colorOf } from '../rules/cards.js';
 
 // U+FE0E asks for the plain text form of the symbol, not an emoji.
-const SYMBOLS = { S: '\u2660\uFE0E', H: '\u2665\uFE0E', D: '\u2666\uFE0E', C: '\u2663\uFE0E' };
+const SYMBOLS = { spades: '\u2660\uFE0E', hearts: '\u2665\uFE0E', diamonds: '\u2666\uFE0E', clubs: '\u2663\uFE0E' };
 const LETTERS = { 1: 'A', 11: 'J', 12: 'Q', 13: 'K' };
 
 function span(className, text) {
