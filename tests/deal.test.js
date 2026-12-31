@@ -7,7 +7,7 @@ import { assertWhole } from './helpers.js';
 test('the deck is 52 different cards, 13 of each suit', () => {
   const deck = createDeck();
   assert.equal(new Set(deck.map((c) => c.id)).size, 52);
-  for (const suit of 'SHDC') {
+  for (const suit of ['clubs', 'diamonds', 'hearts', 'spades']) {
     assert.deepEqual(deck.filter((c) => c.suit === suit).map((c) => c.rank), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]);
   }
 });

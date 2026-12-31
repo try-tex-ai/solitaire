@@ -2,11 +2,13 @@ import assert from 'node:assert/strict';
 import { createDeck } from '../js/rules/cards.js';
 import { stateProblems } from '../js/rules/validate.js';
 
+const SUITS = { C: 'clubs', D: 'diamonds', H: 'hearts', S: 'spades' };
+
 /** 'H12' is a face-up queen of hearts, '-H12' a face-down one. */
 export function card(text) {
   const faceUp = !text.startsWith('-');
   const id = faceUp ? text : text.slice(1);
-  return { id, suit: id[0], rank: Number(id.slice(1)), faceUp };
+  return { id, suit: SUITS[id[0]], rank: Number(id.slice(1)), faceUp };
 }
 export const cards = (text) => text.split(' ').filter(Boolean).map(card);
 export const ids = (pile) => pile.map((c) => (c.faceUp ? c.id : `-${c.id}`)).join(' ');

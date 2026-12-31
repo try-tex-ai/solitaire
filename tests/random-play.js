@@ -12,7 +12,7 @@ function allowed(state, { from, to, count }) {
   const pile = getPile(state, from);
   if (count > pile.length || (count > 1 && !from.startsWith('tableau'))) return false;
   const moving = pile.slice(pile.length - count);
-  const red = (c) => 'HD'.includes(c.suit);
+  const red = (c) => ['hearts', 'diamonds'].includes(c.suit);
   const fits = (upper, lower) => red(upper) !== red(lower) && upper.rank + 1 === lower.rank;
   for (let i = 0; i < count; i++) {
     if (!moving[i].faceUp) return false;
