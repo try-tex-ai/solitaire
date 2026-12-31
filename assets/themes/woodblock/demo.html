@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="en" data-theme="woodblock">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Woodblock theme preview</title>
+  <link rel="stylesheet" href="../../../css/base.css">
+  <link rel="stylesheet" href="../../../css/table.css">
+  <link rel="stylesheet" href="../../../css/cards.css">
+  <link rel="stylesheet" href="../../../css/input.css">
+  <link rel="stylesheet" href="../../../css/history.css">
+  <link rel="stylesheet" href="../../../css/score.css">
+  <link rel="stylesheet" href="../../../css/animations.css">
+  <link rel="stylesheet" href="../../../css/settings.css">
+  <link rel="stylesheet" href="./theme.css">
+  <style>
+    .demo-wrap { max-width: 1100px; margin: 0 auto; padding: 18px 12px 40px; }
+    .demo-wrap > h1,
+    .demo-wrap > h2,
+    .demo-note,
+    .demo-links {
+      width: fit-content;
+      max-width: 100%;
+      background: rgb(250 242 226 / 88%);
+      border-radius: 4px;
+      padding: 3px 9px;
+    }
+    .demo-wrap > h1 { margin: 0 0 4px; font-size: 1.5rem; }
+    .demo-wrap > h2 { margin: 26px 0 10px; font-size: 1.15rem; letter-spacing: .04em; box-shadow: inset 0 -2px 0 currentColor; padding-bottom: 5px; }
+    .demo-note { margin: 4px 0 12px; max-width: 74ch; line-height: 1.5; }
+    .demo-links { display: flex; flex-wrap: wrap; gap: 10px; margin: 8px 0 0; }
+    .demo-scroll { overflow-x: auto; padding: 10px 6px 18px; }
+    .demo-board { margin: 0; }
+    .demo-board .pile { width: var(--card-w); }
+    .demo-gallery { display: flex; flex-wrap: wrap; gap: 6px; align-items: flex-start; }
+    .demo-gallery .card { position: relative; flex: none; width: var(--w); height: calc(var(--w) * 1.4); }
+    .demo-stack { display: flex; flex-wrap: wrap; gap: 22px; margin-top: 12px; }
+    .demo-column { width: var(--w); }
+    .demo-column .card { position: relative; width: var(--w); height: calc(var(--w) * 1.4); margin-top: calc(var(--w) * -1.4 * .8); }
+    .demo-column .card:first-child { margin-top: 0; }
+    .demo-panel { margin: 0; width: min(92vw, 420px); }
+    .demo-win { position: relative; left: auto; bottom: auto; transform: none; margin: 0; width: max-content; max-width: 100%; }
+    .demo-seal-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .demo-card-mark { position: relative; }
+  </style>
+</head>
+<body>
+  <header class="toolbar">
+    <h1>Klondike</h1>
+    <button type="button" id="new-game">New game</button>
+    <div class="slot">
+      <button type="button">Undo</button>
+      <button type="button">Redo</button>
+      <button type="button">Hint</button>
+    </div>
+    <div class="slot">
+      <select aria-label="Cards to draw for new games">
+        <option>Draw one</option>
+        <option>Draw three</option>
+      </select>
+      <button type="button">Settings</button>
+    </div>
+    <div class="slot" id="slot-score">
+      <div class="score-panel">
+        <span class="score-item"><span class="score-label">Score</span><span class="score-value score-value--score">120</span></span>
+        <span class="score-item"><span class="score-label">Moves</span><span class="score-value score-value--moves">24</span></span>
+        <span class="score-item"><span class="score-label">Time</span><span class="score-value score-value--time">1:42</span></span>
+      </div>
+    </div>
+  </header>
+
+  <main class="table">
+    <div class="demo-wrap">
+      <h1>Woodblock theme</h1>
+      <p class="demo-note">
+        A Japanese woodblock print come to life: warm washi paper, a curling indigo wave,
+        a distant mountain and a flat red sun. The game's theme switch sets
+        <code>data-theme="woodblock"</code> and loads this folder's stylesheet and card art.
+        This preview is standalone. All artwork, marks and shapes here are original work made
+        for this project; no third-party images, fonts or sounds are used.
+      </p>
+      <div class="demo-links">
+        <a href="../../../index.html">Back to the game</a>
+      </div>
+
+      <h2>Cards, 45 px wide</h2>
+      <div class="demo-gallery" id="phone-gallery" style="--w: 45px"></div>
+
+      <h2>Cards, 130 px wide</h2>
+      <div class="demo-gallery" id="desktop-gallery" style="--w: 130px"></div>
+
+      <h2>Stacked columns, top fifth showing</h2>
+      <div class="demo-stack" id="columns"></div>
+
+      <h2>Table, piles, selection and hint</h2>
+      <div class="demo-scroll">
+        <div class="board demo-board" id="demo-board"></div>
+      </div>
+
+      <h2>Settings and statistics panel</h2>
+      <div class="panel demo-panel">
+        <div class="panel-inner">
+          <h2 class="panel-title">Statistics</h2>
+          <div class="panel-body">
+            <dl class="stats-list">
+              <dt>Games played</dt><dd>12</dd>
+              <dt>Games won</dt><dd>7</dd>
+              <dt>Win rate</dt><dd>58%</dd>
+              <dt>Current streak</dt><dd>2</dd>
+              <dt>Best streak</dt><dd>4</dd>
+              <dt>Best time</dt><dd>2:18</dd>
+              <dt>Fewest moves</dt><dd>96</dd>
+            </dl>
+            <fieldset class="settings-group">
+              <legend>Cards to draw</legend>
+              <label class="choice"><input type="radio" name="demo-draw" checked><span>Draw one</span></label>
+              <label class="choice"><input type="radio" name="demo-draw"><span>Draw three</span></label>
+            </fieldset>
+            <p class="settings-note">This counts from the next new game.</p>
+            <div class="confirm-box">
+              <p>Reset all statistics? This cannot be undone.</p>
+              <button type="button">Reset</button>
+              <button type="button" class="danger">Reset statistics</button>
+            </div>
+          </div>
+          <div class="panel-actions">
+            <button type="button" class="danger">Reset statistics</button>
+            <button type="button">Close</button>
+          </div>
+        </div>
+      </div>
+
+      <h2>Win message</h2>
+      <div class="win-message demo-win">
+        <h2>You won!</h2>
+        <p>Time 2:18 · 96 moves · Score 1,240</p>
+        <button type="button">New game</button>
+      </div>
+    </div>
+  </main>
+
+  <p class="status" id="status"></p>
+
+  <script type="module">
+    import { cardFaceSvg, cardBackSvg } from './cards.js';
+
+    const SUITS = ['spades', 'hearts', 'clubs', 'diamonds'];
+    const back = cardBackSvg();
+
+    function cardElement(suit, rank, { faceUp = true, extra = '' } = {}) {
+      const el = document.createElement('div');
+      el.className = `card ${faceUp ? 'is-face-up' : 'is-face-down'} ${suit === 'hearts' || suit === 'diamonds' ? 'red' : 'black'} ${extra}`.trim();
+      const face = document.createElement('div');
+      face.className = 'card-face';
+      face.innerHTML = faceUp ? cardFaceSvg({ suit, rank }) : '';
+      const backEl = document.createElement('div');
+      backEl.className = 'card-back';
+      backEl.innerHTML = back;
+      el.append(face, backEl);
+      return el;
+    }
+
+    function fillGallery(id) {
+      const place = document.getElementById(id);
+      const cards = [];
+      for (const suit of SUITS) {
+        for (let rank = 1; rank <= 13; rank += 1) {
+          cards.push(cardElement(suit, rank));
+        }
+      }
+      cards.push(cardElement('spades', 1, { faceUp: false }));
+      place.append(...cards);
+    }
+    fillGallery('phone-gallery');
+    fillGallery('desktop-gallery');
+
+    const columnHost = document.getElementById('columns');
+    for (const size of ['45px', '120px']) {
+      for (const first of [0, 1]) {
+        const column = document.createElement('div');
+        column.className = 'demo-column';
+        column.style.setProperty('--w', size);
+        for (let i = 0; i < 3; i += 1) column.append(cardElement('spades', 1, { faceUp: false }));
+        for (let i = 0; i < 8; i += 1) {
+          column.append(cardElement(SUITS[(first + i) % 4], 13 - i));
+        }
+        columnHost.append(column);
+      }
+    }
+
+    function pile(kind, id, cards) {
+      const el = document.createElement('div');
+      el.className = `pile pile-${kind}`;
+      el.dataset.pile = id;
+      if (!cards.length) el.classList.add('is-empty');
+      let down = 0;
+      let up = 0;
+      cards.forEach(({ suit, rank, faceUp }, i) => {
+        const extra = (id === 'tableau-4' && i === cards.length - 1) ? 'is-selected'
+          : (id === 'tableau-1' && i === cards.length - 1) ? 'is-hint-source' : '';
+        const elCard = cardElement(suit, rank, { faceUp, extra });
+        elCard.style.setProperty('--down', kind === 'tableau' ? down : 0);
+        elCard.style.setProperty('--up', kind === 'tableau' ? up : 0);
+        elCard.style.setProperty('--fan', kind === 'waste' ? i : 0);
+        el.append(elCard);
+        if (i < cards.length - 1) faceUp ? (up += 1) : (down += 1);
+      });
+      if (kind === 'tableau') {
+        el.style.setProperty('--down', down);
+        el.style.setProperty('--up', up);
+      }
+      if (id === 'tableau-1') el.classList.add('is-hint-destination');
+      if (id === 'tableau-5') el.classList.add('is-drop-target');
+      return el;
+    }
+
+    const board = document.getElementById('demo-board');
+    board.style.setProperty('--card-w', '112px');
+    board.style.setProperty('--gap', '10px');
+    board.style.setProperty('--fan-step', '.53');
+
+    const top = document.createElement('div');
+    top.className = 'row row-top';
+    top.append(
+      pile('stock', 'stock', [{ suit: 'spades', rank: 1, faceUp: false }]),
+      pile('waste', 'waste', [
+        { suit: 'hearts', rank: 10, faceUp: true },
+        { suit: 'clubs', rank: 7, faceUp: true },
+        { suit: 'diamonds', rank: 4, faceUp: true },
+      ]),
+      pile('foundation', 'foundation-0', [
+        { suit: 'spades', rank: 1, faceUp: true },
+        { suit: 'spades', rank: 2, faceUp: true },
+        { suit: 'spades', rank: 3, faceUp: true },
+      ]),
+      pile('foundation', 'foundation-1', [{ suit: 'hearts', rank: 1, faceUp: true }]),
+      pile('foundation', 'foundation-2', []),
+      pile('foundation', 'foundation-3', []),
+    );
+
+    const tableau = document.createElement('div');
+    tableau.className = 'row row-tableau';
+    tableau.append(
+      pile('tableau', 'tableau-0', [
+        { suit: 'clubs', rank: 2, faceUp: false },
+        { suit: 'hearts', rank: 13, faceUp: true },
+      ]),
+      pile('tableau', 'tableau-1', [
+        { suit: 'diamonds', rank: 9, faceUp: false },
+        { suit: 'spades', rank: 6, faceUp: true },
+      ]),
+      pile('tableau', 'tableau-2', [
+        { suit: 'hearts', rank: 4, faceUp: false },
+        { suit: 'clubs', rank: 3, faceUp: false },
+        { suit: 'diamonds', rank: 12, faceUp: true },
+        { suit: 'spades', rank: 11, faceUp: true },
+        { suit: 'hearts', rank: 10, faceUp: true },
+        { suit: 'clubs', rank: 9, faceUp: true },
+      ]),
+      pile('tableau', 'tableau-3', [
+        { suit: 'spades', rank: 7, faceUp: false },
+        { suit: 'hearts', rank: 5, faceUp: true },
+        { suit: 'clubs', rank: 4, faceUp: true },
+        { suit: 'diamonds', rank: 3, faceUp: true },
+      ]),
+      pile('tableau', 'tableau-4', [
+        { suit: 'clubs', rank: 8, faceUp: false },
+        { suit: 'hearts', rank: 2, faceUp: false },
+        { suit: 'spades', rank: 9, faceUp: true },
+        { suit: 'diamonds', rank: 8, faceUp: true },
+        { suit: 'clubs', rank: 7, faceUp: true },
+      ]),
+      pile('tableau', 'tableau-5', [
+        { suit: 'diamonds', rank: 5, faceUp: false },
+        { suit: 'spades', rank: 2, faceUp: true },
+      ]),
+      pile('tableau', 'tableau-6', [
+        { suit: 'hearts', rank: 7, faceUp: false },
+        { suit: 'clubs', rank: 5, faceUp: false },
+        { suit: 'diamonds', rank: 6, faceUp: true },
+        { suit: 'spades', rank: 5, faceUp: true },
+        { suit: 'hearts', rank: 3, faceUp: true },
+        { suit: 'clubs', rank: 2, faceUp: true },
+        { suit: 'diamonds', rank: 1, faceUp: true },
+      ]),
+    );
+
+    board.append(top, tableau);
+    document.getElementById('status').textContent = 'Hint: move the 6 of spades from column 2 to column 6.';
+  </script>
+</body>
+</html>

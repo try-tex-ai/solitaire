@@ -1,0 +1,438 @@
+/* Neon Nights theme. Load this file after the game's own CSS and set
+   data-theme="neon" on <html>. Every style rule is scoped to that attribute. */
+
+:root[data-theme="neon"] {
+  --felt: #120a30;
+  --felt-light: #211049;
+  --felt-dark: #080415;
+  --rail: #0b0624;
+  --rail-light: #1d0f45;
+  --ink-on-felt: #f4eaff;
+  --ink-muted: #d3bfff;
+  --highlight: #ffe45c;
+  --neon-pink: #ff2d8a;
+  --neon-pink-soft: #ff9ac9;
+  --neon-orange: #ff8a1e;
+  --neon-cyan: #19e6ff;
+  --neon-violet: #9b5cff;
+  --neon-yellow: #ffe45c;
+  --neon-glass: #0b0824;
+  --neon-glass-light: #1b1046;
+  --pad: 8px;
+  color-scheme: dark;
+  background: #050213;
+  scrollbar-color: #ff2d8a #120a35;
+}
+
+:root[data-theme="neon"] body {
+  position: relative;
+  background: transparent;
+  color: var(--ink-on-felt);
+  font-family: "Trebuchet MS", "Segoe UI", system-ui, -apple-system, sans-serif;
+}
+
+:root[data-theme="neon"] body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  background: #050213 url("./backdrop.svg") center / cover no-repeat;
+  pointer-events: none;
+}
+
+:root[data-theme="neon"] body::after {
+  content: "";
+  position: fixed;
+  left: -10%;
+  right: -10%;
+  top: 34%;
+  height: 42%;
+  z-index: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 50% 50%, rgb(255 45 138 / 11%), rgb(25 230 255 / 6%) 46%, transparent 72%);
+  animation: hint-pulse 7s ease-in-out infinite alternate;
+}
+
+:root[data-theme="neon"] .toolbar,
+:root[data-theme="neon"] .table,
+:root[data-theme="neon"] .status {
+  position: relative;
+  z-index: 1;
+}
+
+:root[data-theme="neon"] ::selection {
+  background: rgb(255 45 138 / 55%);
+  color: #ffffff;
+}
+
+/* Toolbar and controls */
+:root[data-theme="neon"] .toolbar {
+  background: linear-gradient(180deg, rgb(30 15 72 / 94%), rgb(8 4 24 / 96%));
+  border-bottom: 1px solid rgb(255 45 138 / 75%);
+  box-shadow: inset 0 2px 0 rgb(25 230 255 / 32%), 0 0 22px rgb(255 45 138 / 28%), 0 2px 12px rgb(0 0 0 / 55%);
+}
+
+:root[data-theme="neon"] .toolbar h1 {
+  color: #ff8ad2;
+  font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
+  font-weight: 800;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  text-shadow:
+    0 0 12px rgb(255 45 138 / 80%),
+    2px 0 0 rgb(25 230 255 / 55%),
+    -1px 1px 2px rgb(0 0 0 / 70%);
+}
+
+:root[data-theme="neon"] button,
+:root[data-theme="neon"] select {
+  border: 1px solid rgb(25 230 255 / 55%);
+  border-radius: 6px;
+  background: linear-gradient(180deg, rgb(40 20 88 / 92%), rgb(18 9 48 / 94%));
+  color: #ecfbff;
+  font-weight: 700;
+  letter-spacing: .05em;
+  box-shadow: 0 0 12px rgb(25 230 255 / 16%), inset 0 1px 0 rgb(255 255 255 / 14%), 0 1px 2px rgb(0 0 0 / 45%);
+  text-shadow: 0 0 8px rgb(25 230 255 / 35%);
+  transition: background-color .15s ease, border-color .15s ease, box-shadow .15s ease, transform .05s ease;
+}
+
+:root[data-theme="neon"] button {
+  text-transform: uppercase;
+  font-size: .84rem;
+}
+
+:root[data-theme="neon"] select {
+  font-size: .88rem;
+}
+
+:root[data-theme="neon"] button:hover:not(:disabled),
+:root[data-theme="neon"] select:hover {
+  background: linear-gradient(180deg, rgb(62 26 124 / 95%), rgb(28 13 70 / 95%));
+  border-color: #ff2d8a;
+  color: #ffffff;
+  box-shadow: 0 0 16px rgb(255 45 138 / 48%), inset 0 1px 0 rgb(255 255 255 / 18%);
+  text-shadow: 0 0 10px rgb(255 45 138 / 70%);
+}
+
+:root[data-theme="neon"] button:active:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow: 0 0 10px rgb(255 45 138 / 45%), inset 0 2px 5px rgb(0 0 0 / 45%);
+}
+
+:root[data-theme="neon"] button:disabled {
+  opacity: .42;
+  box-shadow: none;
+}
+
+:root[data-theme="neon"] select option {
+  background: #120a35;
+  color: #f4eaff;
+}
+
+:root[data-theme="neon"] :focus-visible {
+  outline: 3px solid var(--neon-yellow);
+  outline-offset: 2px;
+  box-shadow: 0 0 14px rgb(255 228 92 / 65%);
+}
+
+:root[data-theme="neon"] .status {
+  width: fit-content;
+  max-width: calc(100% - 16px);
+  margin: 0 auto;
+  padding: 5px 14px 6px;
+  border: 1px solid rgb(25 230 255 / 32%);
+  border-radius: 999px;
+  background: rgb(7 3 22 / 82%);
+  color: #eee4ff;
+  box-shadow: 0 0 16px rgb(0 0 0 / 45%), inset 0 0 12px rgb(25 230 255 / 8%);
+  text-shadow: 0 0 8px rgb(155 92 255 / 55%);
+}
+
+:root[data-theme="neon"] .status:empty {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+}
+
+/* Empty piles and the stock */
+:root[data-theme="neon"] .pile::before {
+  border: 2px dashed rgb(25 230 255 / 48%);
+  background: rgb(8 4 26 / 58%);
+  box-shadow: inset 0 0 18px rgb(25 230 255 / 12%), 0 0 10px rgb(25 230 255 / 10%);
+  color: rgb(255 255 255 / 72%);
+  font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
+  font-weight: 800;
+  text-shadow: 0 0 12px rgb(25 230 255 / 60%);
+}
+
+:root[data-theme="neon"] .pile.is-empty::before {
+  border-style: dashed;
+}
+
+:root[data-theme="neon"] .pile-foundation::before {
+  border-color: rgb(255 45 138 / 48%);
+  color: rgb(255 154 201 / 82%);
+  text-shadow: 0 0 14px rgb(255 45 138 / 75%);
+}
+
+:root[data-theme="neon"] .pile-stock::before {
+  border-color: rgb(25 230 255 / 55%);
+  border-style: solid;
+}
+
+:root[data-theme="neon"] .pile-stock.can-recycle::before {
+  border-color: rgb(255 228 92 / 80%);
+  background: rgb(255 228 92 / 10%);
+  color: var(--neon-yellow);
+  text-shadow: 0 0 14px rgb(255 228 92 / 85%);
+  box-shadow: inset 0 0 18px rgb(255 228 92 / 16%), 0 0 14px rgb(255 228 92 / 32%);
+}
+
+:root[data-theme="neon"] .pile-stock.can-recycle:hover::before {
+  border-color: var(--neon-yellow);
+  background: rgb(255 228 92 / 20%);
+  box-shadow: inset 0 0 22px rgb(255 228 92 / 26%), 0 0 20px rgb(255 228 92 / 55%);
+}
+
+/* Cards: dark glass over the neon SVG artwork */
+:root[data-theme="neon"] .card-face,
+:root[data-theme="neon"] .card-back {
+  background: #0b0824;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 65%), 0 0 0 1px rgb(255 255 255 / 6%);
+}
+
+:root[data-theme="neon"] .card.is-face-up {
+  cursor: grab;
+}
+
+/* Selection, dragging, hints and focus */
+:root[data-theme="neon"] .card.is-selected {
+  box-shadow: 0 0 0 3px var(--neon-cyan), 0 0 20px 4px rgb(25 230 255 / 65%);
+}
+
+:root[data-theme="neon"] .card.is-dragging {
+  box-shadow: 0 0 24px 6px rgb(255 45 138 / 45%);
+}
+
+:root[data-theme="neon"] .pile.is-drop-target {
+  box-shadow: 0 0 0 3px var(--neon-cyan), 0 0 18px 4px rgb(25 230 255 / 48%);
+}
+
+:root[data-theme="neon"] .pile.is-drop-hover {
+  box-shadow: 0 0 0 4px #ffffff, 0 0 24px 6px rgb(25 230 255 / 78%);
+}
+
+:root[data-theme="neon"] .card:focus-visible,
+:root[data-theme="neon"] .pile:focus-visible {
+  outline: 3px solid var(--neon-yellow);
+  outline-offset: 3px;
+  box-shadow: 0 0 16px 3px rgb(255 228 92 / 62%);
+}
+
+:root[data-theme="neon"] .card.is-hint-source {
+  box-shadow: 0 0 0 4px var(--neon-yellow), 0 0 22px 6px rgb(255 228 92 / 78%);
+}
+
+:root[data-theme="neon"] .pile.is-hint-source::after,
+:root[data-theme="neon"] .pile.is-hint-destination::after {
+  border: 4px solid var(--neon-yellow);
+  box-shadow: 0 0 18px rgb(255 228 92 / 72%), inset 0 0 14px rgb(255 228 92 / 28%);
+  animation: hint-pulse 900ms ease-in-out infinite alternate;
+}
+
+/* Score bar */
+:root[data-theme="neon"] #slot-score {
+  color: #9ff6ff;
+}
+
+:root[data-theme="neon"] .score-label {
+  color: var(--neon-pink-soft);
+  opacity: .92;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  font-size: .72rem;
+}
+
+:root[data-theme="neon"] .score-value {
+  color: #9ff6ff;
+  text-shadow: 0 0 10px rgb(25 230 255 / 58%);
+}
+
+/* Win message */
+:root[data-theme="neon"] .win-message {
+  border: 2px solid var(--neon-pink);
+  border-radius: 12px;
+  background: linear-gradient(180deg, rgb(30 15 72 / 98%), rgb(8 4 24 / 98%));
+  color: #f4eaff;
+  box-shadow:
+    0 0 0 1px rgb(25 230 255 / 45%),
+    0 0 34px rgb(255 45 138 / 48%),
+    0 0 70px rgb(25 230 255 / 22%),
+    0 14px 40px rgb(0 0 0 / 65%);
+}
+
+:root[data-theme="neon"] .win-message h2 {
+  color: var(--neon-yellow);
+  font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
+  font-weight: 800;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  text-shadow: 0 0 14px rgb(255 228 92 / 82%), 0 0 28px rgb(255 138 30 / 55%);
+}
+
+:root[data-theme="neon"] .win-message p {
+  color: #e3d2ff;
+}
+
+:root[data-theme="neon"] .win-message button {
+  border: 1px solid #ffd1ea;
+  border-radius: 6px;
+  background: linear-gradient(180deg, #ff6fbc, #ff2d8a);
+  color: #14062e;
+  text-shadow: none;
+  box-shadow: 0 0 18px rgb(255 45 138 / 62%);
+}
+
+:root[data-theme="neon"] .win-message button:hover:not(:disabled) {
+  background: linear-gradient(180deg, #ff8ac9, #ff3d9a);
+  border-color: #ffffff;
+  color: #14062e;
+  box-shadow: 0 0 24px rgb(255 45 138 / 82%), 0 0 12px rgb(255 228 92 / 55%);
+}
+
+/* Settings and statistics panels */
+:root[data-theme="neon"] .panel {
+  border: 1px solid rgb(25 230 255 / 65%);
+  border-radius: 12px;
+  background: linear-gradient(180deg, #180d3e, #0a0522);
+  color: #f4eaff;
+  color-scheme: dark;
+  box-shadow:
+    inset 0 0 0 1px rgb(255 45 138 / 30%),
+    0 0 36px rgb(25 230 255 / 26%),
+    0 0 70px rgb(255 45 138 / 18%),
+    0 20px 52px rgb(0 0 0 / 70%);
+}
+
+:root[data-theme="neon"] .panel::backdrop {
+  background: rgb(4 1 16 / 74%);
+}
+
+:root[data-theme="neon"] .panel.is-fallback {
+  box-shadow:
+    inset 0 0 0 1px rgb(255 45 138 / 30%),
+    0 0 36px rgb(25 230 255 / 26%),
+    0 20px 52px rgb(0 0 0 / 70%);
+}
+
+:root[data-theme="neon"] .panel-title {
+  color: var(--neon-yellow);
+  font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
+  font-weight: 800;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  text-shadow: 0 0 12px rgb(255 228 92 / 70%);
+}
+
+:root[data-theme="neon"] .panel button {
+  border: 1px solid rgb(25 230 255 / 58%);
+  border-radius: 6px;
+  background: linear-gradient(180deg, #2a1560, #160a3c);
+  color: #ecfbff;
+  font-weight: 700;
+  letter-spacing: .05em;
+  box-shadow: 0 0 12px rgb(25 230 255 / 16%), inset 0 1px 0 rgb(255 255 255 / 12%);
+}
+
+:root[data-theme="neon"] .panel button:hover:not(:disabled) {
+  border-color: var(--neon-pink);
+  background: linear-gradient(180deg, #3b1a7a, #1e0e4c);
+  box-shadow: 0 0 16px rgb(255 45 138 / 48%);
+}
+
+:root[data-theme="neon"] .panel button:disabled {
+  opacity: .42;
+  box-shadow: none;
+}
+
+:root[data-theme="neon"] .panel button.danger {
+  border-color: rgb(255 60 120 / 75%);
+  background: linear-gradient(180deg, #c11a5a, #8f0f43);
+  color: #fff0f7;
+  box-shadow: 0 0 14px rgb(255 45 138 / 42%);
+}
+
+:root[data-theme="neon"] .panel button.danger:hover:not(:disabled) {
+  background: linear-gradient(180deg, #e0226c, #a81251);
+  border-color: #ff9ac9;
+}
+
+:root[data-theme="neon"] .panel :focus-visible {
+  outline: 3px solid var(--neon-yellow);
+  outline-offset: 2px;
+  box-shadow: 0 0 14px rgb(255 228 92 / 62%);
+}
+
+:root[data-theme="neon"] .settings-group legend {
+  color: #9ff6ff;
+  font-weight: 700;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+  font-size: .82rem;
+  text-shadow: 0 0 10px rgb(25 230 255 / 45%);
+}
+
+:root[data-theme="neon"] .choice {
+  border: 1px solid transparent;
+  border-radius: 6px;
+}
+
+:root[data-theme="neon"] .choice:hover {
+  background: rgb(25 230 255 / 9%);
+  border-color: rgb(25 230 255 / 28%);
+}
+
+:root[data-theme="neon"] .choice input {
+  accent-color: var(--neon-pink);
+}
+
+:root[data-theme="neon"] .settings-note {
+  color: #cbb8f5;
+}
+
+:root[data-theme="neon"] .stats-list dt {
+  color: #cbb8f5;
+}
+
+:root[data-theme="neon"] .stats-list dd {
+  color: #9ff6ff;
+  text-shadow: 0 0 10px rgb(25 230 255 / 45%);
+}
+
+:root[data-theme="neon"] .confirm-box {
+  border: 1px solid rgb(255 45 138 / 60%);
+  border-radius: 8px;
+  background: rgb(255 45 138 / 12%);
+  box-shadow: inset 0 0 16px rgb(255 45 138 / 12%);
+}
+
+:root[data-theme="neon"] .confirm-box p {
+  color: #ffb3d6;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-theme="neon"] body::after {
+    animation: none;
+    opacity: 0;
+  }
+
+  :root[data-theme="neon"] .pile.is-hint-source::after,
+  :root[data-theme="neon"] .pile.is-hint-destination::after {
+    animation: none;
+  }
+
+  :root[data-theme="neon"] .win-message {
+    animation: none;
+  }
+}

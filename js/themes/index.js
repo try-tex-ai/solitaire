@@ -21,8 +21,31 @@ function isCardArt(art) {
 function browserLoadStylesheet(id) {
   const existing = [...document.querySelectorAll('link[data-theme-css]')]
     .find((link) => link.dataset.themeCss === id);
-  if (existing?.sheet) {
+  if (existing?.dataset.themeBoot === 'loaded') {
     return Promise.resolve({ remove: () => existing.remove() });
+  }
+  if (existing?.dataset.themeBoot === 'error') {
+    existing.remove();
+    return Promise.reject(new Error(`Could not load theme stylesheet: ${id}`));
+  }
+  if (existing?.dataset.themeBoot === 'loading') {
+    return new Promise((resolve, reject) => {
+      const clean = () => {
+        existing.removeEventListener('load', onLoad);
+        existing.removeEventListener('error', onError);
+      };
+      const onLoad = () => {
+        clean();
+        resolve({ remove: () => existing.remove() });
+      };
+      const onError = () => {
+        clean();
+        existing.remove();
+        reject(new Error(`Could not load theme stylesheet: ${id}`));
+      };
+      existing.addEventListener('load', onLoad);
+      existing.addEventListener('error', onError);
+    });
   }
   existing?.remove();
 
@@ -86,6 +109,11 @@ export function createThemeManager({
     const oldStyle = styleHandle;
     styleHandle = nextStyle;
     oldStyle?.remove?.();
+    if (typeof document !== 'undefined' && typeof document.querySelectorAll === 'function') {
+      for (const link of document.querySelectorAll('link[data-theme-css]')) {
+        if (active.id === DEFAULT_THEME || link.dataset.themeCss !== active.id) link.remove();
+      }
+    }
     const change = {
       id: active.id,
       entry,

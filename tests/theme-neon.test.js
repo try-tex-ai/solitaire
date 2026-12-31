@@ -1,0 +1,231 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
+const hadDocument = 'document' in globalThis;
+const {
+  cardFaceSvg,
+  cardBackSvg,
+} = await import('../assets/themes/neon/cards.js');
+
+const root = fileURLToPath(new URL('..', import.meta.url));
+const read = (file) => readFileSync(root + file, 'utf8');
+
+const SUITS = ['clubs', 'diamonds', 'hearts', 'spades'];
+const RANKS = Array.from({ length: 13 }, (_, i) => i + 1);
+const NAMES = ['Ace', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'Jack', 'Queen', 'King'];
+const deck = SUITS.flatMap((suit) => RANKS.map((rank) => ({ suit, rank, svg: cardFaceSvg({ suit, rank }) })));
+const all = [...deck, { suit: 'back', rank: 0, svg: cardBackSvg() }];
+
+/** A strict reader for the small part of XML the artwork uses. Returns every element. */
+function parse(xml) {
+  const elements = [];
+  const open = [];
+  let at = 0;
+  let roots = 0;
+  const tag = /<(?:\/([a-z]+)|([a-z]+)((?: [A-Za-z:-]+="[^"<&]*")*)(\/?))>/gy;
+  while (at < xml.length) {
+    tag.lastIndex = at;
+    const m = tag.exec(xml);
+    assert.ok(m, `malformed markup at ${at}: ${xml.slice(at, at + 60)}`);
+    at = tag.lastIndex;
+    if (m[1]) {
+      assert.equal(open.pop(), m[1], 'closing tag matches');
+      continue;
+    }
+    if (open.length === 0) roots += 1;
+    const attrs = {};
+    for (const [, name, value] of m[3].matchAll(/ ([A-Za-z:-]+)="([^"]*)"/g)) {
+      assert.ok(!(name in attrs), `repeated attribute ${name}`);
+      attrs[name] = value;
+    }
+    elements.push({ name: m[2], attrs });
+    if (!m[4]) open.push(m[2]);
+  }
+  assert.deepEqual(open, [], 'every element is closed');
+  assert.equal(roots, 1, 'one root element');
+  return elements;
+}
+
+const parts = (svg, part) => parse(svg).filter((e) => e.attrs['data-part'] === part);
+const centre = (e) => e.attrs.transform.match(/^translate\((\S+) (\S+)\)/).slice(1).map(Number);
+const hexToRgb = (hex) => {
+  assert.match(hex, /^#[0-9a-f]{6}$/i, `colour ${hex}`);
+  return [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+};
+
+test('every card is well-formed, 5:7 and labelled', () => {
+  for (const { suit, rank, svg } of all) {
+    const [rootEl] = parse(svg);
+    assert.equal(rootEl.name, 'svg');
+    assert.equal(rootEl.attrs.xmlns, 'http://www.w3.org/2000/svg');
+    const [x, y, w, h] = rootEl.attrs.viewBox.split(' ').map(Number);
+    assert.deepEqual([x, y, w * 7], [0, 0, h * 5]);
+    const label = rank ? `${NAMES[rank - 1]} of ${suit}` : 'Face-down card';
+    assert.equal(rootEl.attrs['aria-label'], label);
+    assert.doesNotMatch(svg, /NaN|undefined|null|Infinity/);
+  }
+});
+
+test('all 52 faces and the back are distinct, even without their labels', () => {
+  const art = all.map(({ svg }) => svg.replace(/ aria-label="[^"]*"/, ''));
+  assert.equal(new Set(art).size, 53);
+});
+
+test('cards are safe to put inline together, cheap to draw and need nothing external', () => {
+  for (const { svg } of all) {
+    assert.doesNotMatch(svg, / id=|url\(|href|<style|<text|<image|<script|font|filter|backdrop/i);
+  }
+});
+
+test('ace to ten have the right number of pips, all of the right suit', () => {
+  for (const { suit, rank, svg } of deck) {
+    const pips = parts(svg, 'pip');
+    assert.equal(pips.length, rank <= 10 ? rank : 0, `${rank} of ${suit}`);
+    const [cornerSuit] = parts(svg, 'corner-suit');
+    for (const pip of pips) {
+      assert.equal(pip.attrs.d, cornerSuit.attrs.d);
+      assert.equal(pip.attrs.fill, cornerSuit.attrs.fill);
+    }
+  }
+});
+
+test('pips do not coincide, stay on the card and are mirrored left to right', () => {
+  for (const { rank, svg } of deck.filter((c) => c.rank <= 10)) {
+    const spots = parts(svg, 'pip').map(centre);
+    const keys = new Set(spots.map(String));
+    assert.equal(keys.size, rank);
+    for (const [x, y] of spots) {
+      assert.ok(x > 25 && x < 225 && y > 75 && y < 275, `pip at ${x},${y}`);
+      assert.ok(keys.has(String([250 - x, y])));
+    }
+  }
+});
+
+test('pips below the middle are upside down, the rest upright', () => {
+  for (const { svg } of deck.filter((c) => c.rank <= 10)) {
+    for (const pip of parts(svg, 'pip')) {
+      assert.equal(pip.attrs.transform.includes('rotate(180)'), centre(pip)[1] > 175.01);
+    }
+  }
+});
+
+test('every face shows rank and suit inside the top fifth and the left half', () => {
+  for (const { suit, rank, svg } of deck) {
+    const ranks = parts(svg, 'rank');
+    assert.equal(ranks.length, 1, `${rank} of ${suit} has one rank`);
+    const [, rx, ry] = ranks[0].attrs.transform.match(/^translate\((\S+) (\S+)\) scale\((\S+)\)$/);
+    const scale = Number(ranks[0].attrs.transform.match(/scale\((\S+)\)/)[1]);
+    assert.ok(Number(rx) + 56 * scale <= 125, `rank stays in left half: ${rank} of ${suit}`);
+    assert.ok(Number(ry) + 56 * scale <= 350 / 5, `rank stays in top fifth: ${rank} of ${suit}`);
+    const suits = parts(svg, 'corner-suit');
+    assert.equal(suits.length, 1, `${rank} of ${suit} has one corner suit`);
+    const [sx, sy] = centre(suits[0]);
+    const suitScale = Number(suits[0].attrs.transform.match(/scale\((\S+)\)/)[1]);
+    const half = 50 * suitScale;
+    assert.ok(sx - half >= 0 && sx + half <= 125, `suit stays in left half: ${rank} of ${suit}`);
+    assert.ok(sy - half >= 0 && sy + half <= 350 / 5, `suit stays in top fifth: ${rank} of ${suit}`);
+  }
+});
+
+test('the four suits differ in shape and in colour', () => {
+  const marks = SUITS.map((suit) => parts(cardFaceSvg({ suit, rank: 2 }), 'pip')[0].attrs);
+  assert.equal(new Set(marks.map((m) => m.d)).size, 4, 'four distinct suit shapes');
+  const colours = marks.map((m) => m.fill);
+  assert.equal(new Set(colours).size, 4, 'four distinct suit colours');
+  const [clubs, diamonds, hearts, spades] = colours.map(hexToRgb);
+  assert.ok(hearts[0] > 200 && hearts[2] > 80 && hearts[1] < 120, 'hearts are hot pink');
+  assert.ok(diamonds[0] > 200 && diamonds[1] > 90 && diamonds[1] < 200 && diamonds[2] < 80, 'diamonds are neon orange');
+  assert.ok(clubs[1] > 180 && clubs[2] > 200 && clubs[0] < 80, 'clubs are electric cyan');
+  assert.ok(spades[2] > 200 && spades[0] > 80 && spades[1] < 150, 'spades are violet');
+});
+
+test('court cards are drawn as one neon line and differ by rank', () => {
+  for (const suit of SUITS) {
+    const lines = [11, 12, 13].map((rank) => {
+      const svg = cardFaceSvg({ suit, rank });
+      const court = parts(svg, 'court-line');
+      assert.equal(court.length, 1, `one neon line on ${rank} of ${suit}`);
+      assert.equal(parts(svg, 'pip').length, 0, `no pips on ${rank} of ${suit}`);
+      return court[0].attrs.d;
+    });
+    assert.equal(new Set(lines).size, 3, `jack, queen and king differ for ${suit}`);
+  }
+});
+
+test('the back is a neon emblem with no rank or suit mark', () => {
+  const svg = cardBackSvg();
+  assert.equal(parts(svg, 'rank').length, 0);
+  assert.equal(parts(svg, 'corner-suit').length, 0);
+  assert.equal(parts(svg, 'pip').length, 0);
+  assert.equal(parts(svg, 'emblem-sun').length, 1);
+  assert.ok(parts(svg, 'emblem-grid').length === 1);
+});
+
+test('bad cards are refused', () => {
+  for (const rank of [0, 14, 1.5, '1', NaN, undefined]) {
+    assert.throws(() => cardFaceSvg({ suit: 'hearts', rank }), RangeError);
+  }
+  for (const suit of ['heart', 'Hearts', 'toString', undefined]) {
+    assert.throws(() => cardFaceSvg({ suit, rank: 1 }), RangeError);
+  }
+  assert.throws(() => cardFaceSvg(), RangeError);
+});
+
+test('importing works without a page and output is repeatable', () => {
+  assert.equal(hadDocument, false);
+  assert.equal(cardBackSvg(), cardBackSvg());
+  assert.equal(cardFaceSvg({ suit: 'spades', rank: 12 }), cardFaceSvg({ suit: 'spades', rank: 12 }));
+});
+
+test('every style rule in theme.css is scoped to the neon theme', () => {
+  const css = read('assets/themes/neon/theme.css').replace(/\/\*[\s\S]*?\*\//g, '');
+  // Blank out @keyframes blocks and @media wrappers, then check every selector.
+  const withoutKeyframes = css.replace(/@keyframes\s+[\w-]+\s*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, '');
+  assert.doesNotMatch(withoutKeyframes, /@import|https?:|data:/);
+  assert.doesNotMatch(css, /@keyframes|filter\s*:|backdrop-filter/);
+  let depth = 0;
+  let buffer = '';
+  const selectors = [];
+  for (const ch of withoutKeyframes) {
+    if (ch === '{') {
+      if (depth === 0 && !buffer.trim().startsWith('@')) selectors.push(buffer.trim());
+      depth += 1;
+      buffer = '';
+    } else if (ch === '}') {
+      depth -= 1;
+      buffer = '';
+    } else if (ch === ';' || ch === '\n') {
+      if (depth === 0) buffer += ' ';
+    } else {
+      buffer += ch;
+    }
+  }
+  assert.ok(selectors.length > 20, `expected the theme to style the page, got ${selectors.length} rules`);
+  for (const selector of selectors) {
+    for (const one of selector.split(',')) {
+      assert.ok(
+        one.trim().startsWith(':root[data-theme="neon"]'),
+        `rule not scoped to the neon theme: ${one.trim()}`,
+      );
+    }
+  }
+});
+
+test('theme.css stops its movement for reduced motion and references only local files', () => {
+  const css = read('assets/themes/neon/theme.css');
+  assert.match(css, /@media \(prefers-reduced-motion: reduce\)/);
+  assert.match(css, /:root\[data-theme="neon"\][^{]*\{[^}]*animation:\s*none/);
+  for (const [, path] of css.matchAll(/url\(['"]?([^'")]+)['"]?\)/g)) {
+    assert.match(path, /^\.\/[\w-]+\.[a-z]+$/i, `relative local file: ${path}`);
+    assert.ok(existsSync(root + 'assets/themes/neon/' + path.slice(2)), `missing ${path}`);
+  }
+});
+
+test('the demo page loads the theme and the neon card module', () => {
+  const html = read('assets/themes/neon/demo.html');
+  assert.match(html, /data-theme="neon"/);
+  assert.match(html, /href="theme\.css"/);
+  assert.match(html, /from '\.\/cards\.js'|from "\.\/cards\.js"/);
+});
