@@ -108,7 +108,7 @@ export function installAnimations(game) {
     const glide = `translate(${dx}px, ${dy}px)`;
     const rest = 'translate(0px, 0px)';
     const from = flip
-      ? `perspective(700px) ${glide} rotateY(${flip === 'up' ? -90 : 90}deg)`
+      ? `perspective(700px) ${glide} rotateY(${flip === 'up' ? -75 : 75}deg)`
       : glide;
     const to = flip ? `perspective(700px) ${rest} rotateY(0deg)` : rest;
     let animation;

@@ -171,7 +171,7 @@ test('a move slides the cards and turns the exposed card over', () => {
   assert.equal(turned.dx, 0);
   assert.equal(turned.dy, 0);
   assert.equal(turned.duration, TIMING.flip);
-  assert.equal(turned.delay, TIMING.moveStagger + 40);
+  assert.equal(turned.delay, 0);
   // The card already sitting there did not move or turn.
   assert.ok(!plan.some((entry) => entry.id === 'D13'));
 });

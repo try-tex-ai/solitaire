@@ -159,10 +159,9 @@ export function planAnimations({
   const ordered = actionCards({ cause, move, previous, state });
   ordered.forEach((id, i) => delays.set(id, Math.min(i * stagger, TIMING.maxStagger)));
 
-  const flipDelay = kind === 'move' ? Math.min(ordered.length * TIMING.moveStagger, 80) + 40 : 0;
   return items.map(({ id, dx, dy, moving, flip }) => {
     const duration = moving ? TIMING[kind] : TIMING.flip;
-    const delay = moving ? (delays.get(id) ?? 0) : flipDelay;
+    const delay = moving ? (delays.get(id) ?? 0) : 0;
     return { id, dx: moving ? dx : 0, dy: moving ? dy : 0, delay, duration, flip };
   });
 }
