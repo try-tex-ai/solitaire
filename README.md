@@ -20,6 +20,11 @@ Move all 52 cards to the four foundations, each suit in order from ace to king.
 - **Foundations** take an ace first, then the next card of the same suit. You may bring the
   top card back to a column.
 - **Draw one or draw three**: choose in the bar at the top. It counts from the next new game.
+- **Finishing**: when the stock and waste are empty and every card in the columns is face up,
+  a **Finish** button appears in the bottom corner. It sends the remaining cards to the
+  foundations one after another and ends in the usual win. It never starts by itself. A
+  click on the table, Escape, Undo or New game stops it cleanly, and each card it plays is
+  a normal move, so Undo takes back one card at a time (including during the run).
 
 A new game is picked from deals that have been proven winnable for the chosen draw setting, so
 every new game has a winning line (not every line wins). A deal picked lately in the same visit
@@ -53,6 +58,7 @@ a yellow outline, and the status line reads out what happened.
 - **F**: send the focused card to a foundation when that is legal.
 - **U** / **Y**: undo / redo.
 - **H**: show a hint when one is available.
+- **A**: finish the game automatically when the Finish button is showing.
 
 Keys are left alone while a button, menu or dialog has the focus.
 
@@ -72,6 +78,8 @@ A move that both reaches a foundation and turns over the card below earns both b
 The move count goes up for every move, including draws and turning the waste over. The
 timer starts with the first move, pauses while the tab is hidden, and stops when the game
 is won. Undo takes back the score and move of the undone move, and redo puts them back.
+Every card the Finish button plays is an ordinary move to a foundation, so it scores,
+counts and saves in the same way.
 
 ## Win celebrations
 
