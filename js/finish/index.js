@@ -28,6 +28,9 @@ export function installFinish(game) {
   let button = null;
   let swallowClick = false;
   let swallowTimer = null;
+  const toolbar = document.querySelector('.toolbar');
+  const heading = toolbar?.querySelector?.('h1') ?? null;
+  const titleBox = heading?.closest?.('.toolbar-title') ?? heading;
 
   function sync() {
     if (!button) return;
@@ -38,6 +41,7 @@ export function installFinish(game) {
     button.textContent = running ? 'Finishing…' : 'Finish';
     if (running) button.setAttribute('aria-busy', 'true');
     else button.removeAttribute('aria-busy');
+    heading?.classList.toggle('is-finish-ready', available);
   }
 
   const runner = createFinishRunner(game, {
@@ -58,9 +62,10 @@ export function installFinish(game) {
     runner.start();
     sync();
   });
-  // Below the board in the page flow: a fixed corner button can cover cards on
-  // short screens or narrow layouts, where the columns reach the bottom edge.
-  const host = game.board?.closest?.('.table') ?? document.querySelector('.table') ?? document.body;
+  // In the toolbar, sharing the title's place. The heading keeps its space, so the
+  // button never shifts the other controls, grows the toolbar, moves the board or
+  // covers a card.
+  const host = titleBox ?? toolbar ?? document.body;
   host.append(button);
 
   store.subscribe(() => sync());

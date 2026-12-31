@@ -1,28 +1,88 @@
-/* Auto-finish: a Finish button below the board, never over a card. Colours come from
-   the same theme custom properties as the rest of the page. */
+/* Auto-finish: the Finish button in the toolbar, always in view. It takes the title's
+   place without moving anything: the heading keeps its space and fades out while the
+   button is shown, and the button is positioned out of flow so it never shifts the
+   other controls, grows the toolbar, moves the board or covers a card. Colours come
+   from the same theme custom properties as the rest of the page. */
+
+.toolbar-title {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.toolbar h1 {
+  transition: color 160ms ease, text-shadow 160ms ease;
+}
+
+:root[data-theme] .toolbar h1.is-finish-ready {
+  color: transparent;
+  text-shadow: none;
+}
+
+:root[data-theme] .toolbar h1.is-finish-ready::before,
+:root[data-theme] .toolbar h1.is-finish-ready::after {
+  visibility: hidden;
+}
+
 .finish-button {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 2;
   display: flex;
   align-items: center;
   justify-content: center;
-  width: fit-content;
-  max-width: calc(100vw - 2 * var(--pad));
-  margin: 10px auto 0;
-  min-height: 44px;
-  padding: 0 22px;
+  width: max-content;
+  max-width: none;
+  margin: 0;
+  min-height: 40px;
+  padding: 0 8px;
   border: 2px solid var(--highlight);
   border-radius: 999px;
   background: var(--highlight);
   color: var(--highlight-ink);
+  font-family: var(--font-body);
+  font-style: normal;
   font-weight: 700;
-  font-size: 1rem;
+  font-size: .85rem;
+  letter-spacing: normal;
+  text-transform: none;
+  text-shadow: none;
+  white-space: nowrap;
   box-shadow: var(--win-shadow);
-  animation: finish-in 180ms ease-out;
+  animation: finish-in 200ms ease-out;
+}
+
+:root .toolbar .finish-button {
+  outline: 3px solid var(--highlight);
+  outline-offset: 2px;
+  box-shadow: 0 0 14px var(--drop-hover-glow), var(--win-shadow);
 }
 
 .finish-button[hidden] { display: none; }
 
-.finish-button:hover:not(:disabled) {
-  filter: brightness(1.1);
+:root .toolbar .finish-button:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+:root[data-theme="classic"] .toolbar .finish-button:hover:not(:disabled),
+:root[data-theme="neon"] .toolbar .finish-button:hover:not(:disabled) {
+  background: var(--highlight);
+  background-image: none;
+  color: var(--highlight-ink);
+  border-color: var(--highlight);
+}
+
+:root[data-theme="woodblock"] .toolbar .finish-button:hover:not(:disabled) {
+  background-color: var(--wb-vermilion);
+  background-image: none;
+  color: var(--wb-foam);
+  border-color: var(--wb-vermilion-dark);
+}
+
+:root[data-theme] .toolbar .finish-button:active:not(:disabled) {
+  transform: translateY(-50%) scale(.98);
 }
 
 .finish-button:disabled {
@@ -30,14 +90,46 @@
   cursor: progress;
 }
 
-.finish-button:focus-visible {
+:root .toolbar .finish-button:focus-visible {
   outline: 3px solid var(--drop-hover-ring);
   outline-offset: 3px;
 }
 
+/* A few themes swap the button's face so it is the clearest thing to press. */
+:root[data-theme="neon"] .toolbar .finish-button {
+  background: var(--highlight);
+  background-image: none;
+  color: var(--highlight-ink);
+  border-color: var(--highlight);
+  text-shadow: none;
+}
+
+:root[data-theme="pixel"] .toolbar .finish-button {
+  outline-color: var(--pixel-cyan);
+}
+
+:root[data-theme="woodblock"] .toolbar .finish-button {
+  background-color: var(--wb-vermilion);
+  background-image: none;
+  color: var(--wb-foam);
+  border-color: var(--wb-vermilion-dark);
+  text-shadow: none;
+}
+
 @keyframes finish-in {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: translateY(0); }
+  from { opacity: 0; transform: translateY(-50%) scale(.92); }
+  to { opacity: 1; transform: translateY(-50%) scale(1); }
+}
+
+@media (max-width: 800px) {
+  .finish-button {
+    padding: 0 5px;
+    font-size: .78rem;
+  }
+}
+
+@media (pointer: coarse) {
+  .toolbar .finish-button { min-height: 44px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
