@@ -1,0 +1,44 @@
+/* PIECE (b): the table, the piles and where cards lie in them.
+   board.js sets --down, --up and --fan on cards, and --down and --up on piles. */
+.table { container-type: inline-size; padding: 12px var(--pad); }
+
+.board {
+  --gap: clamp(3px, 1.2cqw, 16px);
+  --card-w: min(calc((100cqw - 6 * var(--gap)) / 7), 104px);
+  --card-h: calc(var(--card-w) * 1.4);
+  --step-down: calc(var(--card-h) * .13); /* how much of a covered card shows */
+  --step-up: calc(var(--card-h) * .29);
+  width: max-content;
+  margin: 0 auto;
+}
+
+.row { display: grid; grid-template-columns: repeat(7, var(--card-w)); column-gap: var(--gap); }
+.row-top { margin-bottom: calc(var(--gap) + 10px); }
+.pile[data-pile="foundation-0"] { grid-column: 4; } /* column 3 is left for the spread waste */
+
+.pile { position: relative; height: var(--card-h); border-radius: calc(var(--card-w) * .08); }
+.pile::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border: 2px solid rgb(255 255 255 / 25%);
+  border-radius: inherit;
+  color: rgb(255 255 255 / 45%);
+  font-size: calc(var(--card-w) * .5);
+}
+.pile-foundation::before { content: "A"; }
+.pile-stock.can-recycle::before { content: "\21BB"; }
+.pile-stock { cursor: pointer; }
+.pile-tableau {
+  height: calc(var(--card-h) + var(--down) * var(--step-down) + var(--up) * var(--step-up));
+}
+
+.card {
+  position: absolute;
+  top: calc(var(--down) * var(--step-down) + var(--up) * var(--step-up));
+  left: calc(var(--fan) * var(--card-w) * .28);
+  width: var(--card-w);
+  height: var(--card-h);
+}

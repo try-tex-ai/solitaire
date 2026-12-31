@@ -1,0 +1,12 @@
+{
+  "name": "solitaire",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Klondike solitaire as a static web page",
+  "type": "module",
+  "scripts": {
+    "start": "node scripts/serve.js",
+    "test": "node --test --test-concurrency=2 \"tests/*.test.js\""
+  },
+  "engines": { "node": ">=22" }
+}
