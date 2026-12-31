@@ -141,6 +141,9 @@ export function createFireworksSimulation({
     finaleStart: Math.min(6.25, queue.length * interval + 0.8),
     launches: [],
     nextLaunch: 0,
+    // Cards whose rockets have just left their foundations, oldest first,
+    // waiting for the page to be told. The page drains this each frame.
+    departures: [],
     rockets: [],
     particles: [],
     flashes: [],
@@ -192,6 +195,7 @@ function launchRocket(sim, descriptor) {
     originHeight: origin.height,
   };
   sim.rockets.push(rocket);
+  if (rocket.card) sim.departures.push(rocket.card);
   return rocket;
 }
 
