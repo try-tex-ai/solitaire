@@ -63,6 +63,7 @@ files belong to which piece of work.
 
 ## Artwork
 
-The cards are drawn with CSS and the suit characters of Unicode, in the fonts of the player's
-device. The repository holds no artwork, fonts or sounds by others. Note the source and the
-licence here if you add any.
+The card faces and back are original SVG drawings made for this project, in
+`assets/cards/card-art.js` (see `assets/cards/README.md`). They are drawn into the page once
+per card. The repository holds no third-party artwork, fonts or sounds. Note the source and
+the licence here if you add any.
