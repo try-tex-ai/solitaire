@@ -4,6 +4,7 @@
 import { createDeck } from '../rules/cards.js';
 import { FOUNDATIONS, PILES, TABLEAUS, getPile, pileKind } from '../rules/piles.js';
 import { createCardElement, updateCardElement } from './card-view.js';
+import { boardMetrics, columnSteps } from './layout.js';
 
 const LABELS = { stock: 'Stock', waste: 'Waste', foundation: 'Foundation', tableau: 'Column' };
 
@@ -21,6 +22,8 @@ function createPileElement(id) {
 export function createRenderer(root) {
   const piles = new Map(PILES.map((id) => [id, createPileElement(id)]));
   const cards = new Map(createDeck().map((card) => [card.id, createCardElement(card)]));
+  const table = root.parentElement;
+  let resizeFrame = 0;
 
   const row = (className, ids) => {
     const el = document.createElement('div');
@@ -29,6 +32,48 @@ export function createRenderer(root) {
     return el;
   };
   root.replaceChildren(row('row row-top', ['stock', 'waste', ...FOUNDATIONS]), row('row row-tableau', TABLEAUS));
+
+  function updateLayout() {
+    if (!table) return;
+    const tableStyle = getComputedStyle(table);
+    const padLeft = parseFloat(tableStyle.paddingLeft) || 0;
+    const padRight = parseFloat(tableStyle.paddingRight) || 0;
+    const padBottom = parseFloat(tableStyle.paddingBottom) || 0;
+    const width = table.clientWidth - padLeft - padRight;
+    const metrics = boardMetrics({ width, height: window.innerHeight });
+
+    root.style.setProperty('--gap', `${metrics.gap}px`);
+    root.style.setProperty('--card-w', `${metrics.cardW}px`);
+    root.style.setProperty('--card-h', `${metrics.cardH}px`);
+
+    const tableauRow = root.querySelector('.row-tableau');
+    const status = document.querySelector('.status');
+    const tableauTop = tableauRow ? tableauRow.getBoundingClientRect().top + window.scrollY : 0;
+    const statusHeight = status ? status.getBoundingClientRect().height : 0;
+    const availableHeight = Math.max(
+      metrics.cardH,
+      window.innerHeight - tableauTop - statusHeight - padBottom,
+    );
+
+    for (const id of TABLEAUS) {
+      const pileEl = piles.get(id);
+      const down = Number(pileEl.style.getPropertyValue('--down')) || 0;
+      const up = Number(pileEl.style.getPropertyValue('--up')) || 0;
+      const steps = columnSteps({ cardH: metrics.cardH, down, up, availableHeight });
+      pileEl.style.setProperty('--step-down', `${steps.stepDown}px`);
+      pileEl.style.setProperty('--step-up', `${steps.stepUp}px`);
+    }
+  }
+
+  const scheduleLayout = () => {
+    if (resizeFrame) return;
+    resizeFrame = requestAnimationFrame(() => {
+      resizeFrame = 0;
+      updateLayout();
+    });
+  };
+  window.addEventListener('resize', scheduleLayout, { passive: true });
+  if (document.fonts?.ready) document.fonts.ready.then(scheduleLayout);
 
   function renderPile(state, id) {
     const pile = getPile(state, id);
@@ -61,6 +106,7 @@ export function createRenderer(root) {
     render(state) {
       for (const id of PILES) renderPile(state, id);
       piles.get('stock').classList.toggle('can-recycle', !state.stock.length && state.waste.length > 0);
+      updateLayout();
     },
     /** The element of a card, by id, such as 'H12'. */
     cardElement: (id) => cards.get(id),

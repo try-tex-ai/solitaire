@@ -1,0 +1,90 @@
+// Pure layout calculations for the board: card size from the available space, and how
+// tightly cards overlap in a column so long columns stay usable without hiding the top
+// fifth of any face-up card. board.js applies these numbers to css/table.css.
+
+export const COLUMN_COUNT = 7;
+export const CARD_ASPECT = 1.4;
+export const MIN_CARD_W = 28;
+export const MAX_CARD_W = 116;
+
+// On short screens (phones in landscape) cap the card width by the viewport height so
+// the top row and a normal column still fit on screen.
+export const CARD_W_PER_HEIGHT = 0.15;
+
+export const DEFAULT_DOWN_STEP = 0.13; // share of card height a covered card shows
+export const DEFAULT_UP_STEP = 0.29; // share of card height a face-up card shows
+export const MIN_DOWN_STEP = 0.08; // never squeeze face-down cards to nothing
+export const MIN_UP_STEP = 0.2; // keep the top fifth of every face-up card showing
+
+const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+
+/**
+ * Card and gap sizes for a board that has `width` px for the seven columns and
+ * `height` px of viewport. The returned width never exceeds `width`.
+ */
+export function boardMetrics({ width, height, gapMin = 3, gapMax = 16, cardMax = MAX_CARD_W }) {
+  const usableWidth = Math.max(0, width - 1); // 1px slack against rounding and scrollbars
+  const gap = clamp(usableWidth * 0.012, gapMin, gapMax);
+  const widthCard = (usableWidth - (COLUMN_COUNT - 1) * gap) / COLUMN_COUNT;
+  const heightCard = height > 0 ? height * CARD_W_PER_HEIGHT : Infinity;
+  const cardW = clamp(Math.min(widthCard, heightCard, cardMax), MIN_CARD_W, cardMax);
+  const cardH = cardW * CARD_ASPECT;
+  return {
+    gap,
+    cardW,
+    cardH,
+    width: COLUMN_COUNT * cardW + (COLUMN_COUNT - 1) * gap,
+  };
+}
+
+/**
+ * Vertical overlap for a tableau column. `down` and `up` count the face-down and
+ * face-up cards under the top card; `availableHeight` is the room from the top of
+ * the column to the bottom of the viewport.
+ *
+ * When the default steps do not fit, face-down cards tighten first, then face-up
+ * cards, never below MIN_UP_STEP of the card height. If even that is too tall the
+ * column keeps the minimum steps and reports fits: false (the page scrolls).
+ */
+export function columnSteps({
+  cardH,
+  down = 0,
+  up = 0,
+  availableHeight = Infinity,
+  downStep = DEFAULT_DOWN_STEP,
+  upStep = DEFAULT_UP_STEP,
+}) {
+  if (!(cardH > 0)) {
+    return { stepDown: 0, stepUp: 0, height: 0, fits: true };
+  }
+
+  const d = Math.max(0, Number(down) || 0);
+  const u = Math.max(0, Number(up) || 0);
+  const minDown = cardH * MIN_DOWN_STEP;
+  const minUp = cardH * MIN_UP_STEP;
+  let stepDown = cardH * Math.max(downStep, MIN_DOWN_STEP);
+  let stepUp = cardH * Math.max(upStep, MIN_UP_STEP);
+
+  const defaultHeight = cardH + d * stepDown + u * stepUp;
+  if (defaultHeight <= availableHeight) {
+    return { stepDown, stepUp, height: defaultHeight, fits: true };
+  }
+
+  let excess = defaultHeight - availableHeight;
+  const downRoom = d * (stepDown - minDown);
+  const takeDown = Math.min(excess, downRoom);
+  if (d > 0) stepDown -= takeDown / d;
+  excess -= takeDown;
+
+  const upRoom = u * (stepUp - minUp);
+  const takeUp = Math.min(excess, upRoom);
+  if (u > 0) stepUp -= takeUp / u;
+  excess -= takeUp;
+
+  return {
+    stepDown,
+    stepUp,
+    height: cardH + d * stepDown + u * stepUp,
+    fits: excess <= 1e-9,
+  };
+}
