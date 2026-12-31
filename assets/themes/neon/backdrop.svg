@@ -1,90 +1,146 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice">
   <defs>
-    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#050213"/>
-      <stop offset="0.45" stop-color="#130a36"/>
-      <stop offset="0.7" stop-color="#2c0d52"/>
-      <stop offset="0.84" stop-color="#6b175c"/>
-      <stop offset="0.86" stop-color="#1a0a38"/>
-      <stop offset="1" stop-color="#070316"/>
+    <linearGradient id="sky" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="1000">
+      <stop offset="0" stop-color="#03010e"/>
+      <stop offset="0.36" stop-color="#07031c"/>
+      <stop offset="0.62" stop-color="#0e072e"/>
+      <stop offset="0.8" stop-color="#180b3c"/>
+      <stop offset="0.87" stop-color="#241046"/>
+      <stop offset="1" stop-color="#0b0522"/>
     </linearGradient>
-    <linearGradient id="sun" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#ffe66d"/>
-      <stop offset="0.45" stop-color="#ff9a3c"/>
+    <linearGradient id="sun" gradientUnits="userSpaceOnUse" x1="0" y1="628" x2="0" y2="972">
+      <stop offset="0" stop-color="#ffe57a"/>
+      <stop offset="0.44" stop-color="#ffa24a"/>
       <stop offset="1" stop-color="#ff2d8a"/>
     </linearGradient>
-    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
-      <stop offset="0" stop-color="#ff3d9a" stop-opacity="0.42"/>
-      <stop offset="0.55" stop-color="#8b3cff" stop-opacity="0.22"/>
+    <radialGradient id="horizon" gradientUnits="userSpaceOnUse" cx="800" cy="800" r="620">
+      <stop offset="0" stop-color="#ff3d9a" stop-opacity="0.32"/>
+      <stop offset="0.5" stop-color="#8b3cff" stop-opacity="0.15"/>
       <stop offset="1" stop-color="#8b3cff" stop-opacity="0"/>
     </radialGradient>
-    <radialGradient id="vignette" cx="0.5" cy="0.48" r="0.75">
-      <stop offset="0.45" stop-color="#000000" stop-opacity="0"/>
-      <stop offset="1" stop-color="#02010a" stop-opacity="0.72"/>
-    </radialGradient>
-    <linearGradient id="gridfade" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#19e6ff" stop-opacity="0.55"/>
-      <stop offset="1" stop-color="#ff2d8a" stop-opacity="0.3"/>
+    <linearGradient id="gridfade" gradientUnits="userSpaceOnUse" x1="0" y1="800" x2="0" y2="1000">
+      <stop offset="0" stop-color="#19e6ff" stop-opacity="0.46"/>
+      <stop offset="1" stop-color="#ff2d8a" stop-opacity="0.2"/>
     </linearGradient>
+    <radialGradient id="mute" gradientUnits="userSpaceOnUse" cx="800" cy="440" r="800">
+      <stop offset="0" stop-color="#03010d" stop-opacity="0.6"/>
+      <stop offset="0.62" stop-color="#03010d" stop-opacity="0.38"/>
+      <stop offset="1" stop-color="#03010d" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="vignette" gradientUnits="userSpaceOnUse" cx="800" cy="470" r="960">
+      <stop offset="0.52" stop-color="#010006" stop-opacity="0"/>
+      <stop offset="1" stop-color="#010006" stop-opacity="0.82"/>
+    </radialGradient>
+    <radialGradient id="nebulaPink" gradientUnits="userSpaceOnUse" cx="250" cy="300" r="420">
+      <stop offset="0" stop-color="#8b3cff" stop-opacity="0.2"/>
+      <stop offset="0.55" stop-color="#ff2d8a" stop-opacity="0.06"/>
+      <stop offset="1" stop-color="#8b3cff" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="nebulaCyan" gradientUnits="userSpaceOnUse" cx="1370" cy="330" r="420">
+      <stop offset="0" stop-color="#19e6ff" stop-opacity="0.13"/>
+      <stop offset="0.55" stop-color="#8b3cff" stop-opacity="0.06"/>
+      <stop offset="1" stop-color="#8b3cff" stop-opacity="0"/>
+    </radialGradient>
     <mask id="slats">
-      <rect x="420" y="300" width="760" height="620" fill="#ffffff"/>
-      <rect x="420" y="634" width="760" height="9" fill="#000000"/>
-      <rect x="420" y="654" width="760" height="12" fill="#000000"/>
-      <rect x="420" y="678" width="760" height="15" fill="#000000"/>
-      <rect x="420" y="706" width="760" height="18" fill="#000000"/>
-      <rect x="420" y="738" width="760" height="22" fill="#000000"/>
-      <rect x="420" y="774" width="760" height="26" fill="#000000"/>
+      <rect x="600" y="600" width="400" height="400" fill="#ffffff"/>
+      <rect x="600" y="804" width="400" height="9" fill="#000000"/>
+      <rect x="600" y="824" width="400" height="12" fill="#000000"/>
+      <rect x="600" y="848" width="400" height="16" fill="#000000"/>
+      <rect x="600" y="878" width="400" height="20" fill="#000000"/>
+      <rect x="600" y="914" width="400" height="24" fill="#000000"/>
+      <rect x="600" y="956" width="400" height="28" fill="#000000"/>
     </mask>
   </defs>
 
   <rect width="1600" height="1000" fill="url(#sky)"/>
+  <rect width="1600" height="1000" fill="url(#nebulaPink)"/>
+  <rect width="1600" height="1000" fill="url(#nebulaCyan)"/>
 
-  <!-- stars -->
-  <g fill="#e9dcff">
-    <circle cx="112" cy="86" r="1.6" opacity="0.8"/>
-    <circle cx="248" cy="152" r="1.1" opacity="0.6"/>
-    <circle cx="392" cy="64" r="1.8" opacity="0.85"/>
-    <circle cx="520" cy="186" r="1.1" opacity="0.55"/>
-    <circle cx="662" cy="98" r="1.4" opacity="0.7"/>
-    <circle cx="905" cy="70" r="1.6" opacity="0.8"/>
-    <circle cx="1048" cy="168" r="1.2" opacity="0.6"/>
-    <circle cx="1184" cy="92" r="1.9" opacity="0.85"/>
-    <circle cx="1326" cy="190" r="1.1" opacity="0.55"/>
-    <circle cx="1462" cy="112" r="1.6" opacity="0.75"/>
-    <circle cx="718" cy="232" r="1" opacity="0.5"/>
-    <circle cx="1560" cy="268" r="1.3" opacity="0.6"/>
-    <circle cx="64" cy="238" r="1.2" opacity="0.55"/>
-    <circle cx="1418" cy="304" r="1" opacity="0.45"/>
-    <circle cx="178" cy="356" r="1" opacity="0.4"/>
+  <!-- stars and a thin crescent moon -->
+  <g fill="#e9dcff" opacity="0.7">
+    <circle cx="56" cy="72" r="1.1"/>
+    <circle cx="142" cy="148" r="1.5"/>
+    <circle cx="196" cy="54" r="1.8"/>
+    <circle cx="286" cy="96" r="1.4"/>
+    <circle cx="338" cy="186" r="2.2"/>
+    <circle cx="432" cy="62" r="1.2"/>
+    <circle cx="498" cy="132" r="1.6"/>
+    <circle cx="560" cy="44" r="1.3"/>
+    <circle cx="622" cy="210" r="1.9"/>
+    <circle cx="704" cy="84" r="1.5"/>
+    <circle cx="806" cy="120" r="1.1"/>
+    <circle cx="892" cy="58" r="1.7"/>
+    <circle cx="978" cy="176" r="1.4"/>
+    <circle cx="1046" cy="66" r="2"/>
+    <circle cx="1128" cy="142" r="1.2"/>
+    <circle cx="1196" cy="48" r="1.6"/>
+    <circle cx="1284" cy="262" r="1.3"/>
+    <circle cx="1368" cy="96" r="1.8"/>
+    <circle cx="1442" cy="188" r="1.5"/>
+    <circle cx="1522" cy="70" r="2.1"/>
+    <circle cx="82" cy="326" r="1.2"/>
+    <circle cx="168" cy="424" r="1.6"/>
+    <circle cx="252" cy="286" r="1.9"/>
+    <circle cx="392" cy="352" r="1.3"/>
+    <circle cx="468" cy="262" r="2"/>
+    <circle cx="586" cy="388" r="1.1"/>
+    <circle cx="648" cy="322" r="1.5"/>
+    <circle cx="952" cy="392" r="1.7"/>
+    <circle cx="1018" cy="286" r="1.4"/>
+    <circle cx="1108" cy="428" r="2"/>
+    <circle cx="1164" cy="344" r="1.2"/>
+    <circle cx="1262" cy="462" r="1.6"/>
+    <circle cx="1398" cy="404" r="1.4"/>
+    <circle cx="1492" cy="318" r="1.8"/>
+    <circle cx="1552" cy="452" r="1.3"/>
+    <circle cx="42" cy="520" r="1.1"/>
+    <circle cx="214" cy="548" r="1.5"/>
+    <circle cx="462" cy="512" r="1.8"/>
+    <circle cx="742" cy="470" r="1.2"/>
+    <circle cx="1392" cy="552" r="1.6"/>
   </g>
+  <g fill="#e9dcff" opacity="0.75">
+    <path d="M238 117L240.4 125.6L249 128L240.4 130.4L238 139L235.6 130.4L227 128L235.6 125.6Z"/>
+    <path d="M1318 227L1320 234L1327 236L1320 238L1318 245L1316 238L1309 236L1316 234Z"/>
+    <path d="M962 78L963.8 84.2L970 86L963.8 87.8L962 94L960.2 87.8L954 86L960.2 84.2Z"/>
+  </g>
+  <circle cx="1462" cy="128" r="64" fill="#c9b6ff" opacity="0.07"/>
+  <path d="M1474 94A38 38 0 1 0 1488 158A30 30 0 1 1 1474 94Z" fill="#e9dcff" opacity="0.72"/>
 
-  <!-- horizon glow -->
-  <ellipse cx="800" cy="596" rx="640" ry="210" fill="url(#glow)"/>
-
-  <!-- distant ridges -->
-  <path d="M0 600 L0 512 L126 470 L236 522 L338 476 L462 548 L560 512 L650 566 L760 600Z" fill="#0c0528" opacity="0.92"/>
-  <path d="M1600 600 L1600 498 L1470 458 L1352 520 L1250 484 L1118 548 L1020 520 L918 570 L840 600Z" fill="#0c0528" opacity="0.92"/>
-  <path d="M0 512 L126 470 L236 522 L338 476 L462 548" fill="none" stroke="#ff2d8a" stroke-opacity="0.35" stroke-width="2"/>
-  <path d="M1600 498 L1470 458 L1352 520 L1250 484 L1118 548" fill="none" stroke="#19e6ff" stroke-opacity="0.3" stroke-width="2"/>
-
-  <!-- striped sun -->
+  <!-- horizon glow and striped sun -->
+  <ellipse cx="800" cy="800" rx="660" ry="190" fill="url(#horizon)"/>
   <g mask="url(#slats)">
-    <circle cx="800" cy="596" r="248" fill="url(#sun)" opacity="0.72"/>
+    <circle cx="800" cy="800" r="170" fill="url(#sun)" opacity="0.86"/>
   </g>
-  <circle cx="800" cy="596" r="248" fill="none" stroke="#ff7ac8" stroke-opacity="0.5" stroke-width="4"/>
+  <circle cx="800" cy="800" r="170" fill="none" stroke="#ff7ac8" stroke-opacity="0.5" stroke-width="4"/>
+  <circle cx="800" cy="800" r="194" fill="none" stroke="#ff2d8a" stroke-opacity="0.22" stroke-width="2.5"/>
 
-  <!-- perspective grid below the horizon -->
-  <g stroke="url(#gridfade)" stroke-width="2.5" fill="none" opacity="0.82">
-    <path d="M0 600 H1600"/>
-    <path d="M800 600 L-900 1000 M800 600 L-520 1000 M800 600 L-140 1000 M800 600 L240 1000 M800 600 L620 1000 M800 600 L800 1000 M800 600 L980 1000 M800 600 L1160 1000 M800 600 L1360 1000 M800 600 L1560 1000 M800 600 L1940 1000 M800 600 L2460 1000"/>
-    <path d="M-200 620 H1800"/>
-    <path d="M-500 646 H2100"/>
-    <path d="M-880 680 H2480"/>
-    <path d="M-1400 726 H3000"/>
-    <path d="M-2200 790 H3800"/>
-    <path d="M-3400 880 H5000"/>
+  <!-- distant ridge -->
+  <path d="M0 800V724L126 686L238 730L346 690L470 748L566 716L660 766L760 800ZM1600 800V712L1474 674L1360 724L1254 690L1128 748L1020 720L918 770L840 800Z" fill="#100930" opacity="0.9"/>
+
+  <!-- neon city skyline: low in the centre, taller to the sides -->
+  <path d="M0 660h70v140h-70zM70 700h50v100h-50zM120 635h60v165h-60zM180 710h44v90h-44zM224 675h80v125h-80zM330 705h56v95h-56zM386 665h64v135h-64zM450 730h44v70h-44zM494 700h60v100h-60zM554 740h46v60h-46zM600 718h52v82h-52zM652 746h46v54h-46zM698 760h44v40h-44zM744 770h44v30h-44zM800 774h56v26h-56zM856 766h46v34h-46zM902 756h52v44h-52zM954 742h48v58h-48zM1002 714h56v86h-56zM1058 736h44v64h-44zM1102 694h60v106h-60zM1162 714h48v86h-48zM1210 676h56v124h-56zM1266 708h42v92h-42zM1308 652h64v148h-64zM1372 690h50v110h-50zM1422 668h54v132h-54zM1476 716h40v84h-40zM1516 642h64v158h-64zM1580 684h20v116h-20z" fill="#0a0526"/>
+  <path d="M0 660h70v2.4h-70zM120 635h60v2.4h-60zM224 675h80v2.4h-80zM386 665h64v2.4h-64zM494 700h60v2.4h-60zM600 718h52v2.4h-52zM698 760h44v2.4h-44zM800 774h56v2.4h-56zM902 756h52v2.4h-52zM1002 714h56v2.4h-56zM1102 694h60v2.4h-60zM1210 676h56v2.4h-56zM1308 652h64v2.4h-64zM1422 668h54v2.4h-54zM1516 642h64v2.4h-64z" fill="#ff2d8a" opacity="0.55"/>
+  <path d="M70 700h50v2.4h-50zM180 710h44v2.4h-44zM330 705h56v2.4h-56zM450 730h44v2.4h-44zM554 740h46v2.4h-46zM652 746h46v2.4h-46zM744 770h44v2.4h-44zM856 766h46v2.4h-46zM954 742h48v2.4h-48zM1058 736h44v2.4h-44zM1162 714h48v2.4h-48zM1266 708h42v2.4h-42zM1372 690h50v2.4h-50zM1476 716h40v2.4h-40zM1580 684h20v2.4h-20z" fill="#19e6ff" opacity="0.5"/>
+  <g fill="#ffd34d" opacity="0.55">
+    <path d="M35 684h6v8h-6zM109 646h6v8h-6zM123 686h6v8h-6zM137 726h6v8h-6zM243 706h6v8h-6zM201 766h6v8h-6zM323 674h6v8h-6zM337 714h6v8h-6zM309 694h6v8h-6zM385 746h6v8h-6zM417 720h6v8h-6zM431 760h6v8h-6zM511 722h6v8h-6zM525 762h6v8h-6zM919 768h6v8h-6zM1019 730h6v8h-6zM1033 770h6v8h-6zM1073 752h6v8h-6zM1131 710h6v8h-6zM1117 730h6v8h-6zM1235 710h6v8h-6zM1277 722h6v8h-6zM1303 726h6v8h-6zM1317 766h6v8h-6zM1381 724h6v8h-6zM1415 722h6v8h-6zM1467 750h6v8h-6zM1505 694h6v8h-6zM1519 734h6v8h-6zM1565 736h6v8h-6z"/>
   </g>
-  <path d="M0 600 H1600" stroke="#ff5fb0" stroke-opacity="0.55" stroke-width="3"/>
+  <g fill="#ff2d8a" opacity="0.5">
+    <path d="M35 664h6v8h-6zM7 704h6v8h-6zM7 744h6v8h-6zM65 706h6v8h-6zM79 746h6v8h-6zM123 646h6v8h-6zM137 686h6v8h-6zM201 686h6v8h-6zM243 686h6v8h-6zM215 766h6v8h-6zM269 736h6v8h-6zM309 674h6v8h-6zM337 674h6v8h-6zM323 714h6v8h-6zM371 726h6v8h-6zM445 700h6v8h-6zM511 762h6v8h-6zM577 756h6v8h-6zM605 734h6v8h-6zM619 734h6v8h-6zM667 762h6v8h-6zM933 768h6v8h-6zM1005 730h6v8h-6zM1005 770h6v8h-6zM1059 752h6v8h-6zM1117 710h6v8h-6zM1131 750h6v8h-6zM1161 728h6v8h-6zM1235 690h6v8h-6zM1207 730h6v8h-6zM1317 666h6v8h-6zM1331 706h6v8h-6zM1303 746h6v8h-6zM1415 682h6v8h-6zM1429 722h6v8h-6zM1505 654h6v8h-6zM1519 694h6v8h-6zM1533 734h6v8h-6zM1579 736h6v8h-6z"/>
+  </g>
+  <g fill="#19e6ff" opacity="0.5">
+    <path d="M21 684h6v8h-6zM35 724h6v8h-6zM35 764h6v8h-6zM65 766h6v8h-6zM123 706h6v8h-6zM109 746h6v8h-6zM215 706h6v8h-6zM229 746h6v8h-6zM269 756h6v8h-6zM309 734h6v8h-6zM431 720h6v8h-6zM445 760h6v8h-6zM473 768h6v8h-6zM525 742h6v8h-6zM1033 750h6v8h-6zM1103 730h6v8h-6zM1117 770h6v8h-6zM1175 748h6v8h-6zM1207 710h6v8h-6zM1221 750h6v8h-6zM1277 742h6v8h-6zM1303 686h6v8h-6zM1317 726h6v8h-6zM1367 724h6v8h-6zM1415 742h6v8h-6zM1533 674h6v8h-6zM1505 714h6v8h-6zM1565 756h6v8h-6z"/>
+  </g>
 
+  <!-- palms -->
+  <path d="M74 800C70 760 76 728 74 700M74 700C48 670 18 666 -10 678M74 700C52 654 22 642 -6 644M74 700C68 660 64 638 50 622M74 700C88 656 108 642 132 642M74 700C100 668 128 664 154 672M74 700C96 682 120 684 142 696" fill="none" stroke="#07041c" stroke-width="10" stroke-linecap="round"/>
+  <path d="M1526 800C1530 760 1524 728 1526 700M1526 700C1552 670 1582 666 1610 678M1526 700C1548 654 1578 642 1606 644M1526 700C1532 660 1536 638 1550 622M1526 700C1512 656 1492 642 1468 642M1526 700C1500 668 1472 664 1446 672M1526 700C1504 682 1480 684 1458 696" fill="none" stroke="#07041c" stroke-width="10" stroke-linecap="round"/>
+
+  <!-- perspective grid on the stage floor -->
+  <path d="M800 800L-1300 1000M800 800L-1000 1000M800 800L-700 1000M800 800L-400 1000M800 800L-100 1000M800 800L200 1000M800 800L500 1000M800 800L800 1000M800 800L1100 1000M800 800L1400 1000M800 800L1700 1000M800 800L2000 1000M800 800L2300 1000M800 800L2600 1000M800 800L2900 1000M800 800L3200 1000M-40 812H1640M-40 826H1640M-40 844H1640M-40 868H1640M-40 900H1640M-40 942H1640M-40 996H1640" fill="none" stroke="url(#gridfade)" stroke-width="2.2" opacity="0.6"/>
+  <path d="M0 800H1600" fill="none" stroke="#ff5fb0" stroke-opacity="0.5" stroke-width="2.5"/>
+
+  <!-- keep the playfield calm so the cards lead -->
+  <rect width="1600" height="1000" fill="url(#mute)"/>
   <rect width="1600" height="1000" fill="url(#vignette)"/>
 </svg>
