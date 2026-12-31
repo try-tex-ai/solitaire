@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fireworks win celebration demo</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    height: 100vh;
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    background: #14323a;
+    color: #f4f1e6;
+    font: 16px/1.4 system-ui, sans-serif;
+    overflow: hidden;
+  }
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    align-items: center;
+    padding: 10px 14px;
+  }
+  button {
+    min-height: 44px;
+    padding: 8px 16px;
+    border: 0;
+    border-radius: 8px;
+    background: #f6c453;
+    color: #1c2a30;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  button:focus-visible {
+    outline: 3px solid #fff8e5;
+    outline-offset: 2px;
+  }
+  label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+  }
+  #status { min-width: 0; overflow-wrap: anywhere; }
+  #table {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+    padding: 16px;
+    background:
+      radial-gradient(ellipse at 50% 42%, #2b7268 0%, #1f5c56 48%, #174640 100%);
+  }
+  #piles {
+    display: flex;
+    justify-content: flex-end;
+    gap: 2%;
+  }
+  .pile {
+    width: clamp(43px, 12%, 96px);
+    aspect-ratio: 5 / 7;
+    border: 2px solid rgb(255 255 255 / 35%);
+    border-radius: 8px;
+    background: rgb(6 26 26 / 12%);
+  }
+</style>
+</head>
+<body>
+<div class="controls">
+  <button id="play" type="button">Play fireworks</button>
+  <label><input id="reduced" type="checkbox"> Reduced motion</label>
+  <span id="status" role="status">Ready</span>
+</div>
+<main id="table">
+  <div id="piles" aria-hidden="true">
+    <div class="pile"></div><div class="pile"></div><div class="pile"></div><div class="pile"></div>
+  </div>
+</main>
+<script type="module">
+  import { startCelebration } from './fireworks.js';
+
+  const table = document.getElementById('table');
+  const reduced = document.getElementById('reduced');
+  const status = document.getElementById('status');
+  reduced.checked = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const cards = ['clubs', 'diamonds', 'hearts', 'spades'].flatMap((suit) =>
+    Array.from({ length: 13 }, (_, i) => ({ suit, rank: i + 1 })));
+  let done = 0;
+
+  document.getElementById('play').addEventListener('click', () => {
+    const box = table.getBoundingClientRect();
+    const origins = [...document.querySelectorAll('.pile')].map((pile) => {
+      const r = pile.getBoundingClientRect();
+      return { x: r.left - box.left, y: r.top - box.top, width: r.width, height: r.height };
+    });
+    startCelebration({
+      container: table,
+      cards,
+      origins,
+      reducedMotion: reduced.checked,
+      onDone: () => { done += 1; status.textContent = `Finished (${done})`; },
+    });
+    status.textContent = 'Playing — click, tap or press Escape to stop';
+  });
+</script>
+</body>
+</html>
