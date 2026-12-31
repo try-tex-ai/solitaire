@@ -54,6 +54,22 @@ const hexToRgb = (hex) => {
   assert.match(hex, /^#[0-9a-f]{6}$/i, `colour ${hex}`);
   return [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 };
+const hueOf = (hex) => {
+  const [r, g, b] = hexToRgb(hex).map((v) => v / 255);
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const delta = max - min;
+  if (delta === 0) return 0;
+  let hue;
+  if (max === r) hue = ((g - b) / delta) % 6;
+  else if (max === g) hue = (b - r) / delta + 2;
+  else hue = (r - g) / delta + 4;
+  return ((hue * 60) + 360) % 360;
+};
+const hueDistance = (a, b) => {
+  const d = Math.abs(hueOf(a) - hueOf(b));
+  return Math.min(d, 360 - d);
+};
 
 test('every card is well-formed, 5:7 and labelled', () => {
   for (const { suit, rank, svg } of all) {
@@ -129,16 +145,57 @@ test('every face shows rank and suit inside the top fifth and the left half', ()
   }
 });
 
-test('the four suits differ in shape and in colour', () => {
+test('the four suits differ by shape alone', () => {
   const marks = SUITS.map((suit) => parts(cardFaceSvg({ suit, rank: 2 }), 'pip')[0].attrs);
   assert.equal(new Set(marks.map((m) => m.d)).size, 4, 'four distinct suit shapes');
-  const colours = marks.map((m) => m.fill);
-  assert.equal(new Set(colours).size, 4, 'four distinct suit colours');
-  const [clubs, diamonds, hearts, spades] = colours.map(hexToRgb);
-  assert.ok(hearts[0] > 200 && hearts[2] > 80 && hearts[1] < 120, 'hearts are hot pink');
-  assert.ok(diamonds[0] > 200 && diamonds[1] > 90 && diamonds[1] < 200 && diamonds[2] < 80, 'diamonds are neon orange');
-  assert.ok(clubs[1] > 180 && clubs[2] > 200 && clubs[0] < 80, 'clubs are electric cyan');
-  assert.ok(spades[2] > 200 && spades[0] > 80 && spades[1] < 150, 'spades are violet');
+});
+
+test('hearts and diamonds share hot pink; clubs and spades share electric cyan', () => {
+  const colour = (suit) => parts(cardFaceSvg({ suit, rank: 2 }), 'pip')[0].attrs.fill;
+  assert.equal(colour('hearts'), '#ff2d8a');
+  assert.equal(colour('diamonds'), '#ff2d8a');
+  assert.equal(colour('clubs'), '#19e6ff');
+  assert.equal(colour('spades'), '#19e6ff');
+});
+
+test('the red and dark suit colours differ strongly in hue', () => {
+  const red = parts(cardFaceSvg({ suit: 'hearts', rank: 2 }), 'pip')[0].attrs.fill;
+  const dark = parts(cardFaceSvg({ suit: 'clubs', rank: 2 }), 'pip')[0].attrs.fill;
+  assert.ok(hueDistance(red, dark) > 120, `hue distance ${hueDistance(red, dark)}`);
+});
+
+test('every mark on a face uses only its pair colour, glass or white', () => {
+  const allowed = {
+    hearts: new Set(['#ff2d8a', '#0b0824', '#ffffff']),
+    diamonds: new Set(['#ff2d8a', '#0b0824', '#ffffff']),
+    clubs: new Set(['#19e6ff', '#0b0824', '#ffffff']),
+    spades: new Set(['#19e6ff', '#0b0824', '#ffffff']),
+  };
+  for (const { suit, rank, svg } of deck) {
+    for (const el of parse(svg)) {
+      for (const name of ['fill', 'stroke']) {
+        const value = el.attrs[name];
+        if (!value || !value.startsWith('#')) continue;
+        assert.ok(
+          allowed[suit].has(value.toLowerCase()),
+          `${rank} of ${suit}: ${name}=${value} is not ${[...allowed[suit]].join(', ')}`,
+        );
+      }
+    }
+  }
+});
+
+test('all face colours in the SVG strings are the two suit colours, glass or white', () => {
+  const faceColours = new Set();
+  for (const { svg } of deck) {
+    for (const [, value] of svg.matchAll(/(?:fill|stroke)="(#[0-9a-fA-F]{6})"/g)) {
+      faceColours.add(value.toLowerCase());
+    }
+  }
+  assert.deepEqual(
+    [...faceColours].sort(),
+    ['#0b0824', '#19e6ff', '#ff2d8a', '#ffffff'],
+  );
 });
 
 test('court cards are drawn as one neon line and differ by rank', () => {
