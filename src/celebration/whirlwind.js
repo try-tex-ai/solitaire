@@ -1,7 +1,7 @@
 import { canvasScale } from './physics.js';
 import { drawCard as defaultDrawCard, drawSuit, roundedRect } from './card-art.js';
 import {
-  TIMING, createShow, resizeShow, sample, stillLayout,
+  TIMING, createShow, resizeShow, sample, stillLayout, takeoffOrder,
 } from './whirlwind-physics.js';
 
 export { TIMING };
@@ -17,7 +17,7 @@ const MAX_PIXELS = 4_000_000;
 /** The same interface as celebration.js: see README.md in this directory. */
 export function startCelebration({
   container, cards = [], origins = [], reducedMotion, onDone,
-  drawCard = defaultDrawCard, drawCardBack,
+  drawCard = defaultDrawCard, drawCardBack, onCardLeave,
 }) {
   playing.get(container)?.();
 
@@ -49,11 +49,13 @@ export function startCelebration({
   let observer = null;
   let pressed = false;
   let show = null;
+  let takeoff = [];
   let currentT = 0;
   let started = null;
   let back = null;
   let positionBefore = null; // the inline position we replaced, if we did
   const sprites = new Map(); // card index -> picture of its face
+  const left = new Set(); // card indexes whose foundation card has been released
 
   function finish() {
     if (ended) return;
@@ -116,11 +118,44 @@ export function startCelebration({
       const changed = measure();
       if (!show && width > 0 && height > 0) {
         show = createShow({ cards, origins, width, height });
+        takeoff = takeoffOrder(show);
       }
       if (!changed) return;
       if (still) drawStill();
       else if (show) draw(currentT);
     });
+  }
+
+  function reportLeave(item) {
+    if (!onCardLeave || left.has(item.index)) return;
+    left.add(item.index);
+    try {
+      onCardLeave({ suit: item.card.suit, rank: item.card.rank });
+    } catch {
+      // A listener in the page must not be able to freeze or break the show.
+    }
+  }
+
+  function reportDue(t) {
+    if (!onCardLeave || ended) return;
+    for (const item of takeoff) {
+      if (left.has(item.index) || !(item.delay < t)) continue;
+      reportLeave(item);
+      if (ended) return;
+    }
+  }
+
+  function reportAll() {
+    if (!onCardLeave || ended) return;
+    for (const item of takeoff) {
+      if (left.has(item.index)) continue;
+      reportLeave(item);
+      if (ended) return;
+    }
+  }
+
+  function visible(items) {
+    return onCardLeave ? items.filter((item) => left.has(item.index)) : items;
   }
 
   /** Fit the canvas to the container, keeping the plan in step. True if it changed. */
@@ -210,18 +245,22 @@ export function startCelebration({
   function draw(t) {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, canvas.width, canvas.height);
-    if (width <= 0 || height <= 0 || !show) return;
-    paintItems(sample(show, t));
+    if (width <= 0 || height <= 0 || !show || ended) return;
+    reportDue(t);
+    if (ended) return;
+    paintItems(visible(sample(show, t)));
   }
 
   function drawStill() {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, canvas.width, canvas.height);
-    if (width <= 0 || height <= 0 || !show) return;
+    if (width <= 0 || height <= 0 || !show || ended) return;
+    reportAll();
+    if (ended) return;
     // A quiet scrim makes the still ring read clearly; the felt stays visible.
     ctx.fillStyle = 'rgba(9, 25, 22, 0.3)';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
-    paintItems(stillLayout(show));
+    paintItems(visible(stillLayout(show)));
   }
 
   function frame(now) {
@@ -235,7 +274,7 @@ export function startCelebration({
       }
       currentT = elapsed;
       draw(currentT);
-      frameId = win.requestAnimationFrame(frame);
+      if (!ended) frameId = win.requestAnimationFrame(frame);
     });
   }
 
@@ -264,14 +303,17 @@ export function startCelebration({
     measure();
     if (width > 0 && height > 0) {
       show = createShow({ cards, origins, width, height });
+      takeoff = takeoffOrder(show);
     }
     if (still) {
       drawStill();
-      timer = win.setTimeout(finish, Math.round(TIMING.still * 1000));
+      if (!ended) timer = win.setTimeout(finish, Math.round(TIMING.still * 1000));
     } else {
       draw(0);
-      timer = win.setTimeout(finish, Math.round(TIMING.safety * 1000));
-      frameId = win.requestAnimationFrame(frame);
+      if (!ended) {
+        timer = win.setTimeout(finish, Math.round(TIMING.safety * 1000));
+        frameId = win.requestAnimationFrame(frame);
+      }
     }
   });
   return { stop: finish };
