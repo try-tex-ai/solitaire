@@ -4,7 +4,7 @@ import { createHintTracker, trackHistoryChange } from './hints.js';
 import { cardName } from '../rules/cards.js';
 import { getPile } from '../rules/piles.js';
 
-const HINT_MS = 3000;
+export const HINT_MS = 5000;
 const NO_HINT = 'No useful move from here. Undo is worth a try.';
 
 const PILE_NAMES = {
