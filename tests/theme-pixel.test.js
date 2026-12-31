@@ -47,6 +47,45 @@ function parse(xml) {
 const parts = (svg, part) => parse(svg).filter((e) => e.attrs['data-part'] === part);
 const centre = (e) => e.attrs.transform.match(/^translate\((\S+) (\S+)\)/).slice(1).map(Number);
 
+function rgb(hex) {
+  assert.match(hex, /^#[0-9a-f]{6}$/i, `hex colour: ${hex}`);
+  return [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+}
+
+const linear = (value) => {
+  const channel = value / 255;
+  return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+};
+
+function luminance(hex) {
+  const [red, green, blue] = rgb(hex).map(linear);
+  return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+}
+
+function contrastRatio(a, b) {
+  const [lighter, darker] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (lighter + 0.05) / (darker + 0.05);
+}
+
+function hue(hex) {
+  const [red, green, blue] = rgb(hex).map((value) => value / 255);
+  const max = Math.max(red, green, blue);
+  const min = Math.min(red, green, blue);
+  const delta = max - min;
+  if (!delta) return 0;
+  let degrees;
+  if (max === red) degrees = ((green - blue) / delta) % 6;
+  else if (max === green) degrees = (blue - red) / delta + 2;
+  else degrees = (red - green) / delta + 4;
+  degrees *= 60;
+  return degrees < 0 ? degrees + 360 : degrees;
+}
+
+function hueDistance(a, b) {
+  const difference = Math.abs(hue(a) - hue(b));
+  return Math.min(difference, 360 - difference);
+}
+
 function pathBBox(d) {
   const rects = [...d.matchAll(/M(-?\d+(?:\.\d+)?) (-?\d+(?:\.\d+)?)h(\d+(?:\.\d+)?)v(\d+(?:\.\d+)?)h-/g)];
   assert.ok(rects.length > 0, 'path has rectangles');
@@ -154,10 +193,9 @@ test('every rank and corner suit stays in the top fifth and left half', () => {
   }
 });
 
-test('the four suits differ in shape and colour, and court cards have pixel heroes', () => {
+test('all four suit shapes differ, and court cards have pixel heroes', () => {
   const marks = SUITS.map((suit) => parts(cardFaceSvg({ suit, rank: 2 }), 'pip')[0].attrs);
   assert.equal(new Set(marks.map((m) => m.d)).size, 4);
-  assert.equal(new Set(marks.map((m) => m.fill)).size, 4);
 
   for (const suit of SUITS) {
     for (const rank of [11, 12, 13]) {
@@ -167,6 +205,58 @@ test('the four suits differ in shape and colour, and court cards have pixel hero
       assert.match(svg, /shape-rendering="crispEdges"/);
     }
   }
+});
+
+test('hearts and diamonds share one red, clubs and spades share one dark colour', () => {
+  const red = parts(cardFaceSvg({ suit: 'hearts', rank: 2 }), 'corner-suit')[0].attrs.fill;
+  const dark = parts(cardFaceSvg({ suit: 'clubs', rank: 2 }), 'corner-suit')[0].attrs.fill;
+  assert.notEqual(red, dark);
+
+  for (const suit of SUITS) {
+    const expected = suit === 'hearts' || suit === 'diamonds' ? red : dark;
+    for (const rank of RANKS) {
+      const svg = cardFaceSvg({ suit, rank });
+      assert.equal(parts(svg, 'rank')[0].attrs.fill, expected, `${NAMES[rank - 1]} of ${suit} rank`);
+      assert.equal(parts(svg, 'corner-suit')[0].attrs.fill, expected, `${NAMES[rank - 1]} of ${suit} suit`);
+      for (const pip of parts(svg, 'pip')) {
+        assert.equal(pip.attrs.fill, expected, `${NAMES[rank - 1]} of ${suit} pip`);
+      }
+    }
+  }
+});
+
+test('the two suit colours differ strongly in contrast and hue', () => {
+  const red = parts(cardFaceSvg({ suit: 'hearts', rank: 2 }), 'corner-suit')[0].attrs.fill;
+  const dark = parts(cardFaceSvg({ suit: 'clubs', rank: 2 }), 'corner-suit')[0].attrs.fill;
+  const redHue = hue(red);
+  const darkLuminance = luminance(dark);
+
+  assert.ok(contrastRatio(red, dark) >= 3, `red/dark contrast is ${contrastRatio(red, dark)}`);
+  assert.ok(hueDistance(red, dark) >= 90, `red/dark hue distance is ${hueDistance(red, dark)}`);
+  assert.ok(redHue <= 20 || redHue >= 340, `the red pair is a clear red (hue ${redHue})`);
+  assert.ok(darkLuminance <= 0.05, `the dark pair is very dark (luminance ${darkLuminance})`);
+  assert.ok(contrastRatio(red, '#fff6d8') >= 4.5, 'red stands out on the card paper');
+  assert.ok(contrastRatio(dark, '#fff6d8') >= 4.5, 'dark stands out on the card paper');
+});
+
+test('the retired four-colour suit palette is gone', () => {
+  const retired = [
+    '#cf2d78', '#ff8bb8', '#86184c',
+    '#168447', '#6fe18c', '#0a532d',
+    '#24428f', '#8ea9ff', '#12265f',
+    '#ff7786', '#81152b',
+  ];
+  for (const { suit, rank, svg } of deck) {
+    for (const colour of retired) {
+      assert.ok(!svg.toLowerCase().includes(colour), `${NAMES[rank - 1]} of ${suit} still uses ${colour}`);
+    }
+  }
+});
+
+test('number-card frames are the same for every suit', () => {
+  const frame = (suit) => cardFaceSvg({ suit, rank: 5 }).match(/<g data-part="frame"[^>]*>[\s\S]*?<\/g>/)[0];
+  const reference = frame('hearts');
+  for (const suit of SUITS) assert.equal(frame(suit), reference, suit);
 });
 
 test('bad cards are refused', () => {
