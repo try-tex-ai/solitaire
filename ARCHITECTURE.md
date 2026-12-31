@@ -84,6 +84,69 @@ to a random seed so the game still deals. The page never runs the solver. `?seed
 address and any seed passed to `game.newGame` or `store.newGame` still deal exactly that game,
 which may not be winnable.
 
+## Win celebrations: `src/celebration/`, `js/animations/`
+
+| File | Exports |
+| --- | --- |
+| `src/celebration/registry.js` | `CELEBRATIONS`: the list of `{ id, name, start }`, first `classic` / `Classic cascade`; today also `fireworks`, `dominoes`, `whirlwind` and `flock` |
+| `js/animations/choice.js` | `SURPRISE`, `SURPRISE_NAME`, `LAST_CELEBRATION_KEY`, `celebrationChoices()`, `isValidCelebrationChoice()`, `normalizeCelebrationChoice()`, `pickCelebration()`, `createCelebrationChooser()` |
+
+Every celebration has the same interface as `startCelebration` in `src/celebration/celebration.js`:
+`startCelebration({ container, cards, origins, reducedMotion, onDone, drawCard, drawCardBack })`
+returns `{ stop() }`. To add one, import its start function in `src/celebration/registry.js` and
+add one line to `CELEBRATIONS` with an `id`, a player-facing `name` and its `start` function. The
+settings panel lists the registry, so no other change is needed.
+
+On a win, `js/animations/index.js` asks the chooser for a celebration. The settings value
+`celebration` is `'surprise'` (the default; an unknown saved id falls back to it) or a celebration
+id. A named choice always plays itself. Surprise me picks at random and never repeats the last
+celebration while the list has more than one entry; the last id is kept in `localStorage` under
+`solitaire.lastCelebration` (with an in-memory fallback when storage is blocked), so it holds
+across reloads. A list of one always plays its only entry. Preview uses the same chooser.
+
+The settings panel's Preview button closes the panel and calls `game.animations.preview()`, which
+plays the chosen celebration over the table and returns `{ stop() }` or `null`. It does not touch
+the store, score, timer or statistics and never shows the win message. Any change to the game
+stops a preview; if the game was already won, the win message comes back after the preview ends.
+
+`js/animations/index.js` supplies `drawCard` and `drawCardBack` from the active theme, clearing and
+reloading its image cache whenever the theme changes. A theme switch also stops a running preview
+or celebration so no old-theme canvas art stays on screen.
+
+## Themes: `js/themes/`, `assets/themes/`
+
+| File | Exports |
+| --- | --- |
+| `js/themes/registry.js` | `DEFAULT_THEME` (`'classic'`), `THEMES`, `themeById()`, `isValidThemeId()`, `normalizeThemeId()` |
+| `js/themes/index.js` | `themeAssetUrl()`, `createThemeManager()`, `installThemes()` |
+| `js/themes/boot.js` | A classic script in `<head>`; applies the saved `data-theme` and starts its stylesheet before first paint |
+
+`THEMES` is the one list of `{ id, name, swatch }` entries, starting with `classic` /
+`Classic`. Classic is built into `css/` and has no folder. Every other entry's folder is
+`assets/themes/<id>/` with `theme.css` and `cards.js`; the latter exports
+`cardFaceSvg({ suit, rank })` and `cardBackSvg()` just like `assets/cards/card-art.js`. Every rule
+in a theme's `theme.css` starts with `:root[data-theme="<id>"]`. Adding a theme means creating
+those two files and adding one short entry to `THEMES`.
+
+The active theme is `data-theme="<id>"` on `<html>`. `installThemes()` runs before settings and the
+renderer, normalizes the saved `theme` setting, loads the theme's CSS and cards only when needed,
+and commits the attribute and art together. Unknown ids, blocked storage and load failures fall
+back to `classic`; the settings panel shows the effective theme and saves the fallback. A sequence
+token discards a slow load after a newer choice. `createThemeManager()` accepts fake roots and
+loaders so the loading rules run in Node tests.
+
+`game.theme` exposes `id`, `entry`, `art`, `apply(id)` → `{ id, requested, ok, changed?, fallback?, stale? }`
+and `onChange(fn)` → unsubscribe. The renderer redraws every card face and back in place on a
+theme change without replacing card elements or touching the store. The animations module clears
+its preloaded images and rebuilds them for the new art. The settings panel lists the registry
+with visual swatches and persists `theme` in `solitaire.settings`; the Theme group stays hidden
+until the registry lists at least two themes.
+
+The colours and style hooks for themes are the custom properties on `:root` in `css/base.css`
+(listed in README.md). A theme can also override component rules with
+`:root[data-theme="<id>"] <selector>`. Layout variables set by JavaScript (card sizes, steps, fan
+and pile indices) remain owned by the renderer.
+
 ## Store: `js/store.js`
 
 `createStore()` gives an empty store: `getState()` is `null` until the first game.
@@ -123,15 +186,16 @@ On an undo, `change.state` is the state before `change.move` and `change.previou
 | `game.slots` | `{ history, settings, score }`: places in the toolbar | main |
 | `game.announce(text)` | shows one sentence in the status line, which screen readers read out. Every change clears it | main |
 | `game.newGame({ seed, drawCount })` | deals; both are optional: without a seed it picks a proven winnable seed for the draw setting (recent ones avoided), without `drawCount` it uses the setting | main |
-| `game.settings` | `get(name)`, `set(name, value)`; `drawCount` is the one setting so far | (f) |
+| `game.theme` | `id`, `entry`, `art`, `apply(id)`, `onChange(fn)` | themes |
+| `game.settings` | `get(name)`, `set(name, value)`; `drawCount` (`1` or `3`), `celebration` (`'surprise'` or an id) and `theme` (an id, default `'classic'`) | (f) |
 | `game.renderer` | `render(state)`, `cardElement(cardId)`, `pileElement(pileId)` | (b) |
-| `game.animations` | `beforeRender(change)`, `afterRender(change)` | (e) |
+| `game.animations` | `beforeRender(change)`, `afterRender(change)`, `preview()` → `{ stop() }` or `null` | (e) |
 | `game.history` | `undo()`, `redo()`, `canUndo()`, `canRedo()`, `snapshot()`, `restore(data)` | (c) |
 | `game.score` | `get()` → `{ score, moves, seconds }`, `snapshot()`, `restore(data)` | (d) |
 | `game.persistence` | `resume()` → `true` when a saved game was put in place | (f) |
 | `game.input` | `{ selection }` | (a) |
 
-They are installed in the order settings, renderer, animations, history, score, persistence, input.
+They are installed in the order theme, settings, renderer, animations, history, score, persistence, input.
 **An install function may only use fields above its own**, but event handlers and subscribers can
 use all of them, as they run later. The first game starts after everything is installed, so each
 piece hears its `new` or `load`.
@@ -144,9 +208,10 @@ On each change the order is: clear the status line, `animations.beforeRender`, `
 
 ## The page
 
-`index.html` holds the toolbar with its slots, `#board` and `#status`, and already links every CSS
-file. A piece fills its slot from its own module. For a dialog or overlay, append an element to
-`document.body` from your module. So you should not need to edit `index.html` or `main.js`.
+`index.html` holds the toolbar with its slots, `#board` and `#status`, links every base CSS file,
+and runs `js/themes/boot.js` before the body. A piece fills its slot from its own module. For a
+dialog or overlay, append an element to `document.body` from your module. So you should not need
+to edit `index.html` or `main.js`.
 
 `js/render/board.js` builds this once:
 
@@ -184,11 +249,14 @@ Two parts are made apart from the pieces, in folders of their own: the card artw
 (with `tests/card-art.test.js`) and the win celebration in `src/celebration/` (with
 `tests/celebration.test.js`). They use the same suits and ranks. Leave their files alone, and wire them in here:
 
-- Artwork: in `js/render/card-view.js`, put `cardFaceSvg({ suit, rank })` and `cardBackSvg()` in place of the
-  simple drawing in `createCardElement`.
-- Celebration: in `js/animations/index.js`, call `startCelebration({ container, cards, origins, reducedMotion, onDone })`
-  where the win message is, and `stop()` when the next change comes. It wants `origins` in the order
-  clubs, diamonds, hearts, spades, but here any suit may be on any foundation, so sort them by the suit of each pile.
+- Artwork: `assets/cards/card-art.js` is the Classic theme's art; `js/render/card-view.js` draws
+  whichever theme is active and redraws the same card elements in place when it changes.
+- Celebration: `src/celebration/registry.js` lists the celebrations (Classic cascade, Fireworks,
+  Dominoes, Whirlwind and Flock);
+  `js/animations/index.js` picks one through `js/animations/choice.js` and starts it where the win
+  message is, and stops it when the next change comes. It wants `origins` in the order clubs,
+  diamonds, hearts, spades, but here any suit may be on any foundation, so sort them by the suit of
+  each pile. `js/persistence/settings.js` adds the "Win celebration" choice and the Preview button.
 
 Stay in your own files. Add new files beside them as you need. Every stub says what is left to do.
 
@@ -200,6 +268,7 @@ Stay in your own files. Add new files beside them as you need. Every stub says w
 | **(d)** Score, move count, timer | `js/score/index.js`, `score.js`; `css/score.css` | Counts moves. Score and seconds stay 0. |
 | **(e)** Animations, win celebration | `js/animations/index.js`; `css/animations.css` | A win is a sentence in the status line. |
 | **(f)** Saving, settings, statistics | `js/persistence/index.js`, `storage.js`, `settings.js`, `saved-game.js`, `stats.js`; `css/settings.css` | The draw setting works and is kept. `saved-game.js` and `stats.js` do nothing. |
+| **Themes** | `js/themes/registry.js`, `index.js`, `boot.js`; `assets/themes/<id>/` | Theme registry, lazy loader and Settings previews; Classic is built in. |
 | Shared | `index.html`, `js/main.js`, `js/store.js`, `js/rules/`, `scripts/serve.js`, `package.json`, `tests/` | Change as little as you can, and say so in the pull request. |
 
 Where pieces meet:
@@ -214,7 +283,9 @@ Where pieces meet:
 - **(d) and (f)**: call `restore(data)` *after* `store.replace(state, { cause: 'load' })`, for history
   and score alike, because `load` resets both.
 - **(e) and (f)**: a win is a change with cause `'move'` whose state passes `isWon`. After an undo
-  the same game can be won again.
+  the same game can be won again. The "Win celebration" choice is part of `solitaire.settings`; the
+  last celebration played is kept under `solitaire.lastCelebration`. The Preview button calls
+  `game.animations.preview()` without changing the store, score, timer or statistics.
 
 ## Tests
 

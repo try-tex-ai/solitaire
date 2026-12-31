@@ -9,6 +9,7 @@ import { installHistory } from './history/index.js';
 import { installScore } from './score/index.js';
 import { installInput } from './input/index.js';
 import { pickSeed } from './deals/pick.js';
+import { installThemes } from './themes/index.js';
 
 const byId = (id) => document.getElementById(id);
 
@@ -30,8 +31,9 @@ const game = {
   },
 };
 
+game.theme = await installThemes();
 game.settings = installSettings(game);
-game.renderer = createRenderer(game.board);
+game.renderer = createRenderer(game.board, { theme: game.theme });
 game.animations = installAnimations(game);
 
 // The first subscriber, so the page is up to date before any other piece hears of a change.

@@ -4,7 +4,7 @@
   z-index: 3;
   box-shadow:
     0 0 0 4px var(--highlight),
-    0 0 18px 4px rgb(255 211 77 / 75%);
+    0 0 18px 4px var(--hint-glow);
 }
 
 .pile.is-hint-source,
@@ -19,7 +19,7 @@
   inset: -4px;
   z-index: 4;
   border: 4px solid var(--highlight);
-  border-radius: calc(var(--card-w) * .12);
+  border-radius: calc(var(--card-w) * var(--hint-radius-factor));
   pointer-events: none;
   animation: hint-pulse 900ms ease-in-out infinite alternate;
 }

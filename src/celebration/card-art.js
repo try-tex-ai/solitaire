@@ -83,3 +83,20 @@ export function drawCard(ctx, card, width, height) {
   ctx.restore();
   drawSuit(ctx, card.suit, width / 2, height / 2, width * 0.46);
 }
+
+/** The default drawCardBack: fills the box from 0, 0 to width, height. */
+export function drawCardBack(ctx, width, height) {
+  roundedRect(ctx, 0, 0, width, height, width * 0.09);
+  ctx.fillStyle = '#1f3b63';
+  ctx.fill();
+  ctx.save();
+  roundedRect(ctx, width * 0.09, height * 0.065, width * 0.82, height * 0.87, width * 0.045);
+  ctx.strokeStyle = '#f1dfb4';
+  ctx.lineWidth = Math.max(1, width * 0.025);
+  ctx.stroke();
+  ctx.restore();
+  ctx.fillStyle = '#f6c453';
+  ctx.beginPath();
+  ctx.arc(width / 2, height / 2, width * 0.15, 0, Math.PI * 2);
+  ctx.fill();
+}

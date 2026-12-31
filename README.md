@@ -73,6 +73,80 @@ The move count goes up for every move, including draws and turning the waste ove
 timer starts with the first move, pauses while the tab is hidden, and stops when the game
 is won. Undo takes back the score and move of the undone move, and redo puts them back.
 
+## Win celebrations
+
+Winning plays a short celebration of the cards over the table. In **Settings**, under **Win
+celebration**, pick **Surprise me** (the default) or one celebration by name. Surprise me picks at
+random without repeating the last one when there is more than one, and remembers the last one
+across reloads. The named choice is remembered between visits. **Preview** plays the chosen
+celebration straight away without changing the game, score, moves, timer or statistics. Classic
+cascade, Fireworks, Dominoes, Whirlwind and Flock are the celebrations available today. A click, tap or
+Escape ends any celebration. There is no sound.
+
+## Themes
+
+Classic is the default and is the look built into `css/base.css`. It has no folder. In **Settings**,
+under **Theme**, the other themes are shown as small visual previews; choosing one applies it at
+once, even in the middle of a game, without changing the game. The choice is remembered between
+visits. The Theme group is hidden while Classic is the only theme, and appears once
+`js/themes/registry.js` lists at least two themes. The active theme is the
+`data-theme="<id>"` attribute on the `<html>` element.
+
+A theme lives in `assets/themes/<id>/` and has two required files:
+
+- `theme.css`: every rule starts with `:root[data-theme="<id>"]`, so it changes nothing while
+  another theme is on. It may use other local files in the same folder with relative URLs.
+- `cards.js`: an ES module exporting `cardFaceSvg({ suit, rank })` and `cardBackSvg()`, with the
+  same interface and return value as `assets/cards/card-art.js` (a complete SVG string; invalid
+  cards throw `RangeError`).
+
+To add a theme:
+
+1. Make `assets/themes/<id>/theme.css` and `assets/themes/<id>/cards.js`.
+2. Add one short entry to `THEMES` in `js/themes/registry.js`:
+
+```js
+{ id: 'neon', name: 'Neon', swatch: { table: '#080818', card: '#f4fbff', ink: '#18f0ff', back: '#7a2cff' } },
+```
+
+That is all. The registry drives the settings previews, lazy loading, the active card art and the
+fallback. The id must match the folder name and contain only lowercase letters, digits and hyphens.
+`theme.css` and `cards.js` are loaded only when the theme is chosen or restored.
+
+An unknown saved id, a theme whose CSS or cards fail to load, blocked storage and old saved
+settings all fall back to Classic. A tiny synchronous script in `<head>` applies the saved theme
+before first paint, and the game waits for its card art before drawing the board.
+
+### Theme hooks
+
+The CSS custom properties in `:root` in `css/base.css` are the supported colour and style hooks:
+
+- **Table and toolbar:** `--felt`, `--felt-light`, `--felt-dark`, `--rail`, `--rail-light`,
+  `--ink-on-felt`, `--ink-muted`, `--highlight`, `--title-ink`, `--title-shadow`,
+  `--table-background`, `--toolbar-background`, `--toolbar-border`, `--toolbar-shadow`.
+- **Typography and controls:** `--font-body`, `--font-display`, `--control-background`,
+  `--control-border`, `--control-shadow`, `--control-active-shadow`, `--control-hover`,
+  `--control-hover-border`, `--option-background`.
+- **Slots:** `--slot-border`, `--slot-background`, `--slot-shadow`, `--slot-ink`, `--slot-font`,
+  `--recycle-border`, `--recycle-background`, `--recycle-background-hover`.
+- **Cards and feedback:** `--card-paper`, `--card-shadow`, `--card-radius-factor`,
+  `--drop-radius-factor`, `--hint-radius-factor`, `--drop-glow`, `--drop-hover-ring`,
+  `--drop-hover-glow`, `--hint-glow`, `--win-shadow`, `--highlight-ink`.
+- **Panels:** `--panel-scheme`, `--panel-background`, `--panel-ink`, `--panel-backdrop`,
+  `--panel-shadow`, `--panel-border`, `--panel-button-background`, `--panel-button-ink`,
+  `--panel-button-background-hover`, `--panel-danger-background`,
+  `--panel-danger-background-hover`, `--panel-focus`, `--panel-choice-hover`, `--panel-note`,
+  `--confirm-border`, `--confirm-background`, `--confirm-ink`.
+
+A theme can override any component rule with `:root[data-theme="<id>"] <selector>` as well. Do not
+override the layout variables that JavaScript sets (`--card-w`, `--card-h`, `--gap`, `--step-down`,
+`--step-up`, `--down`, `--up`, `--fan`, `--fan-step`).
+
+The `swatch` in the registry has four colours: `table`, `card`, `ink` and `back`.
+`cardFaceSvg` and `cardBackSvg` provide the board, dragged and animated cards. Win celebrations
+receive the active art as `drawCard(ctx, card, width, height)` and
+`drawCardBack(ctx, width, height)`, both already preloaded.
+
 ## Run it locally
 
 You need [Node](https://nodejs.org) 22 or later. Browsers do not load JavaScript modules from

@@ -1,14 +1,12 @@
 // PIECE (b): what one card looks like. Styled by css/cards.css.
 import { cardName, colorOf } from '../rules/cards.js';
-import { cardBackSvg, cardFaceSvg } from '../../assets/cards/card-art.js';
-
-let backMarkup;
+import * as classicArt from '../../assets/cards/card-art.js';
 
 /**
  * Make the element for a card, once. It must keep class "card" and data-card.
  * The SVG is drawn once here; rendering only switches the face and back with CSS.
  */
-export function createCardElement(card) {
+export function createCardElement(card, art = classicArt, backMarkup = art.cardBackSvg()) {
   const el = document.createElement('div');
   el.className = `card ${colorOf(card)}`;
   el.dataset.card = card.id;
@@ -17,17 +15,24 @@ export function createCardElement(card) {
   const face = document.createElement('div');
   face.className = 'card-face';
   face.setAttribute('aria-hidden', 'true');
-  face.innerHTML = cardFaceSvg({ suit: card.suit, rank: card.rank });
+  face.innerHTML = art.cardFaceSvg({ suit: card.suit, rank: card.rank });
 
   const back = document.createElement('div');
   back.className = 'card-back';
   back.setAttribute('aria-hidden', 'true');
-  backMarkup ??= cardBackSvg();
   back.innerHTML = backMarkup;
 
   el.append(face, back);
   el.setAttribute('aria-label', card.faceUp ? cardName(card) : 'Face-down card');
   return el;
+}
+
+/** Redraw a card's face and back in place when the theme changes. */
+export function redrawCardElement(el, card, art, backMarkup = art.cardBackSvg()) {
+  const face = el.querySelector('.card-face');
+  const back = el.querySelector('.card-back');
+  if (face) face.innerHTML = art.cardFaceSvg({ suit: card.suit, rank: card.rank });
+  if (back) back.innerHTML = backMarkup;
 }
 
 /** Bring the element up to date with the card. Called on every render; never redraws it. */
