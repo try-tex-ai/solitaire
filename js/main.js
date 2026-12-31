@@ -8,6 +8,7 @@ import { installAnimations } from './animations/index.js';
 import { installHistory } from './history/index.js';
 import { installScore } from './score/index.js';
 import { installInput } from './input/index.js';
+import { installFinish } from './finish/index.js';
 import { pickSeed } from './deals/pick.js';
 
 const byId = (id) => document.getElementById(id);
@@ -46,6 +47,7 @@ game.history = installHistory(game);
 game.score = installScore(game);
 game.persistence = installPersistence(game);
 game.input = installInput(game);
+game.finish = installFinish(game);
 
 byId('new-game').addEventListener('click', () => game.newGame());
 

@@ -1,0 +1,46 @@
+/* Auto-finish: a floating Finish button that does not move the board or crowd the toolbar. */
+.finish-button {
+  position: fixed;
+  right: max(16px, env(safe-area-inset-right));
+  bottom: max(16px, env(safe-area-inset-bottom));
+  z-index: 500;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 22px;
+  border: 2px solid var(--highlight);
+  border-radius: 999px;
+  background: var(--highlight);
+  color: #1c2a30;
+  font-weight: 700;
+  font-size: 1rem;
+  box-shadow: 0 6px 20px rgb(0 0 0 / 38%);
+  animation: finish-in 180ms ease-out;
+}
+
+.finish-button[hidden] { display: none; }
+
+.finish-button:hover:not(:disabled) {
+  background: #ffe27a;
+  border-color: #fff3c2;
+}
+
+.finish-button:disabled {
+  opacity: .85;
+  cursor: progress;
+}
+
+.finish-button:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+}
+
+@keyframes finish-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .finish-button { animation: none; }
+}
