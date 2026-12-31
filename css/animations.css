@@ -1,1 +1,60 @@
 /* PIECE (e): card animations and the win celebration. */
+
+/* Covers the table below the toolbar while the cards fly, so the toolbar stays usable. */
+.celebration-layer {
+  position: fixed;
+  inset: 0 0 0 0;
+  z-index: 1000;
+}
+
+.win-message {
+  position: fixed;
+  left: 50%;
+  bottom: max(18px, env(safe-area-inset-bottom));
+  z-index: 1100;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  padding: 16px 24px 18px;
+  border: 2px solid var(--highlight);
+  border-radius: 14px;
+  background: var(--felt-dark);
+  color: var(--ink-on-felt);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 45%);
+  text-align: center;
+  transform: translateX(-50%);
+  animation: win-message-in 220ms ease-out;
+}
+
+.win-message h2 {
+  margin: 0;
+  color: var(--highlight);
+  font-size: 1.35rem;
+}
+
+.win-message p {
+  margin: 0;
+}
+
+.win-message button {
+  min-width: 9em;
+  border-color: transparent;
+  background: var(--highlight);
+  color: #1c2a30;
+  font-weight: 700;
+}
+
+@keyframes win-message-in {
+  from { opacity: 0; transform: translate(-50%, 14px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .win-message { animation: none; }
+}
+
+/* A card in flight must not swallow clicks meant for the pile it crosses. */
+.card.is-animating { pointer-events: none; }
