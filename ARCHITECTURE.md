@@ -81,9 +81,10 @@ stock or waste.
 whole run takes about three seconds (`FINISH_TIMING`), or steps without delay under reduced
 motion. Every step is an ordinary move, so history, score, moves, timer, statistics and saves
 see each card separately. A store change that is not the runner's own move stops it cleanly.
-The button and the `A` key live in `js/finish/index.js`; the button sits below the board in the
-page flow so it can never cover a card, hidden unless `canFinish`, disabled while running, and
-hidden again when the position no longer applies. Its colours use the theme custom properties
+The button and the `A` key live in `js/finish/index.js`; the button sits in the toolbar in the
+title's place, out of flow over the `.toolbar-title` box so it never shifts the controls, grows
+the toolbar, moves the board or covers a card, hidden unless `canFinish`, disabled while
+running, and hidden again when the position no longer applies. Its colours use the theme custom properties
 (`--highlight`, `--highlight-ink`, `--win-shadow`, `--drop-hover-ring`). Pressing it (or `A`)
 twice does nothing extra. A click on the table, Escape, Undo or New game stops the run. Each
 card is its own undo step: Undo during the run stops it and takes back the last card, and
@@ -287,7 +288,18 @@ What other pieces may rely on, and piece (b) must keep:
 - CSS variables on cards: `--down` and `--up` (face-down and face-up cards under it in its column)
   and `--fan` (0 to 2, its place in the spread waste). On columns `--down` and `--up` count
   the cards under the top one. `css/table.css` works out positions from them.
-- `--card-w` and `--card-h` are set on `#board`.
+- `--card-w` and `--card-h` are set on `#board`. `js/render/layout.js` decides the card size,
+  the gap and each column's steps. A normal position keeps the classic card size and default
+  steps. A long column closes its face-down cards first (to `MIN_DOWN_STEP`, a thin sliver),
+  then its face-up cards down to `MIN_UP_STEP` (the top fifth, never less). If even that is
+  too tall, the whole board shrinks just enough to fit, never below `MIN_SHRINK_CARD_W`
+  (60px wide). The scale only shrinks within a deal, so a column opening or closing does not
+  make the board bounce; a new deal, window resize or theme change resets it. Boards already
+  using cards 60px wide or narrower (phones) keep their layout and may still scroll.
+- `updateLayout` measures the real toolbar, table padding, top-row gap and a one-line status
+  message in the active theme, taking `scrollY` into account so a scrolled column keeps its
+  steps. A toolbar height change, such as a control being added there, is picked up by a
+  `ResizeObserver`.
 - The renderer leaves classes and styles it does not know alone. So `is-selected` belongs to
   (a), and `style.transform` may be used by (a) while dragging and by (e) while animating. Whoever sets
   one must clear it.
@@ -318,7 +330,7 @@ Stay in your own files. Add new files beside them as you need.
 | Piece | Files | Now |
 | --- | --- | --- |
 | **(a)** Drag and drop, touch, keyboard | `js/input/index.js`, `click.js`, `click-logic.js`, `selection.js`, `drag.js`, `keyboard.js`; `css/input.css`; `tests/click-logic.test.js` | Click, drag, touch and keyboard moves work. |
-| **(b)** Card faces, backs, table, responsive layout | `js/render/board.js`, `card-view.js`; `css/table.css`, `css/cards.css`, `css/base.css` | Card art, table and responsive layout work; a theme change redraws in place. |
+| **(b)** Card faces, backs, table, responsive layout | `js/render/board.js`, `card-view.js`, `layout.js`; `css/table.css`, `css/cards.css`, `css/base.css`; `tests/layout.test.js` | Card art, table and responsive layout work; a theme change redraws in place. Long columns fit the window, with cards shrinking only when no tight column steps can fit them. |
 | **(c)** Undo, redo, hints | `js/history/index.js`, `history.js`, `hints.js`; `css/history.css` | Undo, redo and hints work. |
 | **(d)** Score, move count, timer | `js/score/index.js`, `score.js`; `css/score.css` | Score, move count and timer work. |
 | **(e)** Animations, win celebration | `js/animations/index.js`, `foundations.js`; `css/animations.css` | Card animations, the celebration chooser, Preview and foundations that empty as cards leave work. |
