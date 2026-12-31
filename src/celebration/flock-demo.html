@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Flock — win celebration demo</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; height: 100vh; height: 100dvh; display: flex; flex-direction: column;
+    background: #14323a; color: #f4f1e6; font: 16px/1.4 system-ui, sans-serif; }
+  .controls { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; padding: 10px 14px; }
+  button { font: inherit; padding: 8px 16px; min-height: 44px; border: 0; border-radius: 8px;
+    background: #f6c453; color: #1c2a30; cursor: pointer; font-weight: 700; }
+  button:disabled { opacity: .6; cursor: default; }
+  label { display: inline-flex; gap: 6px; align-items: center; min-height: 44px; }
+  #table { flex: 1; min-height: 0; padding: 16px; overflow: hidden; background: #1f5c56; }
+  #piles { display: flex; justify-content: flex-end; gap: 2%; }
+  .pile { width: clamp(44px, 12%, 96px); aspect-ratio: 5 / 7; border: 2px solid #ffffff55;
+    border-radius: 8px; background: #0000001f; }
+  .pile::after { content: "A"; display: grid; place-items: center; height: 100%; color: #ffffff80;
+    font: 700 clamp(18px, 4vw, 32px)/1 Georgia, serif; }
+</style>
+</head>
+<body>
+<div class="controls">
+  <button id="play" type="button">Play</button>
+  <label><input id="reduced" type="checkbox"> Reduced motion</label>
+  <span id="status" role="status">Ready</span>
+</div>
+<main id="table">
+  <div id="piles">
+    <div class="pile"></div><div class="pile"></div><div class="pile"></div><div class="pile"></div>
+  </div>
+</main>
+<script type="module">
+  import { startCelebration } from './flock.js';
+  import { drawCard as drawSimpleCard } from './card-art.js';
+  import { cardFaceSvg } from '../../assets/cards/card-art.js';
+
+  const table = document.getElementById('table');
+  const reduced = document.getElementById('reduced');
+  const status = document.getElementById('status');
+  const play = document.getElementById('play');
+  reduced.checked = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const suits = ['clubs', 'diamonds', 'hearts', 'spades'];
+  const cards = suits.flatMap((suit) =>
+    Array.from({ length: 13 }, (_, i) => ({ suit, rank: i + 1 })));
+
+  const art = new Map();
+  for (const card of cards) {
+    const image = new Image();
+    image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(cardFaceSvg(card))}`;
+    art.set(`${card.suit}-${card.rank}`, image);
+  }
+  const ready = Promise.all([...art.values()].map((image) => image.decode().catch(() => {})));
+
+  function drawCard(ctx, card, width, height) {
+    const image = art.get(`${card.suit}-${card.rank}`);
+    if (image?.complete && image.naturalWidth > 0) {
+      ctx.drawImage(image, 0, 0, width, height);
+    } else {
+      drawSimpleCard(ctx, card, width, height);
+    }
+  }
+
+  let done = 0;
+  play.addEventListener('click', async () => {
+    await ready;
+    const box = table.getBoundingClientRect();
+    const origins = [...document.querySelectorAll('.pile')].map((pile) => {
+      const r = pile.getBoundingClientRect();
+      return { x: r.left - box.left, y: r.top - box.top, width: r.width, height: r.height };
+    });
+    startCelebration({
+      container: table,
+      cards,
+      origins,
+      reducedMotion: reduced.checked,
+      drawCard,
+      onDone: () => { done += 1; status.textContent = `Finished (${done})`; },
+    });
+    status.textContent = 'Playing: click, tap or press Escape to stop';
+  });
+</script>
+</body>
+</html>
