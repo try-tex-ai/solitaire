@@ -1,0 +1,194 @@
+# Architecture
+
+```
+player -> js/input -> store.dispatch(move) -> js/rules -> new state
+                                                             |
+page <- js/render <- main.js <- store tells its subscribers <-
+```
+
+- `js/rules/` and `js/store.js` never touch the page. A test checks this.
+- Input never draws the cards, and rendering never reads input or decides a rule.
+- State changes only through the store.
+- Everything is an ES module with relative paths, because the site is served under `/solitaire/`.
+
+## State
+
+Plain data that survives `JSON.stringify`. The store freezes it deeply.
+
+```js
+{
+  version: 1,           // STATE_VERSION in js/rules/deal.js
+  seed: 123,            // whole number, 0 to 4294967295
+  drawCount: 1,         // 1 or 3, fixed for the whole game
+  stock: [Card],        // face down
+  waste: [Card],        // face up
+  foundations: [[Card], [Card], [Card], [Card]],   // any suit may start any foundation
+  tableau: [[Card], /* 7 columns */],
+}
+Card = { id: 'H12', suit: 'H', rank: 12, faceUp: true }   // suit S H D C; rank 1 (ace) to 13 (king)
+```
+
+**In every pile the last card is the top one**: the next to be drawn, or the one that can be played.
+
+Piles have ids: `stock`, `waste`, `foundation-0` to `foundation-3`, `tableau-0` to `tableau-6`.
+
+Score, move count, time and history are not in the state. Their own modules keep them.
+
+## Moves
+
+```js
+{ type: 'draw' }        // takes drawCount cards, or what is left; the last one drawn is on top
+{ type: 'recycle' }     // the stock is empty: turn the waste over. No limit
+{ type: 'move', from: 'tableau-2', to: 'foundation-0', count: 1 }   // the top `count` cards
+```
+
+- `count` is always needed. It is above 1 only between columns.
+- Turning over the exposed card is part of the move, not a move of its own.
+- A foundation card may go back to a column, but not to another foundation.
+- Once the game is won, no move is legal. Undo still works.
+
+## Rules: `js/rules/`
+
+| File | Exports |
+| --- | --- |
+| `cards.js` | `SUITS`, `RANKS`, `createDeck()`, `shuffle(cards, seed)`, `createRandom(seed)`, `colorOf(card)` → `'red'`/`'black'`, `cardName(card)` → `'Queen of Hearts'` |
+| `piles.js` | `PILES`, `FOUNDATIONS`, `TABLEAUS` (ids), `isPile(id)`, `pileKind(id)`, `getPile(state, id)`, `withPiles(state, { [id]: cards })` |
+| `deal.js` | `deal({ seed, drawCount = 1 })`, `STATE_VERSION` |
+| `moves.js` | `whyIllegal(state, move)` → sentence or `null`, `isLegalMove(state, move)`, `legalMoves(state)`, `applyMove(state, move)` → new state, `turnedOverCard(state, move)` → card or `null` |
+| `win.js` | `isWon(state)` |
+| `validate.js` | `stateProblems(state)` → list of what is wrong, empty when sound |
+
+None of them changes what it is given. `whyIllegal`, `isLegalMove` and `stateProblems` accept any
+nonsense without throwing. `applyMove` throws on an illegal move. `turnedOverCard` wants the
+state *before* a legal move. `legalMoves` includes moves that do not help.
+
+## Store: `js/store.js`
+
+`createStore()` gives an empty store: `getState()` is `null` until the first game.
+
+| Method | What it does |
+| --- | --- |
+| `getState()` | The current state, frozen. |
+| `dispatch(move)` | Makes a legal move and returns `{ ok: true }`. Otherwise returns `{ ok: false, reason }`, changes nothing and tells nobody. |
+| `newGame({ seed, drawCount })` | Deals. Most code should call `game.newGame()` instead. |
+| `replace(state, { cause, move })` | Puts a whole state in place. `cause` is `'undo'`, `'redo'` or `'load'`; `move` is the move undone or redone. Keeps the same object. Throws if the state is not sound. |
+| `subscribe(fn)` | Calls `fn(change)` after every change. Returns a function that stops it. |
+
+```js
+change = {
+  cause: 'new' | 'move' | 'undo' | 'redo' | 'load',
+  move,       // the move made, undone or redone; null for 'new' and 'load'
+  state,      // after the change
+  previous,   // before it; null the first time
+}
+```
+
+Subscribers run at once, in the order they subscribed. If one of them changes the state again,
+that change waits until everyone has heard of the first, so use `change.state`, not
+`store.getState()`, for the change you are told of. An error in one subscriber goes to the console
+and does not stop the others.
+
+On an undo, `change.state` is the state before `change.move` and `change.previous` the one after it.
+
+## The `game` object: `js/main.js`
+
+`main.js` makes one `game` object and hands it to each piece's install function.
+
+| Field | What it is | Set by |
+| --- | --- | --- |
+| `game.store` | the store | main |
+| `game.board` | the `#board` element | main |
+| `game.slots` | `{ history, settings, score }`: places in the toolbar | main |
+| `game.announce(text)` | shows one sentence in the status line, which screen readers read out. Every change clears it | main |
+| `game.newGame({ seed, drawCount })` | deals; both are optional: a random seed, and the `drawCount` setting | main |
+| `game.settings` | `get(name)`, `set(name, value)`; `drawCount` is the one setting so far | (f) |
+| `game.renderer` | `render(state)`, `cardElement(cardId)`, `pileElement(pileId)` | (b) |
+| `game.animations` | `beforeRender(change)`, `afterRender(change)` | (e) |
+| `game.history` | `undo()`, `redo()`, `canUndo()`, `canRedo()`, `snapshot()`, `restore(data)` | (c) |
+| `game.score` | `get()` → `{ score, moves, seconds }`, `snapshot()`, `restore(data)` | (d) |
+| `game.persistence` | `resume()` → `true` when a saved game was put in place | (f) |
+| `game.input` | `{ selection }` | (a) |
+
+They are installed in the order settings, renderer, animations, history, score, persistence, input.
+**An install function may only use fields above its own**, but event handlers and subscribers can
+use all of them, as they run later. The first game starts after everything is installed, so each
+piece hears its `new` or `load`.
+
+On each change the order is: clear the status line, `animations.beforeRender`, `renderer.render`,
+`animations.afterRender`, history, score, persistence, input.
+
+`window.solitaire` is the `game` object, for the browser console only. For example
+`solitaire.store.dispatch({ type: 'draw' })`. No module may rely on it.
+
+## The page
+
+`index.html` holds the toolbar with its slots, `#board` and `#status`, and already links every CSS
+file. A piece fills its slot from its own module. For a dialog or overlay, append an element to
+`document.body` from your module. So you should not need to edit `index.html` or `main.js`.
+
+`js/render/board.js` builds this once:
+
+```html
+<div id="board" class="board">
+  <div class="row row-top"> stock, waste, foundation-0 .. foundation-3 </div>
+  <div class="row row-tableau"> tableau-0 .. tableau-6 </div>
+</div>
+
+<div class="pile pile-tableau" data-pile="tableau-2">
+  <div class="card red is-face-up is-top" data-card="H12" data-index="0">...</div>
+</div>
+```
+
+What other pieces may rely on, and piece (b) must keep:
+
+- There is one element per pile and per card for the life of the page. A card's element is **moved**
+  to its new pile, never made again. Moving it makes it lose the keyboard focus.
+- A pile element's children are exactly its cards, bottom first. Put nothing else in there.
+- `data-pile` on piles; `data-card` and `data-index` (its place in the pile, 0 at the bottom) on cards.
+- Classes on cards: `card`, `red` or `black`, `is-face-up` or `is-face-down`, `is-top`.
+  On piles: `pile`, `pile-stock`, `pile-waste`, `pile-foundation`, `pile-tableau`, `is-empty`;
+  and `can-recycle` on the stock.
+- CSS variables on cards: `--down` and `--up` (face-down and face-up cards under it in its column)
+  and `--fan` (0 to 2, its place in the spread waste). On columns `--down` and `--up` count
+  the cards under the top one. `css/table.css` works out positions from them.
+- `--card-w` and `--card-h` are set on `#board`.
+- The renderer leaves classes and styles it does not know alone. So `is-selected` belongs to
+  (a), and `style.transform` may be used by (a) while dragging and by (e) while animating. Whoever sets
+  one must clear it.
+
+## Who owns what
+
+Stay in your own files. Add new files beside them as you need. Every stub says what is left to do.
+
+| Piece | Files | Now |
+| --- | --- | --- |
+| **(a)** Drag and drop, touch, keyboard | `js/input/index.js`, `click.js`, `click-logic.js`, `selection.js`, `drag.js`, `keyboard.js`; `css/input.css`; `test/click-logic.test.js` | Clicking works. `drag.js` and `keyboard.js` are empty. |
+| **(b)** Card faces, backs, table, responsive layout | `js/render/board.js`, `card-view.js`; `css/table.css`, `css/cards.css`, `css/base.css` | Plain cards. |
+| **(c)** Undo, redo, hints | `js/history/index.js`, `history.js`, `hints.js`; `css/history.css` | Undo and redo work. `findHint` returns `null` and has no button. |
+| **(d)** Score, move count, timer | `js/score/index.js`, `score.js`; `css/score.css` | Counts moves. Score and seconds stay 0. |
+| **(e)** Animations, win celebration | `js/animations/index.js`; `css/animations.css` | A win is a sentence in the status line. |
+| **(f)** Saving, settings, statistics | `js/persistence/index.js`, `storage.js`, `settings.js`, `saved-game.js`, `stats.js`; `css/settings.css` | The draw setting works and is kept. `saved-game.js` and `stats.js` do nothing. |
+| Shared | `index.html`, `js/main.js`, `js/store.js`, `js/rules/`, `scripts/serve.js`, `package.json`, `test/` | Change as little as you can, and say so in the pull request. |
+
+Where pieces meet:
+
+- **(a) and (c)**: a hint gives a move; mark its cards through `game.renderer`, with a class of (c)'s
+  own, not `is-selected`. Keys for undo and hint belong to (a), which calls `game.history`.
+- **(a) and (e)**: on a drop, (a) calls `dispatch` first and clears its `style.transform` when that returns.
+  So `beforeRender` measures the cards where they were dropped. The transform is still there in
+  `afterRender`: (e) must clear `style.transform` on the cards before it measures their new places.
+- **(c) and (f)**: `snapshot()` holds one whole state per move, about 3 KB of JSON each, so a
+  long game can take some hundred KB of `localStorage`. `storage.save` returns `false` if it is full.
+- **(d) and (f)**: call `restore(data)` *after* `store.replace(state, { cause: 'load' })`, for history
+  and score alike, because `load` resets both.
+- **(e) and (f)**: a win is a change with cause `'move'` whose state passes `isWon`. After an undo
+  the same game can be won again.
+
+## Tests
+
+`npm test` runs every `test/*.test.js`. Put new tests in a new file. `test/helpers.js` builds positions from text:
+`position({ waste: 'H7', tableau: ['-S6 S8'] })`, where `-` means face down; `assertWhole(state)` checks
+that all 52 cards are there exactly once. `test/random-play.js` plays random games and checks the
+legal moves against a second version of the rules. If you change a rule, change both.
+
+`test/site.test.js` checks that every import and every file in `index.html` exists, in the right case.
