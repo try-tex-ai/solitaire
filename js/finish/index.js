@@ -58,7 +58,10 @@ export function installFinish(game) {
     runner.start();
     sync();
   });
-  document.body.append(button);
+  // Below the board in the page flow: a fixed corner button can cover cards on
+  // short screens or narrow layouts, where the columns reach the bottom edge.
+  const host = game.board?.closest?.('.table') ?? document.querySelector('.table') ?? document.body;
+  host.append(button);
 
   store.subscribe(() => sync());
   sync();

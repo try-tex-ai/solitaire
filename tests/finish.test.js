@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { createStore } from '../js/store.js';
 import { createHistory } from '../js/history/history.js';
 import { installScore } from '../js/score/index.js';
@@ -594,4 +596,14 @@ test('reduced motion steps through all the states without waiting', () => {
   assert.equal(isWon(store.getState()), true);
   assert.equal(score.get().moves, cardsLeft);
   assert.equal(clock.pendingTimeouts(), 0);
+});
+
+test('the Finish button colours come from the theme custom properties', () => {
+  const css = readFileSync(fileURLToPath(new URL('../css/finish.css', import.meta.url)), 'utf8');
+  const rules = css.replace(/\/\*[\s\S]*?\*\//g, '');
+  assert.doesNotMatch(rules, /#[0-9a-f]{3,8}\b/i, 'no fixed hex colours');
+  assert.doesNotMatch(rules, /\brgba?\(/i, 'no fixed rgb colours');
+  for (const name of ['--highlight', '--highlight-ink', '--win-shadow', '--drop-hover-ring']) {
+    assert.match(rules, new RegExp(`var\\(${name}\\)`), name);
+  }
 });

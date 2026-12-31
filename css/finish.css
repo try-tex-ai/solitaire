@@ -1,29 +1,28 @@
-/* Auto-finish: a floating Finish button that does not move the board or crowd the toolbar. */
+/* Auto-finish: a Finish button below the board, never over a card. Colours come from
+   the same theme custom properties as the rest of the page. */
 .finish-button {
-  position: fixed;
-  right: max(16px, env(safe-area-inset-right));
-  bottom: max(16px, env(safe-area-inset-bottom));
-  z-index: 500;
-  display: inline-flex;
+  display: flex;
   align-items: center;
   justify-content: center;
+  width: fit-content;
+  max-width: calc(100vw - 2 * var(--pad));
+  margin: 10px auto 0;
   min-height: 44px;
   padding: 0 22px;
   border: 2px solid var(--highlight);
   border-radius: 999px;
   background: var(--highlight);
-  color: #1c2a30;
+  color: var(--highlight-ink);
   font-weight: 700;
   font-size: 1rem;
-  box-shadow: 0 6px 20px rgb(0 0 0 / 38%);
+  box-shadow: var(--win-shadow);
   animation: finish-in 180ms ease-out;
 }
 
 .finish-button[hidden] { display: none; }
 
 .finish-button:hover:not(:disabled) {
-  background: #ffe27a;
-  border-color: #fff3c2;
+  filter: brightness(1.1);
 }
 
 .finish-button:disabled {
@@ -32,7 +31,7 @@
 }
 
 .finish-button:focus-visible {
-  outline: 3px solid #fff;
+  outline: 3px solid var(--drop-hover-ring);
   outline-offset: 3px;
 }
 

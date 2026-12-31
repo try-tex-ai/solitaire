@@ -81,12 +81,13 @@ stock or waste.
 whole run takes about three seconds (`FINISH_TIMING`), or steps without delay under reduced
 motion. Every step is an ordinary move, so history, score, moves, timer, statistics and saves
 see each card separately. A store change that is not the runner's own move stops it cleanly.
-The button and the `A` key live in `js/finish/index.js`; the button is fixed in the bottom
-corner, hidden unless `canFinish`, disabled while running, and hidden again when the position
-no longer applies. Pressing it (or `A`) twice does nothing extra. A click on the table, Escape,
-Undo or New game stops the run. Each card is its own undo step: Undo during the run stops it
-and takes back the last card, and Undo after the win removes the celebration and returns the
-last card; Redo replays it.
+The button and the `A` key live in `js/finish/index.js`; the button sits below the board in the
+page flow so it can never cover a card, hidden unless `canFinish`, disabled while running, and
+hidden again when the position no longer applies. Its colours use the theme custom properties
+(`--highlight`, `--highlight-ink`, `--win-shadow`, `--drop-hover-ring`). Pressing it (or `A`)
+twice does nothing extra. A click on the table, Escape, Undo or New game stops the run. Each
+card is its own undo step: Undo during the run stops it and takes back the last card, and
+Undo after the win removes the celebration and returns the last card; Redo replays it.
 
 ## Deals: `js/deals/`
 
@@ -284,18 +285,18 @@ Two parts are made apart from the pieces, in folders of their own: the card artw
   diamonds, hearts, spades, but here any suit may be on any foundation, so sort them by the suit of
   each pile. `js/persistence/settings.js` adds the "Win celebration" choice and the Preview button.
 
-Stay in your own files. Add new files beside them as you need. Every stub says what is left to do.
+Stay in your own files. Add new files beside them as you need.
 
 | Piece | Files | Now |
 | --- | --- | --- |
-| **(a)** Drag and drop, touch, keyboard | `js/input/index.js`, `click.js`, `click-logic.js`, `selection.js`, `drag.js`, `keyboard.js`; `css/input.css`; `tests/click-logic.test.js` | Clicking works. `drag.js` and `keyboard.js` are empty. |
-| **(b)** Card faces, backs, table, responsive layout | `js/render/board.js`, `card-view.js`; `css/table.css`, `css/cards.css`, `css/base.css` | Plain cards. |
-| **(c)** Undo, redo, hints | `js/history/index.js`, `history.js`, `hints.js`; `css/history.css` | Undo and redo work. `findHint` returns `null` and has no button. |
-| **(d)** Score, move count, timer | `js/score/index.js`, `score.js`; `css/score.css` | Counts moves. Score and seconds stay 0. |
-| **(e)** Animations, win celebration | `js/animations/index.js`; `css/animations.css` | A win is a sentence in the status line. |
-| **(f)** Saving, settings, statistics | `js/persistence/index.js`, `storage.js`, `settings.js`, `saved-game.js`, `stats.js`; `css/settings.css` | The draw setting works and is kept. `saved-game.js` and `stats.js` do nothing. |
-| **Themes** | `js/themes/registry.js`, `index.js`, `boot.js`; `assets/themes/<id>/` | Theme registry, lazy loader and Settings previews; Classic is built in. |
-| **(g)** Auto-finish | `js/finish/rules.js`, `runner.js`, `index.js`; `css/finish.css`; `tests/finish.test.js` | Works; wired in `js/main.js` and linked in `index.html`. |
+| **(a)** Drag and drop, touch, keyboard | `js/input/index.js`, `click.js`, `click-logic.js`, `selection.js`, `drag.js`, `keyboard.js`; `css/input.css`; `tests/click-logic.test.js` | Click, drag, touch and keyboard moves work. |
+| **(b)** Card faces, backs, table, responsive layout | `js/render/board.js`, `card-view.js`; `css/table.css`, `css/cards.css`, `css/base.css` | Card art, table and responsive layout work; a theme change redraws in place. |
+| **(c)** Undo, redo, hints | `js/history/index.js`, `history.js`, `hints.js`; `css/history.css` | Undo, redo and hints work. |
+| **(d)** Score, move count, timer | `js/score/index.js`, `score.js`; `css/score.css` | Score, move count and timer work. |
+| **(e)** Animations, win celebration | `js/animations/index.js`; `css/animations.css` | Card animations, the celebration chooser and Preview work. |
+| **(f)** Saving, settings, statistics | `js/persistence/index.js`, `storage.js`, `settings.js`, `saved-game.js`, `stats.js`; `css/settings.css` | Saved games, settings, statistics and the celebration/theme choices work. |
+| **Themes** | `js/themes/registry.js`, `index.js`, `boot.js`; `assets/themes/<id>/` | Theme registry, lazy loader and Settings previews (hidden until two themes); Classic is built in. |
+| **(g)** Auto-finish | `js/finish/rules.js`, `runner.js`, `index.js`; `css/finish.css`; `tests/finish.test.js` | Finish button, A key and runner work. |
 | Shared | `index.html`, `js/main.js`, `js/store.js`, `js/rules/`, `scripts/serve.js`, `package.json`, `tests/` | Change as little as you can, and say so in the pull request. |
 
 Where pieces meet:
