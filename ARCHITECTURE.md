@@ -73,8 +73,9 @@ state *before* a legal move. `legalMoves` includes moves that do not help.
 
 `WINNABLE_SEEDS` holds seeds proven offline for each draw setting by `scripts/solver.js` and
 `scripts/find-winnable.js`: a seed is kept only when its winning moves replayed through
-`applyMove` end in `isWon`. `scripts/build-winnable.js` assembles the module from the two seed
-files, and `scripts/check-winnable.js` checks the whole list again.
+`applyMove` end in `isWon`. Winnable means a winning line exists, not that every line wins.
+`scripts/build-winnable.js` assembles the module from the two seed files, and
+`scripts/check-winnable.js` checks the whole list again.
 
 A new game picks a seed from the list for its draw setting with `pickSeed(drawCount)`, which
 does not repeat one of the last `RECENT_LIMIT` picks in this visit (kept in `sessionStorage`,
