@@ -1,0 +1,7 @@
+/* Test-only theme. It is deliberately not in the shipped theme registry. */
+:root[data-theme="fake"] {
+  --felt: #203050;
+  --felt-light: #304070;
+  --felt-dark: #101828;
+  --highlight: #ff5db1;
+}

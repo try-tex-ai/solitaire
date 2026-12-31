@@ -3,8 +3,11 @@ import { isWon } from '../rules/win.js';
 import { RANKS, SUITS } from '../rules/cards.js';
 import { startCelebration } from '../../src/celebration/celebration.js';
 import { CELEBRATIONS } from '../../src/celebration/registry.js';
-import { drawCard as drawSimpleCard } from '../../src/celebration/card-art.js';
-import { cardFaceSvg } from '../../assets/cards/card-art.js';
+import {
+  drawCard as drawSimpleCard,
+  drawCardBack as drawSimpleBack,
+} from '../../src/celebration/card-art.js';
+import * as classicArt from '../../assets/cards/card-art.js';
 import { allCards, celebrationOrigins, planAnimations, winStep } from './plan.js';
 import { SURPRISE, createCelebrationChooser } from './choice.js';
 
@@ -43,20 +46,37 @@ export function installAnimations(game) {
   const reduceQuery = window.matchMedia?.(REDUCE_MOTION);
   const reduceMotion = () => Boolean(reduceQuery?.matches);
 
-  const cardArt = new Map();
-  for (const suit of SUITS) {
-    for (const rank of RANKS) {
-      const image = new Image();
-      image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(cardFaceSvg({ suit, rank }))}`;
-      cardArt.set(`${suit}-${rank}`, image);
+  let cardArt = new Map();
+  let backArt = null;
+  function preloadCardArt(art = classicArt) {
+    cardArt = new Map();
+    for (const suit of SUITS) {
+      for (const rank of RANKS) {
+        const image = new Image();
+        image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(
+          art.cardFaceSvg({ suit, rank }),
+        )}`;
+        cardArt.set(`${suit}-${rank}`, image);
+      }
     }
+    backArt = new Image();
+    backArt.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(art.cardBackSvg())}`;
   }
+  preloadCardArt(game.theme?.art ?? classicArt);
+
   function drawCardArt(ctx, card, width, height) {
     const image = cardArt.get(`${card.suit}-${card.rank}`);
     if (image?.complete && image.naturalWidth > 0) {
       ctx.drawImage(image, 0, 0, width, height);
     } else {
       drawSimpleCard(ctx, card, width, height);
+    }
+  }
+  function drawCardBackArt(ctx, width, height) {
+    if (backArt?.complete && backArt.naturalWidth > 0) {
+      ctx.drawImage(backArt, 0, 0, width, height);
+    } else {
+      drawSimpleBack(ctx, width, height);
     }
   }
 
@@ -243,6 +263,7 @@ export function installAnimations(game) {
         origins,
         reducedMotion: reduceMotion(),
         drawCard: drawCardArt,
+        drawCardBack: drawCardBackArt,
         onDone: done,
       });
     } catch (error) {
@@ -306,6 +327,7 @@ export function installAnimations(game) {
         origins,
         reducedMotion: reduceMotion(),
         drawCard: drawCardArt,
+        drawCardBack: drawCardBackArt,
         onDone: done,
       });
     } catch (error) {
@@ -343,6 +365,20 @@ export function installAnimations(game) {
     winActive = true;
     showWinMessage(generation);
   }
+
+  game.theme?.onChange(({ art }) => {
+    preloadCardArt(art);
+    if (preview) stopPreview({ restore: true });
+    if (celebration) {
+      const state = store.getState();
+      removeWin();
+      if (isWon(state)) {
+        winActive = true;
+        announce(WIN_TEXT);
+        showWinMessage(generation);
+      }
+    }
+  });
 
   return {
     /** The page still shows change.previous. */

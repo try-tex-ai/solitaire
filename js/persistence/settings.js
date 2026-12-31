@@ -1,8 +1,14 @@
 // PIECE (f): the settings. Fills #slot-settings. Styled by css/settings.css.
-// Installed first, because the first deal needs drawCount.
+// Installed before the renderer, because the first deal needs drawCount and the theme.
 import { load, save } from './storage.js';
 import { createPanel } from './panels.js';
 import { CELEBRATIONS } from '../../src/celebration/registry.js';
+import {
+  THEMES,
+  isValidThemeId,
+  normalizeThemeId,
+  themeById,
+} from '../themes/registry.js';
 import {
   celebrationChoices, isValidCelebrationChoice, normalizeCelebrationChoice,
 } from '../animations/choice.js';
@@ -10,23 +16,35 @@ import {
 const DRAW_COUNTS = [1, 3]; // the first value is the default
 
 /** The settings made from whatever was in storage. Damaged values fall back to the default. */
-export function normalizeSettings(raw, celebrations = CELEBRATIONS) {
+export function normalizeSettings(raw, celebrations = CELEBRATIONS, themes = THEMES) {
   const value = (name) => (raw && typeof raw === 'object' ? raw[name] : undefined);
   const drawCount = value('drawCount');
   return {
     drawCount: DRAW_COUNTS.includes(drawCount) ? drawCount : DRAW_COUNTS[0],
     celebration: normalizeCelebrationChoice(value('celebration'), celebrations),
+    theme: normalizeThemeId(value('theme'), themes),
   };
 }
 
-/** @returns {{get: (name: string) => any, set: (name: string, value: any) => void}} */
+/** @returns {{get: (name: string) => any, set: (name: string, value: any) => void|Promise}} */
 export function installSettings(game) {
   const { slots, announce } = game;
-  const values = normalizeSettings(load('settings'));
+  const raw = load('settings');
+  const values = normalizeSettings(raw);
+  // If the theme manager could not load the saved theme, show and keep Classic.
+  if (game.theme && isValidThemeId(game.theme.id)) values.theme = game.theme.id;
+  if (raw && typeof raw === 'object' && raw.theme !== values.theme) save('settings', values);
 
   const settings = {
     get: (name) => values[name],
     set(name, value) {
+      if (name === 'theme') {
+        if (!isValidThemeId(value)) throw new Error(`Not a setting: ${name} = ${value}`);
+        values.theme = value;
+        save('settings', values);
+        sync();
+        return game.theme ? game.theme.apply(value) : Promise.resolve({ id: value, ok: true });
+      }
       const allowed = name === 'drawCount' ? DRAW_COUNTS.includes(value)
         : name === 'celebration' ? isValidCelebrationChoice(value)
           : false;
@@ -76,6 +94,51 @@ export function installSettings(game) {
   note.className = 'settings-note';
   note.textContent = 'This counts from the next new game.';
 
+  const themeFieldset = document.createElement('fieldset');
+  themeFieldset.className = 'settings-group';
+  const themeLegend = document.createElement('legend');
+  themeLegend.textContent = 'Theme';
+  const themeChoicesBox = document.createElement('div');
+  themeChoicesBox.className = 'theme-choices';
+
+  const themeRadios = THEMES.map((entry) => {
+    const label = document.createElement('label');
+    label.className = 'theme-choice';
+    const input = document.createElement('input');
+    input.type = 'radio';
+    input.name = 'theme';
+    input.value = entry.id;
+    const swatch = document.createElement('span');
+    swatch.className = 'theme-swatch';
+    swatch.setAttribute('aria-hidden', 'true');
+    const swatchCard = document.createElement('span');
+    swatchCard.className = 'theme-swatch-card';
+    swatch.append(swatchCard);
+    if (typeof entry.swatch === 'string') {
+      swatch.style.background = entry.swatch;
+    } else if (entry.swatch && typeof entry.swatch === 'object') {
+      if (typeof entry.swatch.table === 'string') {
+        swatch.style.setProperty('--swatch-table', entry.swatch.table);
+      }
+      if (typeof entry.swatch.card === 'string') {
+        swatch.style.setProperty('--swatch-card', entry.swatch.card);
+      }
+      if (typeof entry.swatch.ink === 'string') {
+        swatch.style.setProperty('--swatch-ink', entry.swatch.ink);
+      }
+      if (typeof entry.swatch.back === 'string') {
+        swatch.style.setProperty('--swatch-back', entry.swatch.back);
+      }
+    }
+    const text = document.createElement('span');
+    text.className = 'theme-choice-name';
+    text.textContent = entry.name;
+    label.append(input, swatch, text);
+    themeChoicesBox.append(label);
+    return input;
+  });
+  themeFieldset.append(themeLegend, themeChoicesBox);
+
   const celebrationFieldset = document.createElement('fieldset');
   celebrationFieldset.className = 'settings-group';
   const celebrationLegend = document.createElement('legend');
@@ -115,7 +178,7 @@ export function installSettings(game) {
   const panel = createPanel({
     id: 'settings-panel',
     title: 'Settings',
-    content: [fieldset, note, celebrationFieldset],
+    content: [fieldset, note, themeFieldset, celebrationFieldset],
     footer: [closeButton],
   });
   closeButton.addEventListener('click', panel.close);
@@ -123,6 +186,7 @@ export function installSettings(game) {
   function sync() {
     select.value = String(values.drawCount);
     for (const radio of radios) radio.checked = Number(radio.value) === values.drawCount;
+    for (const radio of themeRadios) radio.checked = radio.value === values.theme;
     for (const radio of celebrationRadios) radio.checked = radio.value === values.celebration;
   }
 
@@ -142,6 +206,16 @@ export function installSettings(game) {
     announce(`Win celebration: ${option?.name ?? 'Surprise me'}.`);
   }
 
+  async function chooseTheme(value) {
+    if (!isValidThemeId(value)) return;
+    if (values.theme === value && game.theme?.id === value) return;
+    const result = await settings.set('theme', value);
+    if (result?.stale) return;
+    const option = themeById(result?.id ?? values.theme);
+    if (result?.ok) announce(`Theme: ${option?.name ?? 'Classic'}.`);
+    else announce('That theme could not be loaded. Classic theme is on.');
+  }
+
   select.addEventListener('change', () => choose(Number(select.value)));
   for (const radio of radios) {
     radio.addEventListener('change', () => {
@@ -153,6 +227,21 @@ export function installSettings(game) {
       if (radio.checked) chooseCelebration(radio.value);
     });
   }
+
+  for (const radio of themeRadios) {
+    radio.addEventListener('change', () => {
+      if (radio.checked) chooseTheme(radio.value);
+    });
+  }
+
+  game.theme?.onChange(({ id, fallbackFrom }) => {
+    if (values.theme !== id) {
+      values.theme = id;
+      save('settings', values);
+      sync();
+    }
+    if (fallbackFrom) announce('That theme could not be loaded. Classic theme is on.');
+  });
 
   previewButton.addEventListener('click', () => {
     panel.close();

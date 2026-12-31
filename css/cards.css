@@ -1,6 +1,6 @@
 /* PIECE (b): card faces and backs. The drawings come from assets/cards/card-art.js. */
 .card {
-  border-radius: calc(var(--card-w) * .064);
+  border-radius: calc(var(--card-w) * var(--card-radius-factor));
   cursor: pointer;
   user-select: none;
   -webkit-user-select: none;
@@ -9,9 +9,9 @@
   position: absolute;
   inset: 0;
   overflow: hidden;
-  background: #fffdf6;
+  background: var(--card-paper);
   border-radius: inherit;
-  box-shadow: 0 1px 2px rgb(0 0 0 / 38%), 0 4px 10px rgb(0 0 0 / 16%);
+  box-shadow: var(--card-shadow);
 }
 .card-face svg, .card-back svg { display: block; width: 100%; height: 100%; }
 .is-face-up > .card-back, .is-face-down > .card-face { display: none; }

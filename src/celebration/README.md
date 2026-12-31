@@ -18,6 +18,7 @@ celebration.stop(); // end it early
 | `reducedMotion` | `true` for the still picture, `false` for the full show. If left out, the player's system setting decides. |
 | `onDone` | Called once, without arguments, after everything is cleaned up. |
 | `drawCard(ctx, card, width, height)` | Optional. Draws one card face in the box from 0, 0 to width, height. It is called once per card and the picture is reused, so load any images first. |
+| `drawCardBack(ctx, width, height)` | Optional. Draws the back of a card in the box from 0, 0 to width, height. The game supplies the active theme's back here; celebrations that show backs should use it. |
 
 What to expect:
 
@@ -34,8 +35,12 @@ What to expect:
 - When the container changes size, the origins move sideways in proportion.
 - If the game removes the container or starts a new deal, call `stop()`.
 - The canvas is `aria-hidden`: announce the win in the page itself.
-- If `drawCard` throws, the celebration cleans up, calls `onDone` and lets the
+- If `drawCard` or `drawCardBack` throws, the celebration cleans up, calls `onDone` and lets the
   error through.
+
+The game's `js/animations/index.js` passes both `drawCard` and `drawCardBack` from the active
+theme, preloaded. The default drawing functions in `card-art.js` are `drawCard` and
+`drawCardBack`.
 
 Files: `physics.js` (pure motion calculations), `card-art.js` (card drawing),
 `celebration.js` (canvas, input and clean-up), `registry.js` (the list of celebrations)

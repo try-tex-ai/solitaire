@@ -3,7 +3,8 @@
 // between piles, never made again, so other pieces can hold on to them.
 import { createDeck } from '../rules/cards.js';
 import { FOUNDATIONS, PILES, TABLEAUS, getPile, pileKind } from '../rules/piles.js';
-import { createCardElement, updateCardElement } from './card-view.js';
+import * as classicArt from '../../assets/cards/card-art.js';
+import { createCardElement, redrawCardElement, updateCardElement } from './card-view.js';
 import { boardMetrics, columnSteps, WASTE_FAN_STEP } from './layout.js';
 
 const LABELS = { stock: 'Stock', waste: 'Waste', foundation: 'Foundation', tableau: 'Column' };
@@ -19,9 +20,12 @@ function createPileElement(id) {
   return el;
 }
 
-export function createRenderer(root) {
+export function createRenderer(root, { theme } = {}) {
   const piles = new Map(PILES.map((id) => [id, createPileElement(id)]));
-  const cards = new Map(createDeck().map((card) => [card.id, createCardElement(card)]));
+  const deck = createDeck();
+  let art = theme?.art ?? classicArt;
+  let backMarkup = art.cardBackSvg();
+  const cards = new Map(deck.map((card) => [card.id, createCardElement(card, art, backMarkup)]));
   const table = root.parentElement;
   let resizeFrame = 0;
 
@@ -75,6 +79,12 @@ export function createRenderer(root) {
   };
   window.addEventListener('resize', scheduleLayout, { passive: true });
   if (document.fonts?.ready) document.fonts.ready.then(scheduleLayout);
+
+  theme?.onChange(({ art: nextArt }) => {
+    art = nextArt ?? classicArt;
+    backMarkup = art.cardBackSvg();
+    for (const card of deck) redrawCardElement(cards.get(card.id), card, art, backMarkup);
+  });
 
   function renderPile(state, id) {
     const pile = getPile(state, id);

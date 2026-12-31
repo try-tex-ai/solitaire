@@ -23,7 +23,7 @@
   border-radius: 14px;
   background: var(--felt-dark);
   color: var(--ink-on-felt);
-  box-shadow: 0 12px 32px rgb(0 0 0 / 45%);
+  box-shadow: var(--win-shadow);
   text-align: center;
   transform: translateX(-50%);
   animation: win-message-in 220ms ease-out;
@@ -43,7 +43,7 @@
   min-width: 9em;
   border-color: transparent;
   background: var(--highlight);
-  color: #1c2a30;
+  color: var(--highlight-ink);
   font-weight: 700;
 }
 

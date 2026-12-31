@@ -91,22 +91,32 @@ test('unknown or damaged saved choices fall back to Surprise me', () => {
 });
 
 test('old saved settings still load, and an unknown celebration id becomes Surprise me', () => {
-  assert.deepEqual(normalizeSettings(null), { drawCount: 1, celebration: SURPRISE });
-  assert.deepEqual(normalizeSettings({ drawCount: 3 }), { drawCount: 3, celebration: SURPRISE });
-  assert.deepEqual(normalizeSettings({ drawCount: 2 }), { drawCount: 1, celebration: SURPRISE });
-  assert.deepEqual(normalizeSettings({ drawCount: '3' }), { drawCount: 1, celebration: SURPRISE });
-  assert.deepEqual(normalizeSettings('nonsense'), { drawCount: 1, celebration: SURPRISE });
+  assert.deepEqual(normalizeSettings(null), {
+    drawCount: 1, celebration: SURPRISE, theme: 'classic',
+  });
+  assert.deepEqual(normalizeSettings({ drawCount: 3 }), {
+    drawCount: 3, celebration: SURPRISE, theme: 'classic',
+  });
+  assert.deepEqual(normalizeSettings({ drawCount: 2 }), {
+    drawCount: 1, celebration: SURPRISE, theme: 'classic',
+  });
+  assert.deepEqual(normalizeSettings({ drawCount: '3' }), {
+    drawCount: 1, celebration: SURPRISE, theme: 'classic',
+  });
+  assert.deepEqual(normalizeSettings('nonsense'), {
+    drawCount: 1, celebration: SURPRISE, theme: 'classic',
+  });
   assert.deepEqual(
     normalizeSettings({ drawCount: 3, celebration: 'fireworks' }, THREE),
-    { drawCount: 3, celebration: 'fireworks' },
+    { drawCount: 3, celebration: 'fireworks', theme: 'classic' },
   );
   assert.deepEqual(
     normalizeSettings({ drawCount: 1, celebration: 'whirlwind' }, THREE),
-    { drawCount: 1, celebration: SURPRISE },
+    { drawCount: 1, celebration: SURPRISE, theme: 'classic' },
   );
   assert.deepEqual(
     normalizeSettings({ celebration: SURPRISE }, THREE),
-    { drawCount: 1, celebration: SURPRISE },
+    { drawCount: 1, celebration: SURPRISE, theme: 'classic' },
   );
 });
 
