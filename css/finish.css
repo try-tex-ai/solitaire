@@ -1,0 +1,45 @@
+/* Auto-finish: a Finish button below the board, never over a card. Colours come from
+   the same theme custom properties as the rest of the page. */
+.finish-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: fit-content;
+  max-width: calc(100vw - 2 * var(--pad));
+  margin: 10px auto 0;
+  min-height: 44px;
+  padding: 0 22px;
+  border: 2px solid var(--highlight);
+  border-radius: 999px;
+  background: var(--highlight);
+  color: var(--highlight-ink);
+  font-weight: 700;
+  font-size: 1rem;
+  box-shadow: var(--win-shadow);
+  animation: finish-in 180ms ease-out;
+}
+
+.finish-button[hidden] { display: none; }
+
+.finish-button:hover:not(:disabled) {
+  filter: brightness(1.1);
+}
+
+.finish-button:disabled {
+  opacity: .85;
+  cursor: progress;
+}
+
+.finish-button:focus-visible {
+  outline: 3px solid var(--drop-hover-ring);
+  outline-offset: 3px;
+}
+
+@keyframes finish-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .finish-button { animation: none; }
+}
