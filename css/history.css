@@ -1,1 +1,37 @@
 /* PIECE (c): the undo, redo and hint buttons in #slot-history, and how a hint looks on the board. */
+
+.card.is-hint-source {
+  z-index: 3;
+  box-shadow:
+    0 0 0 4px var(--highlight),
+    0 0 18px 4px rgb(255 211 77 / 75%);
+}
+
+.pile.is-hint-source,
+.pile.is-hint-destination {
+  z-index: 2;
+}
+
+.pile.is-hint-source::after,
+.pile.is-hint-destination::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  z-index: 4;
+  border: 4px solid var(--highlight);
+  border-radius: calc(var(--card-w) * .12);
+  pointer-events: none;
+  animation: hint-pulse 900ms ease-in-out infinite alternate;
+}
+
+@keyframes hint-pulse {
+  from { opacity: 1; }
+  to { opacity: .35; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pile.is-hint-source::after,
+  .pile.is-hint-destination::after {
+    animation: none;
+  }
+}
