@@ -231,6 +231,10 @@ test('table backgrounds are self-contained SVG, and phones get their own drawing
     assert.match(svg, /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" width="\d+" height="\d+" viewBox="0 0 \d+ \d+"/);
     assert.doesNotMatch(svg, /<script|<image|<text|<foreignObject|href=|\bfilter=|NaN|undefined/i, `${name} is self-contained`);
     assert.equal((svg.match(/https?:\/\//g) || []).length, 1, `${name} only names the SVG namespace`);
+    assert.ok(Buffer.byteLength(svg) < 400 * 1024, `${name} stays under 400 KB`);
+    assert.doesNotMatch(svg, /<(?:linear|radial)Gradient\b/i, `${name} uses flat inks, not gradients`);
+    const inks = new Set([...svg.matchAll(/fill="(#[0-9a-f]{6})"/gi)].map((m) => m[1].toLowerCase()));
+    assert.ok(inks.size >= 4 && inks.size <= 8, `${name} uses a small flat-ink palette (${inks.size})`);
   }
   assert.match(
     css,
