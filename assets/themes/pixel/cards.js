@@ -21,11 +21,18 @@ const GOLD = '#ffd048';
 const GOLD_DARK = '#c9861d';
 const PARCHMENT = '#fff6d8';
 
+const SUIT_RED = '#d6283d';
+const SUIT_RED_LIGHT = '#e57582';
+const SUIT_RED_DARK = '#891a27';
+const SUIT_DARK = '#111b31';
+const SUIT_DARK_LIGHT = '#2d4781';
+const SUIT_DARK_DARK = '#090f1b';
+
 const SUITS = {
   hearts: {
-    color: '#c9273f',
-    light: '#ff7786',
-    dark: '#81152b',
+    color: SUIT_RED,
+    light: SUIT_RED_LIGHT,
+    dark: SUIT_RED_DARK,
     bitmap: [
       '........',
       '..XX.XX.',
@@ -38,9 +45,9 @@ const SUITS = {
     ],
   },
   diamonds: {
-    color: '#cf2d78',
-    light: '#ff8bb8',
-    dark: '#86184c',
+    color: SUIT_RED,
+    light: SUIT_RED_LIGHT,
+    dark: SUIT_RED_DARK,
     bitmap: [
       '...XX...',
       '..XXXX..',
@@ -53,9 +60,9 @@ const SUITS = {
     ],
   },
   clubs: {
-    color: '#168447',
-    light: '#6fe18c',
-    dark: '#0a532d',
+    color: SUIT_DARK,
+    light: SUIT_DARK_LIGHT,
+    dark: SUIT_DARK_DARK,
     bitmap: [
       '..XXXX..',
       '.XXXXXX.',
@@ -68,9 +75,9 @@ const SUITS = {
     ],
   },
   spades: {
-    color: '#24428f',
-    light: '#8ea9ff',
-    dark: '#12265f',
+    color: SUIT_DARK,
+    light: SUIT_DARK_LIGHT,
+    dark: SUIT_DARK_DARK,
     bitmap: [
       '...XX...',
       '..XXXX..',

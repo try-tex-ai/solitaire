@@ -2,8 +2,9 @@
 
 A 1980s synthwave night for the solitaire table: deep violet and black sky, a glowing
 striped sun on the horizon, a perspective light grid, and dark-glass cards with glowing
-neon outlines. Hot pink hearts, neon orange diamonds, electric cyan clubs and violet
-spades. Kings, queens and jacks are drawn as single neon lines.
+neon outlines. Hot pink for hearts and diamonds, electric cyan for clubs and spades, so
+the two card colours read at a glance and the suits are told apart by shape alone. Kings,
+queens and jacks are drawn as single neon lines.
 
 ## Using it
 
