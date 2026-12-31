@@ -5,9 +5,42 @@ import { createDeck } from '../rules/cards.js';
 import { FOUNDATIONS, PILES, TABLEAUS, getPile, pileKind } from '../rules/piles.js';
 import * as classicArt from '../../assets/cards/card-art.js';
 import { createCardElement, redrawCardElement, updateCardElement } from './card-view.js';
-import { boardMetrics, columnSteps, WASTE_FAN_STEP } from './layout.js';
+import {
+  boardMetrics,
+  columnSteps,
+  fitScale,
+  nextBoardScale,
+  WASTE_FAN_STEP,
+} from './layout.js';
 
 const LABELS = { stock: 'Stock', waste: 'Waste', foundation: 'Foundation', tableau: 'Column' };
+
+/** A one-line status message, including its vertical margins, in the active theme. */
+function statusRoom(status) {
+  const host = status?.parentElement;
+  if (!host) return 0;
+  const probe = status.cloneNode(false);
+  for (const name of ['id', 'role', 'aria-live', 'aria-atomic']) probe.removeAttribute(name);
+  probe.setAttribute('aria-hidden', 'true');
+  probe.textContent = '\u00a0';
+  probe.style.cssText = 'position: fixed; left: 0; top: 0; visibility: hidden; pointer-events: none;';
+  host.append(probe);
+  const style = getComputedStyle(probe);
+  const height = probe.getBoundingClientRect().height
+    + (parseFloat(style.marginTop) || 0)
+    + (parseFloat(style.marginBottom) || 0);
+  probe.remove();
+  return height;
+}
+
+/** True for the opening position of a deal, which starts with the classic card size. */
+function isFreshDeal(state) {
+  return Boolean(state)
+    && state.waste.length === 0
+    && state.foundations.every((pile) => pile.length === 0)
+    && state.stock.length === 24
+    && state.tableau.every((pile, i) => pile.length === i + 1);
+}
 
 function createPileElement(id) {
   const kind = pileKind(id);
@@ -28,6 +61,9 @@ export function createRenderer(root, { theme } = {}) {
   const cards = new Map(deck.map((card) => [card.id, createCardElement(card, art, backMarkup)]));
   const table = root.parentElement;
   let resizeFrame = 0;
+  let cardScale = 1;
+  let statusRoomCache = null;
+  let statusRoomKey = '';
 
   const row = (className, ids) => {
     const el = document.createElement('div');
@@ -37,53 +73,93 @@ export function createRenderer(root, { theme } = {}) {
   };
   root.replaceChildren(row('row row-top', ['stock', 'waste', ...FOUNDATIONS]), row('row row-tableau', TABLEAUS));
 
-  function updateLayout() {
+  function updateLayout({ resetScale = false, resetStatus = false } = {}) {
     if (!table) return;
     const tableStyle = getComputedStyle(table);
     const padLeft = parseFloat(tableStyle.paddingLeft) || 0;
     const padRight = parseFloat(tableStyle.paddingRight) || 0;
     const padBottom = parseFloat(tableStyle.paddingBottom) || 0;
     const width = table.clientWidth - padLeft - padRight;
-    const metrics = boardMetrics({ width, height: window.innerHeight });
+    const base = boardMetrics({ width, height: window.innerHeight });
 
-    root.style.setProperty('--gap', `${metrics.gap}px`);
-    root.style.setProperty('--card-w', `${metrics.cardW}px`);
-    root.style.setProperty('--card-h', `${metrics.cardH}px`);
+    root.style.setProperty('--gap', `${base.gap}px`);
     root.style.setProperty('--fan-step', `${WASTE_FAN_STEP}`);
 
     const tableauRow = root.querySelector('.row-tableau');
+    if (!tableauRow) return;
+    const rowTop = root.querySelector('.row-top');
     const status = document.querySelector('.status');
-    const tableauTop = tableauRow ? tableauRow.getBoundingClientRect().top + window.scrollY : 0;
-    const statusHeight = status ? status.getBoundingClientRect().height : 0;
-    const availableHeight = Math.max(
-      metrics.cardH,
-      window.scrollY + window.innerHeight - tableauTop - statusHeight - padBottom,
-    );
+    const tableauTop = tableauRow.getBoundingClientRect().top + window.scrollY;
+    const appliedHeight = rowTop ? rowTop.getBoundingClientRect().height : base.cardH;
+    // The top row is exactly one card tall, so everything above it stays put when
+    // the cards shrink and the room left for the top row and the tallest column is
+    // measured from the real toolbar, table padding, gap and status line.
+    const chromeAbove = tableauTop - appliedHeight;
+    const statusKey = `${document.documentElement.dataset.theme ?? ''}|${status?.className ?? ''}`;
+    if (resetStatus || statusRoomCache === null || statusKey !== statusRoomKey) {
+      statusRoomCache = statusRoom(status);
+      statusRoomKey = statusKey;
+    }
+    const boardRoom = window.scrollY + window.innerHeight - chromeAbove - statusRoomCache - padBottom;
 
-    for (const id of TABLEAUS) {
+    const columns = TABLEAUS.map((id) => {
       const pileEl = piles.get(id);
-      const down = Number(pileEl.style.getPropertyValue('--down')) || 0;
-      const up = Number(pileEl.style.getPropertyValue('--up')) || 0;
-      const steps = columnSteps({ cardH: metrics.cardH, down, up, availableHeight });
+      return {
+        down: Number(pileEl.style.getPropertyValue('--down')) || 0,
+        up: Number(pileEl.style.getPropertyValue('--up')) || 0,
+      };
+    });
+    const needed = fitScale({
+      cardW: base.cardW,
+      cardH: base.cardH,
+      columns,
+      boardRoom,
+    });
+    cardScale = nextBoardScale({ current: cardScale, needed, reset: resetScale });
+
+    const cardW = base.cardW * cardScale;
+    const cardH = base.cardH * cardScale;
+    root.style.setProperty('--card-w', `${cardW}px`);
+    root.style.setProperty('--card-h', `${cardH}px`);
+
+    const availableHeight = Math.max(cardH, boardRoom - cardH);
+    TABLEAUS.forEach((id, i) => {
+      const pileEl = piles.get(id);
+      const { down, up } = columns[i];
+      const steps = columnSteps({ cardH, down, up, availableHeight });
       pileEl.style.setProperty('--step-down', `${steps.stepDown}px`);
       pileEl.style.setProperty('--step-up', `${steps.stepUp}px`);
-    }
+    });
   }
 
   const scheduleLayout = () => {
     if (resizeFrame) return;
     resizeFrame = requestAnimationFrame(() => {
       resizeFrame = 0;
-      updateLayout();
+      updateLayout({ resetScale: true, resetStatus: true });
     });
   };
   window.addEventListener('resize', scheduleLayout, { passive: true });
   if (document.fonts?.ready) document.fonts.ready.then(scheduleLayout);
 
+  // The toolbar can change height without a window resize, such as when another
+  // piece adds a control to it. Keep the board in step with the real toolbar height.
+  const toolbar = document.querySelector('.toolbar');
+  if (toolbar && typeof ResizeObserver === 'function') {
+    let lastBox = toolbar.getBoundingClientRect();
+    new ResizeObserver(() => {
+      const box = toolbar.getBoundingClientRect();
+      if (Math.abs(box.height - lastBox.height) < 0.5 && Math.abs(box.width - lastBox.width) < 0.5) return;
+      lastBox = box;
+      updateLayout();
+    }).observe(toolbar);
+  }
+
   theme?.onChange(({ art: nextArt }) => {
     art = nextArt ?? classicArt;
     backMarkup = art.cardBackSvg();
     for (const card of deck) redrawCardElement(cards.get(card.id), card, art, backMarkup);
+    updateLayout({ resetScale: true, resetStatus: true });
   });
 
   function renderPile(state, id) {
@@ -117,6 +193,7 @@ export function createRenderer(root, { theme } = {}) {
     render(state) {
       for (const id of PILES) renderPile(state, id);
       piles.get('stock').classList.toggle('can-recycle', !state.stock.length && state.waste.length > 0);
+      if (isFreshDeal(state)) cardScale = 1;
       updateLayout();
     },
     /** The element of a card, by id, such as 'H12'. */

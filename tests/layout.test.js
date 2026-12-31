@@ -2,13 +2,17 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   boardMetrics,
+  columnMinHeight,
   columnSteps,
+  fitScale,
+  nextBoardScale,
   CARD_ASPECT,
   COLUMN_COUNT,
   DEFAULT_DOWN_STEP,
   DEFAULT_UP_STEP,
   MAX_CARD_W,
   MIN_DOWN_STEP,
+  MIN_SHRINK_CARD_W,
   MIN_UP_STEP,
   WASTE_FAN_STEP,
 } from '../js/render/layout.js';
@@ -123,4 +127,143 @@ test('the draw-three waste fan shows every card corner and clears the foundation
     const foundationLeft = 3 * (m.cardW + m.gap); // fourth column, where foundation-0 sits
     assert.ok(spreadRight <= foundationLeft + 1e-9, `${width}x${height}: spread waste overlaps foundation-0`);
   }
+});
+
+test('face-down cards may close to a sliver before a face-up card loses any of its corner', () => {
+  const cardH = 100;
+  const down = 6;
+  const up = 11;
+  // Room for the tightest face-down cards and the default face-up step.
+  const steps = columnSteps({
+    cardH,
+    down,
+    up,
+    availableHeight: cardH + down * cardH * MIN_DOWN_STEP + up * cardH * DEFAULT_UP_STEP,
+  });
+  close(steps.stepDown, cardH * MIN_DOWN_STEP);
+  close(steps.stepUp, cardH * DEFAULT_UP_STEP);
+  assert.equal(steps.fits, true);
+  assert.ok(MIN_DOWN_STEP < DEFAULT_DOWN_STEP, 'face-down cards tighten much further than before');
+  assert.ok(MIN_DOWN_STEP > 0, 'face-down cards keep a visible sliver');
+  assert.equal(MIN_UP_STEP, 0.2, 'every face-up card keeps its top fifth visible');
+});
+
+test('columnMinHeight is the tightest height columnSteps can reach', () => {
+  const cardH = 80;
+  for (const [down, up] of [[0, 0], [1, 2], [6, 12]]) {
+    const min = columnMinHeight({ cardH, down, up });
+    close(min, cardH + down * cardH * MIN_DOWN_STEP + up * cardH * MIN_UP_STEP);
+    const tight = columnSteps({ cardH, down, up, availableHeight: 0 });
+    close(tight.height, min);
+    assert.equal(tight.fits, false);
+  }
+  assert.equal(columnMinHeight({ cardH: 0, down: 3, up: 4 }), 0);
+});
+
+test('a normal column keeps the full classic card size', () => {
+  const cardW = 135;
+  const cardH = 189;
+  const columns = [
+    { down: 3, up: 4 },
+    { down: 6, up: 0 },
+    { down: 0, up: 7 },
+  ];
+  // 1440x900 in the classic theme: toolbar 57, table padding 36, gap 16 + 10,
+  // and a one-line status line 36.6 leave this much for the top row and a column.
+  const boardRoom = 744.4;
+  assert.equal(fitScale({ cardW, cardH, columns, boardRoom }), 1);
+  assert.equal(fitScale({ cardW, cardH, columns, boardRoom: Infinity }), 1);
+  assert.equal(fitScale({ cardW, cardH, columns: [], boardRoom: 100 }), 1);
+});
+
+test('fitScale shrinks only as much as the tallest column needs', () => {
+  const cardW = 135;
+  const cardH = 189;
+  const columns = [{ down: 4, up: 11 }]; // 4 face-down and 12 face-up cards
+  const boardRoom = 744.4;
+  const scale = fitScale({ cardW, cardH, columns, boardRoom });
+  assert.ok(scale < 1, 'a 16-card column must shrink on a 1440x900 screen');
+  assert.ok(cardW * scale >= MIN_SHRINK_CARD_W, 'cards stay readable');
+  const scaledH = cardH * scale;
+  const needed = columnMinHeight({ cardH: scaledH, down: 4, up: 11 });
+  assert.ok(scaledH + needed <= boardRoom + 1e-6, 'the shrunk column fits the room');
+  // A fraction more card size would no longer fit.
+  const justBigger = cardH * (scale + 0.001);
+  assert.ok(justBigger + columnMinHeight({ cardH: justBigger, down: 4, up: 11 }) > boardRoom);
+});
+
+test('fitScale never shrinks cards below MIN_SHRINK_CARD_W and leaves phones alone', () => {
+  // 1280x600 in the classic theme, with the widest possible 19-card column.
+  const base = boardMetrics({ width: 1264, height: 600 });
+  const boardRoom = 445.25;
+  const maxColumn = [{ down: 6, up: 12 }];
+  const scale = fitScale({ cardW: base.cardW, cardH: base.cardH, columns: maxColumn, boardRoom });
+  assert.ok(scale < 1);
+  assert.ok(base.cardW * scale >= MIN_SHRINK_CARD_W - 1e-9);
+  const scaledH = base.cardH * scale;
+  assert.ok(scaledH + columnMinHeight({ cardH: scaledH, down: 6, up: 12 }) <= boardRoom + 1e-6);
+
+  // A phone uses cards narrower than MIN_SHRINK_CARD_W, so its layout is unchanged.
+  const phone = boardMetrics({ width: 724, height: 360 });
+  assert.ok(phone.cardW <= MIN_SHRINK_CARD_W);
+  assert.equal(fitScale({ cardW: phone.cardW, cardH: phone.cardH, columns: maxColumn, boardRoom: 162 }), 1);
+
+  // Even an impossibly tall column stops at the card width floor.
+  const tinyRoom = fitScale({ cardW: 90, cardH: 126, columns: maxColumn, boardRoom: 250 });
+  close(tinyRoom, MIN_SHRINK_CARD_W / 90);
+});
+
+test('a maximum 19-card column fits every target desktop size without scrolling', () => {
+  // Classic theme chrome measured in a browser: toolbar height, vertical table
+  // padding, the gap above the columns and a one-line status message.
+  const TOOLBAR_H = 57;
+  const TABLE_PAD = 18;
+  const STATUS_ROOM = 36.59375;
+  const maxColumn = [{ down: 6, up: 12 }];
+  const seedOneColumn = [{ down: 4, up: 11 }];
+  for (const [width, height] of [
+    [1280, 720], [1366, 768], [1440, 900], [1920, 1080], [1280, 600],
+  ]) {
+    const base = boardMetrics({ width: width - 16, height });
+    const boardRoom = height - TOOLBAR_H - TABLE_PAD - (base.gap + 10) - STATUS_ROOM - TABLE_PAD;
+    for (const columns of [maxColumn, seedOneColumn]) {
+      const scale = fitScale({ cardW: base.cardW, cardH: base.cardH, columns, boardRoom });
+      const cardH = base.cardH * scale;
+      const cardW = base.cardW * scale;
+      assert.ok(cardW >= MIN_SHRINK_CARD_W - 1e-9, `${width}x${height}: card is only ${cardW}px wide`);
+      const steps = columnSteps({
+        cardH,
+        down: columns[0].down,
+        up: columns[0].up,
+        availableHeight: boardRoom - cardH,
+      });
+      assert.equal(steps.fits, true, `${width}x${height}: column still overflows`);
+      assert.ok(steps.stepUp >= cardH * MIN_UP_STEP - 1e-9);
+      assert.ok(cardH + steps.height <= boardRoom + 1e-6, `${width}x${height}: page is too tall`);
+    }
+  }
+  // A normal starting column keeps the classic card width at these sizes.
+  const wide = boardMetrics({ width: 1424, height: 900 });
+  const normalRoom = 900 - TOOLBAR_H - TABLE_PAD - (wide.gap + 10) - STATUS_ROOM - TABLE_PAD;
+  assert.equal(
+    fitScale({ cardW: wide.cardW, cardH: wide.cardH, columns: [{ down: 6, up: 0 }], boardRoom: normalRoom }),
+    1,
+  );
+  close(wide.cardW, 135);
+
+  // A 2560x1440 screen keeps the 200px cards and now fits the longest column
+  // without shrinking, because face-down cards can close to a sliver.
+  const large = boardMetrics({ width: 2544, height: 1440 });
+  const largeRoom = 1440 - TOOLBAR_H - TABLE_PAD - (large.gap + 10) - STATUS_ROOM - TABLE_PAD;
+  close(large.cardW, MAX_CARD_W);
+  assert.equal(fitScale({ cardW: large.cardW, cardH: large.cardH, columns: maxColumn, boardRoom: largeRoom }), 1);
+});
+
+test('the card scale shrinks during play and resets on a new deal or resize', () => {
+  assert.equal(nextBoardScale({ current: 1, needed: 1 }), 1);
+  assert.equal(nextBoardScale({ current: 1, needed: 0.92 }), 0.92);
+  assert.equal(nextBoardScale({ current: 0.92, needed: 0.88 }), 0.88);
+  assert.equal(nextBoardScale({ current: 0.92, needed: 1 }), 0.92, 'never grows back during play');
+  assert.equal(nextBoardScale({ current: 0.92, needed: 1, reset: true }), 1);
+  assert.equal(nextBoardScale({ current: 0.92, needed: 0.95, reset: true }), 0.95);
 });
