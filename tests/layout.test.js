@@ -10,6 +10,7 @@ import {
   MAX_CARD_W,
   MIN_DOWN_STEP,
   MIN_UP_STEP,
+  WASTE_FAN_STEP,
 } from '../js/render/layout.js';
 
 const close = (a, b, eps = 1e-9) => assert.ok(Math.abs(a - b) <= eps, `${a} is not ${b}`);
@@ -105,5 +106,21 @@ test('face-up and face-down visibility never drop below their minimums', () => {
         assert.ok(steps.stepDown <= cardH * DEFAULT_DOWN_STEP + 1e-9);
       }
     }
+  }
+});
+
+test('the draw-three waste fan shows every card corner and clears the foundations', () => {
+  // The corner of a 10 (the widest rank) reaches 131.7 of the card art's 250 units.
+  const CORNER_SHARE = 131.7 / 250;
+  assert.ok(WASTE_FAN_STEP >= CORNER_SHARE, `fan step ${WASTE_FAN_STEP} hides a spread waste card's suit`);
+  // Content width and viewport height at the screen sizes the page targets.
+  for (const [width, height] of [
+    [304, 568], [374, 844], [724, 360], [752, 1024], [1424, 900], [1904, 1080], [2544, 1440],
+  ]) {
+    const m = boardMetrics({ width, height });
+    const wasteLeft = m.cardW + m.gap; // second column
+    const spreadRight = wasteLeft + m.cardW + 2 * WASTE_FAN_STEP * m.cardW;
+    const foundationLeft = 3 * (m.cardW + m.gap); // fourth column, where foundation-0 sits
+    assert.ok(spreadRight <= foundationLeft + 1e-9, `${width}x${height}: spread waste overlaps foundation-0`);
   }
 });
