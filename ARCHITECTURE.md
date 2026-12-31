@@ -81,9 +81,10 @@ stock or waste.
 whole run takes about three seconds (`FINISH_TIMING`), or steps without delay under reduced
 motion. Every step is an ordinary move, so history, score, moves, timer, statistics and saves
 see each card separately. A store change that is not the runner's own move stops it cleanly.
-The button and the `A` key live in `js/finish/index.js`; the button sits below the board in the
-page flow so it can never cover a card, hidden unless `canFinish`, disabled while running, and
-hidden again when the position no longer applies. Its colours use the theme custom properties
+The button and the `A` key live in `js/finish/index.js`; the button sits in the toolbar in the
+title's place, out of flow over the `.toolbar-title` box so it never shifts the controls, grows
+the toolbar, moves the board or covers a card, hidden unless `canFinish`, disabled while
+running, and hidden again when the position no longer applies. Its colours use the theme custom properties
 (`--highlight`, `--highlight-ink`, `--win-shadow`, `--drop-hover-ring`). Pressing it (or `A`)
 twice does nothing extra. A click on the table, Escape, Undo or New game stops the run. Each
 card is its own undo step: Undo during the run stops it and takes back the last card, and
