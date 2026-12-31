@@ -1,6 +1,9 @@
 // PIECE (e): card animations and the win celebration. Styled by css/animations.css.
 import { isWon } from '../rules/win.js';
+import { RANKS, SUITS } from '../rules/cards.js';
 import { startCelebration } from '../../src/celebration/celebration.js';
+import { drawCard as drawSimpleCard } from '../../src/celebration/card-art.js';
+import { cardFaceSvg } from '../../assets/cards/card-art.js';
 import { allCards, celebrationOrigins, planAnimations, winStep } from './plan.js';
 
 const REDUCE_MOTION = '(prefers-reduced-motion: reduce)';
@@ -37,6 +40,23 @@ export function installAnimations(game) {
   const { renderer, store, announce } = game;
   const reduceQuery = window.matchMedia?.(REDUCE_MOTION);
   const reduceMotion = () => Boolean(reduceQuery?.matches);
+
+  const cardArt = new Map();
+  for (const suit of SUITS) {
+    for (const rank of RANKS) {
+      const image = new Image();
+      image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(cardFaceSvg({ suit, rank }))}`;
+      cardArt.set(`${suit}-${rank}`, image);
+    }
+  }
+  function drawCardArt(ctx, card, width, height) {
+    const image = cardArt.get(`${card.suit}-${card.rank}`);
+    if (image?.complete && image.naturalWidth > 0) {
+      ctx.drawImage(image, 0, 0, width, height);
+    } else {
+      drawSimpleCard(ctx, card, width, height);
+    }
+  }
 
   const running = new Map(); // card element -> Animation
   let pending = null; // what beforeRender saw, for afterRender
@@ -203,6 +223,7 @@ export function installAnimations(game) {
         cards,
         origins: celebrationOrigins(state.foundations, boxes),
         reducedMotion: reduceMotion(),
+        drawCard: drawCardArt,
         onDone: done,
       });
     } catch (error) {
