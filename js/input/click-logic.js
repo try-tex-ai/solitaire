@@ -1,6 +1,6 @@
-// PIECE (a): what a click means. Never touches the page, so Node can test it.
-import { getPile, pileKind } from '../rules/piles.js';
-import { isLegalMove, whyIllegal } from '../rules/moves.js';
+// PIECE (a): what a click or a drop means. Never touches the page, so Node can test it.
+import { FOUNDATIONS, getPile, isPile, pileKind } from '../rules/piles.js';
+import { isLegalMove, legalMoves, whyIllegal } from '../rules/moves.js';
 
 /** The cards a click on this card would pick up, or null. */
 export function pick(state, pile, index) {
@@ -34,4 +34,42 @@ export function resolveClick(state, selection, { pile, index }) {
   const move = { type: 'move', from: selection.pile, to: pile, count: selection.count };
   const reason = whyIllegal(state, move);
   return reason ? { selection: picked, reason } : { move };
+}
+
+/**
+ * The piles the selected cards may be dropped on, according to the rules.
+ * @returns {string[]}
+ */
+export function dropTargets(state, selection) {
+  if (!selection) return [];
+  const targets = new Set();
+  for (const move of legalMoves(state)) {
+    if (move.type === 'move' && move.from === selection.pile && move.count === selection.count) {
+      targets.add(move.to);
+    }
+  }
+  return [...targets];
+}
+
+/**
+ * The move that sends one card to a foundation, for a double click, double tap or `F`.
+ * Only the top card of a pile can go, and only when the rules allow it.
+ * @returns {object|null}
+ */
+export function sendToFoundation(state, pile, index) {
+  if (!isPile(pile) || pile === 'stock') return null;
+  const cards = getPile(state, pile);
+  if (!cards.length) return null;
+  if (pileKind(pile) === 'tableau') {
+    if (index !== cards.length - 1) return null;
+  } else if (index !== null && index !== cards.length - 1) {
+    return null;
+  }
+  if (!cards.at(-1).faceUp) return null;
+
+  for (const to of FOUNDATIONS) {
+    const move = { type: 'move', from: pile, to, count: 1 };
+    if (isLegalMove(state, move)) return move;
+  }
+  return null;
 }

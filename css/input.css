@@ -1,3 +1,39 @@
-/* PIECE (a): what the player has picked up, and later dragging and keyboard focus. */
-.card { touch-action: manipulation; }
+/* PIECE (a): what the player has picked up, dragging and keyboard focus. */
+.card {
+  touch-action: none; /* a finger on a card drags it instead of scrolling the page */
+  -webkit-user-select: none;
+  user-select: none;
+}
+.card.is-face-up { cursor: grab; }
 .card.is-selected { box-shadow: 0 0 0 3px var(--highlight); }
+.card.is-dragging {
+  z-index: 100;
+  cursor: grabbing;
+  pointer-events: none;
+  will-change: transform;
+}
+body.is-dragging,
+body.is-dragging * {
+  -webkit-user-select: none;
+  user-select: none;
+}
+body.is-dragging { cursor: grabbing; }
+
+/* Piles the rules allow a dragged card to land on. */
+.pile.is-drop-target {
+  border-radius: calc(var(--card-w) * .08);
+  box-shadow: 0 0 0 3px var(--highlight), 0 0 16px rgb(255 211 77 / 55%);
+}
+.pile.is-drop-hover {
+  border-radius: calc(var(--card-w) * .08);
+  box-shadow: 0 0 0 4px #fff, 0 0 22px rgb(255 211 77 / 85%);
+}
+
+/* Keyboard focus, raised above the cards covering it in a column. */
+.card:focus-visible,
+.pile:focus-visible {
+  z-index: 20;
+  outline: 3px solid var(--highlight);
+  outline-offset: 3px;
+  border-radius: calc(var(--card-w) * .08);
+}
