@@ -14,6 +14,8 @@
   root.setAttribute('data-theme', id);
   if (id === 'classic') return;
   document.write(
-    '<link rel="stylesheet" href="assets/themes/' + id + '/theme.css" data-theme-css="' + id + '">'
+    '<link rel="stylesheet" href="assets/themes/' + id + '/theme.css" data-theme-css="' + id +
+    '" data-theme-boot="loading" onload="this.dataset.themeBoot=\'loaded\'" ' +
+    'onerror="this.dataset.themeBoot=\'error\'">'
   );
 })();

@@ -122,7 +122,8 @@ or celebration so no old-theme canvas art stays on screen.
 | `js/themes/boot.js` | A classic script in `<head>`; applies the saved `data-theme` and starts its stylesheet before first paint |
 
 `THEMES` is the one list of `{ id, name, swatch }` entries, starting with `classic` /
-`Classic`. Classic is built into `css/` and has no folder. Every other entry's folder is
+`Classic` and today also `neon` / `Neon Nights`, `pixel` / `Pixel Quest` and `woodblock` /
+`Woodblock`. Classic is built into `css/` and has no folder. Every other entry's folder is
 `assets/themes/<id>/` with `theme.css` and `cards.js`; the latter exports
 `cardFaceSvg({ suit, rank })` and `cardBackSvg()` just like `assets/cards/card-art.js`. Every rule
 in a theme's `theme.css` starts with `:root[data-theme="<id>"]`. Adding a theme means creating

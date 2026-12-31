@@ -162,6 +162,170 @@ test('theme css and cards are loaded only when chosen, and switching back remove
   assert.equal(root.getAttribute('data-theme'), 'classic');
 });
 
+function fakeLink() {
+  const listeners = new Map();
+  const link = {
+    rel: '',
+    href: '',
+    dataset: {},
+    parent: null,
+    removed: false,
+    addEventListener(type, fn) {
+      if (!listeners.has(type)) listeners.set(type, []);
+      listeners.get(type).push(fn);
+    },
+    removeEventListener(type, fn) {
+      const list = listeners.get(type) ?? [];
+      const index = list.indexOf(fn);
+      if (index >= 0) list.splice(index, 1);
+    },
+    emit(type) {
+      for (const fn of [...(listeners.get(type) ?? [])]) fn({ type });
+    },
+    remove() {
+      link.removed = true;
+      if (link.parent) {
+        link.parent.children = link.parent.children.filter((child) => child !== link);
+      }
+    },
+  };
+  return link;
+}
+
+function fakeDocumentWithLinks(links = []) {
+  const head = {
+    children: [],
+    append(...nodes) {
+      for (const node of nodes) {
+        node.parent = head;
+        head.children.push(node);
+      }
+    },
+  };
+  const doc = {
+    head,
+    querySelectorAll(selector) {
+      if (selector !== 'link[data-theme-css]') return [];
+      return head.children.filter((child) => child.dataset?.themeCss);
+    },
+    createElement(tag) {
+      if (tag === 'link') return fakeLink();
+      return fakeElement(tag);
+    },
+  };
+  for (const link of links) head.append(link);
+  return { doc, head };
+}
+
+async function withDocument(doc, run) {
+  const hadDocument = 'document' in globalThis;
+  const previous = globalThis.document;
+  globalThis.document = doc;
+  try {
+    return await run();
+  } finally {
+    if (hadDocument) globalThis.document = previous;
+    else delete globalThis.document;
+  }
+}
+
+test('a boot stylesheet that fails to load falls back to Classic', async () => {
+  const boot = fakeLink();
+  boot.dataset.themeCss = 'fake';
+  boot.dataset.themeBoot = 'loading';
+  const { doc, head } = fakeDocumentWithLinks([boot]);
+  await withDocument(doc, async () => {
+    const root = fakeRoot();
+    const manager = createThemeManager({
+      themes: TESTS,
+      root,
+      loadCards: () => Promise.resolve(fakeArt),
+    });
+    const pending = manager.apply('fake');
+    await Promise.resolve();
+    await Promise.resolve();
+    assert.equal(head.children.length, 1, 'waits for the boot stylesheet');
+    boot.emit('error');
+    const result = await pending;
+    assert.equal(result.ok, false);
+    assert.equal(result.fallback, true);
+    assert.equal(manager.id, 'classic');
+    assert.equal(root.getAttribute('data-theme'), 'classic');
+    assert.equal(head.children.length, 0, 'the failed link is removed');
+  });
+});
+
+test('a boot stylesheet that loads is reused and removed when leaving the theme', async () => {
+  for (const state of ['loading', 'loaded']) {
+    const boot = fakeLink();
+    boot.dataset.themeCss = 'fake';
+    boot.dataset.themeBoot = state;
+    const { doc, head } = fakeDocumentWithLinks([boot]);
+    await withDocument(doc, async () => {
+      const root = fakeRoot();
+      const manager = createThemeManager({
+        themes: TESTS,
+        root,
+        loadCards: () => Promise.resolve(fakeArt),
+      });
+      const pending = manager.apply('fake');
+      await Promise.resolve();
+      await Promise.resolve();
+      if (state === 'loading') boot.emit('load');
+      const result = await pending;
+      assert.equal(result.ok, true, state);
+      assert.equal(manager.id, 'fake', state);
+      assert.equal(head.children.length, 1, state);
+      assert.equal(head.children[0], boot, state);
+      await manager.apply('classic');
+      assert.equal(head.children.length, 0, state);
+      assert.equal(boot.removed, true, state);
+    });
+  }
+});
+
+test('a boot stylesheet that already failed falls back without loading it again', async () => {
+  const boot = fakeLink();
+  boot.dataset.themeCss = 'fake';
+  boot.dataset.themeBoot = 'error';
+  const { doc, head } = fakeDocumentWithLinks([boot]);
+  await withDocument(doc, async () => {
+    const root = fakeRoot();
+    const manager = createThemeManager({
+      themes: TESTS,
+      root,
+      loadCards: () => Promise.resolve(fakeArt),
+    });
+    const result = await manager.apply('fake');
+    assert.equal(result.ok, false);
+    assert.equal(result.fallback, true);
+    assert.equal(manager.id, 'classic');
+    assert.equal(root.getAttribute('data-theme'), 'classic');
+    assert.equal(head.children.length, 0);
+    assert.equal(boot.removed, true);
+  });
+});
+
+test('a saved theme with a missing stylesheet is cleaned up on fallback', async () => {
+  const boot = fakeLink();
+  boot.dataset.themeCss = 'gone';
+  boot.dataset.themeBoot = 'loading';
+  const { doc, head } = fakeDocumentWithLinks([boot]);
+  await withDocument(doc, async () => {
+    const root = fakeRoot();
+    const manager = createThemeManager({
+      themes: TESTS,
+      root,
+      loadCards: () => Promise.resolve(fakeArt),
+    });
+    const result = await manager.apply('gone');
+    assert.equal(result.ok, true);
+    assert.equal(manager.id, 'classic');
+    assert.equal(head.children.length, 0);
+    assert.equal(boot.removed, true);
+  });
+});
+
 test('an unknown theme never loads anything and falls back to Classic', async () => {
   let called = 0;
   const root = fakeRoot();

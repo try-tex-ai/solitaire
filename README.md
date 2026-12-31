@@ -85,10 +85,11 @@ Escape ends any celebration. There is no sound.
 
 ## Themes
 
-Classic is the default and is the look built into `css/base.css`. It has no folder. In **Settings**,
-under **Theme**, the other themes are shown as small visual previews; choosing one applies it at
-once, even in the middle of a game, without changing the game. The choice is remembered between
-visits. The Theme group is hidden while Classic is the only theme, and appears once
+Classic is the default and is the look built into `css/base.css`. It has no folder. Classic,
+Neon Nights, Pixel Quest and Woodblock are the themes available today. In **Settings**, under
+**Theme**, the themes are shown as small visual previews; choosing one applies it at once, even
+in the middle of a game, without changing the game. The choice is remembered between visits. The
+Theme group is hidden while Classic is the only theme, and appears once
 `js/themes/registry.js` lists at least two themes. The active theme is the
 `data-theme="<id>"` attribute on the `<html>` element.
 
@@ -106,7 +107,7 @@ To add a theme:
 2. Add one short entry to `THEMES` in `js/themes/registry.js`:
 
 ```js
-{ id: 'neon', name: 'Neon', swatch: { table: '#080818', card: '#f4fbff', ink: '#18f0ff', back: '#7a2cff' } },
+{ id: 'neon', name: 'Neon Nights', swatch: { table: '#120a30', card: '#0b0824', ink: '#ff2d8a', back: '#120a35' } },
 ```
 
 That is all. The registry drives the settings previews, lazy loading, the active card art and the

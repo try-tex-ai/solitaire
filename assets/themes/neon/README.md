@@ -32,7 +32,7 @@ Serve the repository (`npm start`) and open
 with a long column, the draw-three waste fan, hints, selection, settings and statistics
 panels, the win message, the 52 cards at 45 px and 104 px, the court cards and the back.
 
-## Origin and licence
+## Origin
 
 All artwork here was made for this project: the card faces, the card back, the neon rank
 glyphs, the court line drawings and `backdrop.svg`. No third-party artwork, fonts, images,
