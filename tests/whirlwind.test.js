@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { TIMING, startCelebration } from '../src/celebration/whirlwind.js';
 import {
-  SUIT_ORDER, createShow, resizeShow, sample, stillLayout,
+  SUIT_ORDER, createShow, resizeShow, sample, stillLayout, takeoffOrder,
 } from '../src/celebration/whirlwind-physics.js';
 import { extents } from '../src/celebration/physics.js';
 
@@ -226,6 +226,20 @@ test('missing or empty origins still lift four piles and keep the ring inside th
   }
 });
 
+test('take-off order runs each suit from king down to ace without changing the plan', () => {
+  const show = make();
+  const before = structuredClone(show);
+  const order = takeoffOrder(show);
+  assert.deepEqual(show, before);
+  assert.equal(order.length, 52);
+  for (const suit of SUIT_ORDER) {
+    assert.deepEqual(
+      order.filter((item) => item.card.suit === suit).map((item) => item.card.rank),
+      [13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1],
+    );
+  }
+});
+
 // ---- On a pretend page ----
 
 function pretendPage({ prefersReduced = false } = {}) {
@@ -274,6 +288,10 @@ function pretendPage({ prefersReduced = false } = {}) {
     container,
     frames,
     timers,
+    framesRun: 0,
+    elapsed: 0,
+    firstFrameAt: null,
+    now: () => now,
     canvas: () => container.children[0],
     pass(ms, { frameMs = 16, withFrames = true } = {}) {
       const end = now + ms;
@@ -285,7 +303,12 @@ function pretendPage({ prefersReduced = false } = {}) {
         if (!withFrames) continue;
         const due = [...frames.values()];
         frames.clear();
-        due.forEach((fn) => fn(now));
+        due.forEach((fn) => {
+          this.framesRun += 1;
+          this.firstFrameAt ??= now;
+          this.elapsed = (now - this.firstFrameAt) / 1000;
+          fn(now);
+        });
       }
     },
     send(type, details = {}) {
@@ -336,6 +359,35 @@ function assertEndedOnce({ page, count, celebration }) {
   page.pass(30_000);
   assert.equal(count.done, 1);
   page.assertClean();
+}
+
+function trackedPlay(options = {}, pageOptions = {}) {
+  const page = pretendPage(pageOptions);
+  const count = { done: 0 };
+  const leaves = [];
+  const drawnAt = new Map();
+  let events = [];
+  const celebration = startCelebration({
+    container: page.container,
+    cards: deck,
+    origins: standardOrigins,
+    onCardLeave: (card) => {
+      leaves.push({
+        ...card, key: name(card), frame: page.framesRun, elapsed: page.elapsed,
+      });
+      events.push(['leave', name(card)]);
+    },
+    drawCard: (ctx, card) => {
+      drawnAt.set(name(card), page.framesRun);
+      events.push(['draw', name(card)]);
+    },
+    onDone: () => { count.done += 1; },
+    ...options,
+  });
+  return {
+    page, count, celebration, leaves, drawnAt,
+    events: () => events,
+  };
 }
 
 test('it ends by itself after about ten seconds', () => {
@@ -417,6 +469,156 @@ test('reduced motion shows a calm still ring, then ends', () => {
   const chosen = play({ reducedMotion: false }, { prefersReduced: true });
   assert.equal(chosen.page.frames.size, 1);
   chosen.celebration.stop();
+});
+
+test('each card is reported once, top-down by suit, in its first moving frame', () => {
+  const run = trackedPlay();
+  assert.equal(run.leaves.length, 0);
+  assert.equal(run.page.canvas().calls.filter(([call]) => call === 'drawImage').length, 0);
+
+  run.page.pass(16);
+  assert.equal(run.page.framesRun, 1);
+  assert.equal(run.leaves.length, 0);
+
+  while (run.leaves.length < 52) run.page.pass(16);
+  assert.equal(run.leaves.length, 52);
+  assert.equal(new Set(run.leaves.map((card) => card.key)).size, 52);
+  assert.equal(run.drawnAt.size, 52);
+
+  for (const suit of SUIT_ORDER) {
+    assert.deepEqual(
+      run.leaves.filter((card) => card.suit === suit).map((card) => card.rank),
+      [13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1],
+      suit,
+    );
+  }
+
+  const show = make();
+  const delayByCard = new Map(show.items.map((item) => [name(item.card), item.delay]));
+  for (const card of run.leaves) {
+    assert.equal(run.drawnAt.get(card.key), card.frame, `${card.key} not drawn in its leave frame`);
+    const delay = delayByCard.get(card.key);
+    assert.ok(card.elapsed > delay, `${card.key} reported early at ${card.elapsed}s`);
+    assert.ok(card.elapsed - 0.016 <= delay + 1e-9, `${card.key} reported late at ${card.elapsed}s`);
+  }
+
+  run.page.pass(TIMING.total * 1000 + 1000);
+  assert.equal(run.leaves.length, 52);
+  assertEndedOnce(run);
+});
+
+test('a late frame reports every card due since the last one in take-off order', () => {
+  const run = trackedPlay();
+  run.page.pass(16);
+  assert.equal(run.leaves.length, 0);
+
+  run.page.pass(250, { withFrames: false });
+  run.page.pass(16);
+  assert.equal(run.leaves.length, 20);
+  assert.equal(run.drawnAt.size, 20);
+  assert.ok(run.leaves.every((card) => card.frame === 2));
+  for (const suit of SUIT_ORDER) {
+    assert.deepEqual(
+      run.leaves.filter((card) => card.suit === suit).map((card) => card.rank),
+      [13, 12, 11, 10, 9],
+    );
+  }
+
+  run.page.pass(500, { withFrames: false });
+  run.page.pass(16);
+  assert.equal(run.leaves.length, 52);
+  assert.equal(run.drawnAt.size, 52);
+  assert.equal(new Set(run.leaves.map((card) => card.key)).size, 52);
+  for (const suit of SUIT_ORDER) {
+    assert.deepEqual(
+      run.leaves.filter((card) => card.suit === suit).map((card) => card.rank),
+      [13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1],
+    );
+  }
+  run.celebration.stop();
+});
+
+test('stopping ends reporting, including when called from inside the callback', () => {
+  const quiet = trackedPlay();
+  quiet.page.pass(300);
+  const beforeStop = quiet.leaves.length;
+  assert.ok(beforeStop > 0 && beforeStop < 52);
+  quiet.celebration.stop();
+  quiet.page.pass(20_000);
+  assert.equal(quiet.leaves.length, beforeStop);
+  assertEndedOnce(quiet);
+
+  const page = pretendPage();
+  let done = 0;
+  let leaves = 0;
+  let celebration = null;
+  celebration = startCelebration({
+    container: page.container,
+    cards: deck,
+    origins: standardOrigins,
+    onCardLeave: () => {
+      leaves += 1;
+      celebration.stop();
+    },
+    onDone: () => { done += 1; },
+  });
+  page.pass(16);
+  page.pass(16);
+  assert.equal(leaves, 1);
+  assert.equal(done, 1);
+  page.pass(20_000);
+  assert.equal(leaves, 1);
+  assert.equal(done, 1);
+  page.assertClean();
+  assertEndedOnce({ page, count: { done }, celebration });
+});
+
+test('reduced motion reports the whole still picture in its first frame', () => {
+  for (const run of [
+    trackedPlay({ reducedMotion: true }),
+    trackedPlay({}, { prefersReduced: true }),
+  ]) {
+    assert.equal(run.page.framesRun, 0);
+    assert.equal(run.leaves.length, 52);
+    assert.equal(run.drawnAt.size, 52);
+    assert.ok(run.leaves.every((card) => card.frame === 0));
+    assert.ok(run.leaves.every((card) => run.drawnAt.get(card.key) === 0));
+    const events = run.events();
+    const lastLeave = events.map(([type]) => type).lastIndexOf('leave');
+    const firstDraw = events.findIndex(([type]) => type === 'draw');
+    assert.ok(lastLeave < firstDraw, 'a card was drawn before the piles reported it');
+    for (const suit of SUIT_ORDER) {
+      assert.deepEqual(
+        run.leaves.filter((card) => card.suit === suit).map((card) => card.rank),
+        [13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1],
+      );
+    }
+    run.page.pass(TIMING.still * 1000 + 100);
+    assert.equal(run.leaves.length, 52);
+    assertEndedOnce(run);
+  }
+});
+
+test('an error thrown by onCardLeave does not break or freeze the show', () => {
+  const page = pretendPage();
+  let attempted = 0;
+  let drawn = 0;
+  let done = 0;
+  const celebration = startCelebration({
+    container: page.container,
+    cards: deck,
+    origins: standardOrigins,
+    drawCard: () => { drawn += 1; },
+    onCardLeave: () => {
+      attempted += 1;
+      throw new Error('listener failed');
+    },
+    onDone: () => { done += 1; },
+  });
+  page.pass(TIMING.total * 1000 + 1000);
+  assert.equal(attempted, 52);
+  assert.equal(drawn, 52);
+  assertEndedOnce({ page, count: { done }, celebration });
 });
 
 test('no cards: ends without a show, but not before returning', () => {

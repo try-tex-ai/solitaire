@@ -16,8 +16,12 @@
     background:
       radial-gradient(ellipse at 50% 45%, #287267 0%, #1f5c56 55%, #164840 100%); }
   #piles { display: flex; justify-content: flex-end; gap: 2%; }
-  .pile { width: clamp(44px, 12%, 96px); aspect-ratio: 5 / 7; border: 2px solid #ffffff55;
-    border-radius: 8px; }
+  .pile { position: relative; width: clamp(44px, 12%, 96px); aspect-ratio: 5 / 7;
+    border: 2px solid #ffffff55; border-radius: 8px; }
+  .pile-card { position: absolute; inset: 0; display: grid; place-items: center;
+    border-radius: 8px; background: #fffdf6; color: #1c2a30; font-weight: 800;
+    font-size: clamp(18px, 2.6vw, 32px); box-shadow: 0 2px 6px #00000033; }
+  .pile-card.red { color: #b32624; }
 </style>
 </head>
 <body>
@@ -28,7 +32,10 @@
 </div>
 <main id="table">
   <div id="piles">
-    <div class="pile"></div><div class="pile"></div><div class="pile"></div><div class="pile"></div>
+    <div class="pile" data-suit="clubs"></div>
+    <div class="pile" data-suit="diamonds"></div>
+    <div class="pile" data-suit="hearts"></div>
+    <div class="pile" data-suit="spades"></div>
   </div>
 </main>
 <script type="module">
@@ -39,24 +46,62 @@
   const status = document.getElementById('status');
   reduced.checked = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  const cards = ['clubs', 'diamonds', 'hearts', 'spades'].flatMap((suit) =>
+  const suits = ['clubs', 'diamonds', 'hearts', 'spades'];
+  const glyphs = { clubs: '♣', diamonds: '♦', hearts: '♥', spades: '♠' };
+  const rankNames = { 1: 'A', 11: 'J', 12: 'Q', 13: 'K' };
+  const rankName = (rank) => rankNames[rank] ?? String(rank);
+  const cards = suits.flatMap((suit) =>
     Array.from({ length: 13 }, (_, i) => ({ suit, rank: i + 1 })));
   let done = 0;
+  let remaining = 0;
+
+  function resetPiles() {
+    remaining = cards.length;
+    for (const pile of document.querySelectorAll('.pile')) {
+      pile.replaceChildren();
+      const suit = pile.dataset.suit;
+      for (const card of cards.filter((item) => item.suit === suit)) {
+        const node = document.createElement('div');
+        node.className = `pile-card${suit === 'diamonds' || suit === 'hearts' ? ' red' : ''}`;
+        node.dataset.rank = String(card.rank);
+        node.textContent = `${rankName(card.rank)}${glyphs[suit]}`;
+        pile.append(node);
+      }
+    }
+  }
+
+  function onCardLeave({ suit, rank }) {
+    const pile = document.querySelector(`.pile[data-suit="${suit}"]`);
+    const top = pile?.lastElementChild;
+    if (!top || top.dataset.rank !== String(rank)) {
+      status.textContent = `Order fault for ${rankName(rank)}${glyphs[suit]}`;
+      return;
+    }
+    top.remove();
+    remaining -= 1;
+    status.textContent = remaining > 0
+      ? `Playing — leaving ${rankName(rank)}${glyphs[suit]}, ${remaining} left`
+      : 'Playing — all cards have left the piles';
+  }
+
+  resetPiles();
 
   document.getElementById('play').addEventListener('click', () => {
+    resetPiles();
     const box = table.getBoundingClientRect();
     const origins = [...document.querySelectorAll('.pile')].map((pile) => {
       const r = pile.getBoundingClientRect();
       return { x: r.left - box.left, y: r.top - box.top, width: r.width, height: r.height };
     });
+    status.textContent = 'Playing: click, tap or press Escape to stop';
     startCelebration({
       container: table,
       cards,
       origins,
       reducedMotion: reduced.checked,
+      onCardLeave,
       onDone: () => { done += 1; status.textContent = `Finished (${done})`; },
     });
-    status.textContent = 'Playing: click, tap or press Escape to stop';
   });
 </script>
 </body>
