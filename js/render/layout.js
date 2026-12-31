@@ -13,8 +13,12 @@ export const CARD_W_PER_HEIGHT = 0.15;
 
 export const DEFAULT_DOWN_STEP = 0.13; // share of card height a covered card shows
 export const DEFAULT_UP_STEP = 0.29; // share of card height a face-up card shows
-export const MIN_DOWN_STEP = 0.08; // never squeeze face-down cards to nothing
+export const MIN_DOWN_STEP = 0.03; // face-down cards may close to a thin, countable sliver
 export const MIN_UP_STEP = 0.2; // keep the top fifth of every face-up card showing
+
+// The smallest card width the board will shrink to so a very long column fits.
+// Phones already use narrower cards, so they keep their layout and scroll as before.
+export const MIN_SHRINK_CARD_W = 60;
 
 // How far each of the three spread waste cards in draw three shifts to the right, as
 // a share of the card width. The corner rank and suit of the widest rank span 52.7%
@@ -93,4 +97,53 @@ export function columnSteps({
     height: cardH + d * stepDown + u * stepUp,
     fits: excess <= 1e-9,
   };
+}
+
+/**
+ * The smallest height a column can take at its tightest steps, with `down`
+ * face-down and `up` face-up cards under the top card.
+ */
+export function columnMinHeight({ cardH, down = 0, up = 0 }) {
+  if (!(cardH > 0)) return 0;
+  const d = Math.max(0, Number(down) || 0);
+  const u = Math.max(0, Number(up) || 0);
+  return cardH + d * cardH * MIN_DOWN_STEP + u * cardH * MIN_UP_STEP;
+}
+
+/**
+ * How much to shrink the cards on the whole board so the tallest column fits.
+ * `boardRoom` is the height available for the top row and the tallest column
+ * together, after the toolbar, table padding and status line are taken out.
+ *
+ * Shrinking the cards also shortens the top row, so the scale is
+ * `boardRoom / (cardH + tallestMinHeight)`. Returns 1 when everything already
+ * fits, or when the cards are already as small as MIN_SHRINK_CARD_W.
+ */
+export function fitScale({
+  cardW,
+  cardH,
+  columns = [],
+  boardRoom = Infinity,
+  minCardW = MIN_SHRINK_CARD_W,
+}) {
+  if (!(cardW > 0) || !(cardH > 0) || !(boardRoom > 0) || !columns.length) return 1;
+
+  let tallest = 0;
+  for (const column of columns) {
+    tallest = Math.max(tallest, columnMinHeight({ cardH, down: column.down, up: column.up }));
+  }
+  if (tallest <= boardRoom - cardH + 1e-9) return 1;
+  if (cardW <= minCardW) return 1;
+
+  const scale = boardRoom / (tallest + cardH);
+  return clamp(scale, minCardW / cardW, 1);
+}
+
+/**
+ * Card scale across renders. Shrink at once when a column needs it, but do not
+ * grow back during play, which would make the whole board jump each time a long
+ * column opens or closes. A new deal, resize or theme change passes reset: true.
+ */
+export function nextBoardScale({ current = 1, needed = 1, reset = false }) {
+  return reset ? needed : Math.min(current, needed);
 }
