@@ -165,6 +165,7 @@ export function installDrag(game, selection) {
 
   window.addEventListener('pointerup', (event) => {
     if (!pending || event.pointerId !== pending.pointerId) return;
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
     const drag = pending;
     if (!drag.active) {
       pending = null;
@@ -202,8 +203,18 @@ export function installDrag(game, selection) {
     if (pending) endPending({ cancelled: true });
   });
 
-  board.addEventListener('lostpointercapture', (event) => {
-    if (pending && event.pointerId === pending.pointerId) endPending({ cancelled: true });
+  window.addEventListener(
+    'lostpointercapture',
+    (event) => {
+      if (pending && !pending.dropping && event.pointerId === pending.pointerId) {
+        endPending({ cancelled: true });
+      }
+    },
+    true,
+  );
+
+  window.addEventListener('contextmenu', (event) => {
+    if (pending?.active) event.preventDefault();
   });
 
   window.addEventListener(
