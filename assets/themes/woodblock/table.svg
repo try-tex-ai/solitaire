@@ -1,0 +1,143 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1000" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <radialGradient id="washi" cx="50%" cy="42%" r="78%">
+      <stop offset="0" stop-color="#f7ecd5"/>
+      <stop offset=".62" stop-color="#efdfba"/>
+      <stop offset="1" stop-color="#e5d0a6"/>
+    </radialGradient>
+    <linearGradient id="skywash" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f9efdb" stop-opacity=".85"/>
+      <stop offset=".5" stop-color="#f3e5c6" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Warm washi paper -->
+  <rect width="1600" height="1000" fill="url(#washi)"/>
+  <rect width="1600" height="420" fill="url(#skywash)"/>
+
+  <!-- A hint of wood grain, calm through the middle and stronger at the edges -->
+  <g fill="none" stroke="#c8ae7d" stroke-linecap="round">
+    <path d="M-20 62C230 44 458 82 706 62S1190 74 1620 50" stroke-width="2.4" stroke-opacity=".32"/>
+    <path d="M-20 112C210 94 470 126 720 108S1190 120 1620 98" stroke-width="1.6" stroke-opacity=".26"/>
+    <path d="M-20 168C240 150 450 178 700 164S1180 174 1620 154" stroke-width="2.8" stroke-opacity=".3"/>
+    <path d="M-20 232C200 218 470 246 730 230S1200 240 1620 220" stroke-width="1.4" stroke-opacity=".2"/>
+    <path d="M-20 300C250 286 480 308 720 296S1190 304 1620 288" stroke-width="2.1" stroke-opacity=".22"/>
+    <path d="M-20 376C210 364 470 386 740 372S1210 378 1620 362" stroke-width="1.5" stroke-opacity=".17"/>
+    <path d="M-20 452C240 442 490 460 730 448S1180 454 1620 442" stroke-width="1.8" stroke-opacity=".15"/>
+    <path d="M-20 532C220 522 480 538 740 528S1210 532 1620 522" stroke-width="1.4" stroke-opacity=".13"/>
+    <path d="M-20 614C240 606 490 620 730 610S1190 614 1620 606" stroke-width="1.8" stroke-opacity=".16"/>
+    <path d="M-20 704C220 696 480 710 750 700S1210 704 1620 694" stroke-width="2.2" stroke-opacity=".2"/>
+    <path d="M-20 798C250 788 490 804 740 794S1190 798 1620 788" stroke-width="1.6" stroke-opacity=".2"/>
+    <path d="M-20 892C230 880 480 898 740 886S1200 890 1620 878" stroke-width="2.6" stroke-opacity=".22"/>
+    <path d="M-20 962C240 950 500 968 750 956S1200 960 1620 948" stroke-width="1.8" stroke-opacity=".18"/>
+    <!-- Two quiet knots in the grain at the right edge -->
+    <ellipse cx="1510" cy="414" rx="34" ry="18" stroke-width="2" stroke-opacity=".18"/>
+    <ellipse cx="1510" cy="414" rx="16" ry="8" stroke-width="1.5" stroke-opacity=".16"/>
+    <ellipse cx="1510" cy="752" rx="44" ry="22" stroke-width="2" stroke-opacity=".16"/>
+    <ellipse cx="1510" cy="752" rx="20" ry="10" stroke-width="1.5" stroke-opacity=".14"/>
+  </g>
+
+  <!-- Paper fibres -->
+  <g fill="none" stroke-linecap="round">
+    <path d="M118 246l26 7M322 470l18-8M486 142l22 5M692 362l20-7M866 174l25 6M1044 452l19-6M1216 286l23 7M1372 536l20-5M148 684l24 5M368 842l18-6M102 922l26 4M556 552l20 5M764 732l22-7M974 690l21 6M1162 604l18-5M1354 914l22 5" stroke="#fff8e9" stroke-width="2" stroke-opacity=".5"/>
+    <path d="M206 386l14-4M430 654l16 4M610 248l14 5M806 550l18-4M1140 398l15 4M1290 720l16-5M294 760l14 5M1420 332l13-4M524 930l16-4M940 120l14 4" stroke="#b79a66" stroke-width="1.6" stroke-opacity=".32"/>
+  </g>
+
+  <!-- Stylised ochre cloud bands -->
+  <g fill="#d8b170" fill-opacity=".34">
+    <path d="M48 152H292C322 152 342 166 342 178C342 191 322 204 292 204H48C26 204 12 191 12 178C12 166 26 152 48 152Z"/>
+    <path d="M244 212H430C452 212 468 222 468 232C468 243 452 252 430 252H244C225 252 212 243 212 232C212 222 225 212 244 212Z"/>
+    <path d="M1184 276H1372C1394 276 1410 286 1410 296C1410 307 1394 316 1372 316H1184C1165 316 1152 307 1152 296C1152 286 1165 276 1184 276Z"/>
+    <path d="M1306 334H1516C1540 334 1556 345 1556 356C1556 368 1540 378 1516 378H1306C1284 378 1270 368 1270 356C1270 345 1284 334 1306 334Z"/>
+    <path d="M58 328H196C214 328 226 337 226 346C226 356 214 364 196 364H58C41 364 30 356 30 346C30 337 41 328 58 328Z" fill-opacity=".22"/>
+  </g>
+
+  <!-- Red sun, flat vermilion, set toward the right margin like a print seal -->
+  <circle cx="1548" cy="176" r="94" fill="#c4472e"/>
+  <circle cx="1548" cy="176" r="94" fill="none" stroke="#9c3c27" stroke-width="2.5" stroke-opacity=".4"/>
+
+  <!-- Distant mountain, pale enough to stay calm behind the cards -->
+  <g>
+    <path d="M30 640L226 470L404 640Z" fill="#c3d1d0" fill-opacity=".55"/>
+    <path d="M118 640L412 344C430 326 452 326 470 344L736 640Z" fill="#9cb6bf" fill-opacity=".55"/>
+    <path d="M470 344L736 640H540L470 472Z" fill="#7194a4" fill-opacity=".36"/>
+    <path d="M412 344C430 326 452 326 470 344L458 368L440 346L420 382L399 356L382 372Z" fill="#faf3e2" fill-opacity=".9"/>
+    <path d="M118 640L412 344C430 326 452 326 470 344L736 640" fill="none" stroke="#5c7d8d" stroke-width="2.5" stroke-opacity=".38"/>
+  </g>
+
+  <!-- Three small birds in ink -->
+  <g fill="none" stroke="#33495a" stroke-width="2.4" stroke-linecap="round" stroke-opacity=".55">
+    <path d="M844 252c10-9 21-9 31 0c10-9 21-9 31 0"/>
+    <path d="M908 216c7-6 14-6 21 0c7-6 14-6 21 0"/>
+    <path d="M782 300c6-5 12-5 18 0c6-5 12-5 18 0"/>
+  </g>
+
+  <!-- The great curling wave, cut in flat indigo, foam white and bold ink -->
+  <g>
+    <!-- Far swell -->
+    <path d="M560 1000C604 902 690 842 800 830C902 820 996 858 1046 926L1054 1000Z" fill="#3a728f"/>
+    <path d="M590 1000C634 920 704 870 796 858C884 848 962 880 1006 940" fill="none" stroke="#6fa0b6" stroke-width="14" stroke-opacity=".65"/>
+
+    <!-- Main swell -->
+    <path d="M-60 1000V780C78 760 162 692 252 632C362 560 500 528 640 560C722 578 792 620 834 682C782 650 732 644 686 660C740 692 766 740 760 794C700 758 636 752 584 774C520 802 470 860 456 932L450 1000Z" fill="#1f4c69"/>
+    <path d="M-60 1000V854C84 826 174 760 264 706C366 646 492 606 614 620C690 628 754 658 796 706C738 682 686 680 644 696C700 724 734 768 738 820C678 786 616 782 564 802C498 828 448 884 430 950L424 1000Z" fill="#2d6583"/>
+    <path d="M-40 928C86 900 182 836 276 782C376 724 490 682 604 690" fill="none" stroke="#73a4b8" stroke-width="13" stroke-opacity=".72"/>
+    <path d="M-40 980C88 950 196 890 300 836C404 782 512 748 620 752" fill="none" stroke="#4d86a1" stroke-width="9" stroke-opacity=".8"/>
+
+    <!-- Foam gripping the crest -->
+    <path d="M566 552C584 534 610 526 636 532C620 540 606 554 598 572Z" fill="#fbf4e4" stroke="#1f2b37" stroke-width="2.6" stroke-linejoin="round"/>
+    <path d="M644 544C668 532 694 534 716 546C696 550 680 560 668 576Z" fill="#fbf4e4" stroke="#1f2b37" stroke-width="2.6" stroke-linejoin="round"/>
+    <path d="M716 560C742 556 768 566 786 584C764 582 744 588 728 602Z" fill="#fbf4e4" stroke="#1f2b37" stroke-width="2.6" stroke-linejoin="round"/>
+    <path d="M786 588C806 598 822 616 830 640C812 628 794 624 774 628Z" fill="#fbf4e4" stroke="#1f2b37" stroke-width="2.6" stroke-linejoin="round"/>
+    <path d="M830 650C842 668 846 690 838 710C828 692 814 678 798 670Z" fill="#fbf4e4" stroke="#1f2b37" stroke-width="2.6" stroke-linejoin="round"/>
+    <path d="M794 714C798 736 790 758 772 774C774 754 768 736 756 722Z" fill="#fbf4e4" stroke="#1f2b37" stroke-width="2.6" stroke-linejoin="round"/>
+    <path d="M744 764C738 784 724 800 704 808C712 790 712 772 706 756Z" fill="#fbf4e4" stroke="#1f2b37" stroke-width="2.6" stroke-linejoin="round"/>
+    <path d="M676 776C660 790 640 798 618 798C634 786 644 772 648 756Z" fill="#fbf4e4" stroke="#1f2b37" stroke-width="2.6" stroke-linejoin="round"/>
+    <path d="M300 620C316 604 338 598 360 602C344 610 330 622 322 638Z" fill="#fbf4e4" stroke="#1f2b37" stroke-width="2.4" stroke-linejoin="round"/>
+    <path d="M250 646C266 630 288 624 310 628C294 636 280 648 272 664Z" fill="#fbf4e4" stroke="#1f2b37" stroke-width="2.4" stroke-linejoin="round"/>
+    <path d="M448 622C462 608 480 602 500 604C486 612 474 624 468 638Z" fill="#fbf4e4" stroke="#1f2b37" stroke-width="2.4" stroke-linejoin="round"/>
+
+    <!-- Spray and foam dots -->
+    <g fill="#fbf4e4" stroke="#1f2b37" stroke-width="2.2">
+      <circle cx="616" cy="520" r="7"/>
+      <circle cx="662" cy="508" r="5"/>
+      <circle cx="710" cy="506" r="8"/>
+      <circle cx="758" cy="514" r="5"/>
+      <circle cx="806" cy="534" r="7"/>
+      <circle cx="846" cy="566" r="5"/>
+      <circle cx="868" cy="610" r="8"/>
+      <circle cx="852" cy="660" r="5"/>
+      <circle cx="756" cy="552" r="4"/>
+      <circle cx="880" cy="556" r="4"/>
+      <circle cx="532" cy="540" r="5"/>
+      <circle cx="480" cy="566" r="4"/>
+    </g>
+
+    <!-- Right-hand breaking wave -->
+    <path d="M1020 1000C1066 900 1150 838 1256 824C1342 812 1416 840 1460 896C1422 878 1382 876 1348 888C1384 916 1400 954 1396 1000Z" fill="#1d4764"/>
+    <path d="M1090 1000C1126 922 1192 874 1272 860C1338 848 1392 868 1428 910" fill="none" stroke="#5d91ab" stroke-width="11" stroke-opacity=".7"/>
+    <path d="M1352 830C1372 820 1398 820 1420 832C1400 836 1384 848 1372 864Z" fill="#fbf4e4" stroke="#1f2b37" stroke-width="2.6" stroke-linejoin="round"/>
+    <path d="M1420 842C1442 846 1460 860 1470 882C1450 872 1430 870 1410 876Z" fill="#fbf4e4" stroke="#1f2b37" stroke-width="2.6" stroke-linejoin="round"/>
+    <path d="M1460 896C1476 908 1486 926 1488 948C1472 934 1456 926 1438 926Z" fill="#fbf4e4" stroke="#1f2b37" stroke-width="2.6" stroke-linejoin="round"/>
+    <g fill="#fbf4e4" stroke="#1f2b37" stroke-width="2">
+      <circle cx="1444" cy="806" r="7"/>
+      <circle cx="1484" cy="826" r="5"/>
+      <circle cx="1506" cy="858" r="6"/>
+      <circle cx="1320" cy="812" r="5"/>
+    </g>
+
+    <!-- Low foreground ripples -->
+    <g fill="none" stroke-linecap="round">
+      <path d="M60 980C100 966 142 966 182 980M240 972C278 958 318 958 356 972M520 978C558 964 598 964 636 978M700 962C738 948 778 948 816 962M880 976C918 962 958 962 996 976M1520 952C1544 942 1570 942 1594 952" stroke="#8db7c8" stroke-width="4" stroke-opacity=".65"/>
+      <path d="M120 924C156 914 190 914 224 924M610 930C650 918 690 918 730 930M800 916C840 904 880 904 920 916" stroke="#3d7592" stroke-width="3.5" stroke-opacity=".7"/>
+    </g>
+  </g>
+
+  <!-- A red seal in the bottom right corner -->
+  <g transform="translate(1474 842)">
+    <rect width="82" height="82" rx="8" fill="#bd3a24" fill-opacity=".9"/>
+    <g fill="none" stroke="#f8eed7" stroke-width="6" stroke-linecap="round">
+      <path d="M20 22H62M41 22V62M20 50H60M20 66H50"/>
+    </g>
+  </g>
+</svg>
