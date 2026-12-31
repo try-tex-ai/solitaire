@@ -296,14 +296,12 @@
 
 /* ---------- Cursor frames for selection, hints and drops ---------- */
 
-:root[data-theme="pixel"] .card.is-selected,
-:root[data-theme="pixel"] .card.is-hint-source {
+:root[data-theme="pixel"] .card.is-selected {
   z-index: 4;
   box-shadow: none;
 }
 
-:root[data-theme="pixel"] .card.is-selected::after,
-:root[data-theme="pixel"] .card.is-hint-source::after {
+:root[data-theme="pixel"] .card.is-selected::after {
   content: "";
   position: absolute;
   inset: -6px;
@@ -317,20 +315,103 @@
   animation: hint-pulse 1.25s steps(2, jump-none) infinite;
 }
 
+/* Hints: a thick violet pixel frame with a dark outline stands out from the gold
+   card frames and the bright landscape. A hand marks the card to move; a down
+   arrow marks where it goes. The violet appears nowhere else on the table. */
+:root[data-theme="pixel"] .card.is-hint-source,
 :root[data-theme="pixel"] .pile.is-hint-source,
 :root[data-theme="pixel"] .pile.is-hint-destination {
-  z-index: 2;
+  --pixel-hint: #c44dff;
+  --pixel-hint-band: clamp(4px, calc(var(--card-w) * .045), 6px);
+  --pixel-hint-edge: clamp(2px, calc(var(--card-w) * .015), 3px);
+  --pixel-hint-badge: clamp(18px, calc(var(--card-w) * .24), 30px);
 }
 
-:root[data-theme="pixel"] .pile.is-hint-source::after,
-:root[data-theme="pixel"] .pile.is-hint-destination::after {
-  inset: -6px;
-  border: 4px solid #ffe05a;
+:root[data-theme="pixel"] .card.is-hint-source {
+  z-index: 5;
+  box-shadow: 0 0 0 calc(var(--pixel-hint-edge) * 2 + var(--pixel-hint-band)) var(--pixel-deep);
+}
+
+:root[data-theme="pixel"] .pile.is-hint-source,
+:root[data-theme="pixel"] .pile.is-hint-destination {
+  z-index: 6;
+}
+
+/* Mark the card a pile move starts or ends on, not a tall whole column. */
+:root[data-theme="pixel"] .pile.is-hint-source > .card:last-child,
+:root[data-theme="pixel"] .pile.is-hint-destination > .card:last-child {
+  box-shadow: 0 0 0 calc(var(--pixel-hint-edge) * 2 + var(--pixel-hint-band)) var(--pixel-deep);
+}
+
+:root[data-theme="pixel"] .pile.is-hint-source:empty,
+:root[data-theme="pixel"] .pile.is-hint-destination:empty {
+  box-shadow: 0 0 0 calc(var(--pixel-hint-edge) * 2 + var(--pixel-hint-band)) var(--pixel-deep);
+}
+
+:root[data-theme="pixel"] .pile.is-hint-source:not(:empty)::after,
+:root[data-theme="pixel"] .pile.is-hint-destination:not(:empty)::after {
+  content: none;
+}
+
+:root[data-theme="pixel"] .card.is-hint-source::after,
+:root[data-theme="pixel"] .pile.is-hint-source > .card:last-child::after,
+:root[data-theme="pixel"] .pile.is-hint-destination > .card:last-child::after,
+:root[data-theme="pixel"] .pile.is-hint-source:empty::after,
+:root[data-theme="pixel"] .pile.is-hint-destination:empty::after {
+  content: "";
+  position: absolute;
+  inset: calc(-1 * (var(--pixel-hint-edge) + var(--pixel-hint-band)));
+  z-index: 6;
+  border: var(--pixel-hint-band) solid var(--pixel-hint);
   border-radius: 0;
-  box-shadow:
-    0 0 0 3px var(--pixel-border),
-    inset 0 0 0 3px var(--pixel-border);
-  animation: hint-pulse 1.25s steps(2, jump-none) infinite;
+  box-shadow: none;
+  pointer-events: none;
+}
+
+:root[data-theme="pixel"] .card.is-hint-source.is-top::before,
+:root[data-theme="pixel"] .pile.is-hint-source > .card:last-child::before {
+  content: "";
+  position: absolute;
+  top: calc(var(--pixel-hint-edge) + 2px);
+  right: calc(var(--pixel-hint-edge) + 2px);
+  z-index: 7;
+  width: var(--pixel-hint-badge);
+  height: var(--pixel-hint-badge);
+  background: url("./hint-hand.svg") center / contain no-repeat;
+  pointer-events: none;
+}
+
+:root[data-theme="pixel"] .pile.is-hint-destination > .card:last-child::before {
+  content: "";
+  position: absolute;
+  top: calc(var(--pixel-hint-edge) + 2px);
+  right: calc(var(--pixel-hint-edge) + 2px);
+  z-index: 7;
+  width: var(--pixel-hint-badge);
+  height: var(--pixel-hint-badge);
+  background: url("./hint-arrow.svg") center / contain no-repeat;
+  pointer-events: none;
+}
+
+:root[data-theme="pixel"] .pile.is-hint-source:empty::after {
+  background: url("./hint-hand.svg") right 5px top 5px / var(--pixel-hint-badge) no-repeat;
+}
+
+:root[data-theme="pixel"] .pile.is-hint-destination:empty::after {
+  background: url("./hint-arrow.svg") right 5px top 5px / var(--pixel-hint-badge) no-repeat;
+}
+
+/* A gentle stepped pulse that never drops below three quarters opacity. */
+@supports (animation-composition: add) {
+  :root[data-theme="pixel"] .card.is-hint-source::after,
+  :root[data-theme="pixel"] .pile.is-hint-source > .card:last-child::after,
+  :root[data-theme="pixel"] .pile.is-hint-destination > .card:last-child::after,
+  :root[data-theme="pixel"] .pile.is-hint-source:empty::after,
+  :root[data-theme="pixel"] .pile.is-hint-destination:empty::after {
+    opacity: .4;
+    animation: hint-pulse 2.4s steps(8, jump-none) infinite alternate;
+    animation-composition: add;
+  }
 }
 
 :root[data-theme="pixel"] .pile.is-drop-target {
@@ -519,7 +600,7 @@
 /* ---------- Status line and win message ---------- */
 
 :root[data-theme="pixel"] .status {
-  color: #fff7d8;
+  color: #fffbea;
 }
 
 :root[data-theme="pixel"] .status:empty {
@@ -530,16 +611,21 @@
 :root[data-theme="pixel"] .status:not(:empty) {
   width: max-content;
   max-width: calc(100vw - 20px);
-  margin: 0 auto 10px;
-  padding: 7px 13px;
+  margin: 0 auto 8px;
+  padding: 6px 14px;
   border: 3px solid var(--pixel-gold);
   border-radius: 0;
-  background: var(--pixel-border);
-  box-shadow: 0 0 0 3px var(--pixel-deep);
-  font-size: .86rem;
-  font-weight: 700;
+  background: #101d3d;
+  box-shadow:
+    0 0 0 3px var(--pixel-deep),
+    inset 0 0 0 2px #314b86;
+  color: #fffbea;
+  font-size: .9rem;
+  font-weight: 800;
+  line-height: 1.25;
+  letter-spacing: .01em;
   text-align: center;
-  text-shadow: none;
+  text-shadow: 1px 1px 0 var(--pixel-deep);
 }
 
 :root[data-theme="pixel"] .win-message {
@@ -653,11 +739,20 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  :root[data-theme="pixel"] .card.is-selected::after,
+  :root[data-theme="pixel"] .card.is-selected::after {
+    animation: none;
+  }
+
   :root[data-theme="pixel"] .card.is-hint-source::after,
+  :root[data-theme="pixel"] .card.is-hint-source.is-top::before,
+  :root[data-theme="pixel"] .pile.is-hint-source > .card:last-child::after,
+  :root[data-theme="pixel"] .pile.is-hint-source > .card:last-child::before,
+  :root[data-theme="pixel"] .pile.is-hint-destination > .card:last-child::after,
+  :root[data-theme="pixel"] .pile.is-hint-destination > .card:last-child::before,
   :root[data-theme="pixel"] .pile.is-hint-source::after,
   :root[data-theme="pixel"] .pile.is-hint-destination::after {
     animation: none;
+    opacity: 1;
   }
 
   :root[data-theme="pixel"] .win-message {
