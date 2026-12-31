@@ -58,3 +58,6 @@
 
 /* A card in flight lies above the board and must not swallow clicks meant for the pile it crosses. */
 .card.is-animating { z-index: 30; pointer-events: none; }
+
+/* A foundation card the celebration has taken off is gone until the show puts it back. */
+.card.is-foundation-gone { visibility: hidden; }
