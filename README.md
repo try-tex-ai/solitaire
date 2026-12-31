@@ -73,6 +73,15 @@ The move count goes up for every move, including draws and turning the waste ove
 timer starts with the first move, pauses while the tab is hidden, and stops when the game
 is won. Undo takes back the score and move of the undone move, and redo puts them back.
 
+## Win celebrations
+
+Winning plays a short celebration of the cards over the table. In **Settings**, under **Win
+celebration**, pick **Surprise me** (the default) or one celebration by name. Surprise me picks at
+random without repeating the last one when there is more than one, and remembers the last one
+across reloads. The named choice is remembered between visits. **Preview** plays the chosen
+celebration straight away without changing the game, score, moves, timer or statistics. Classic
+cascade is the first celebration. A click, tap or Escape ends any celebration. There is no sound.
+
 ## Run it locally
 
 You need [Node](https://nodejs.org) 22 or later. Browsers do not load JavaScript modules from

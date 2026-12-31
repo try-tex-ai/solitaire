@@ -666,17 +666,17 @@ test('a won game records a real best time, and a damaged score stack drops the s
 });
 
 test('settings are remembered, and damage falls back to draw one', () => {
-  assert.deepEqual(normalizeSettings(null), { drawCount: 1 });
-  assert.deepEqual(normalizeSettings({ drawCount: 3 }), { drawCount: 3 });
-  assert.deepEqual(normalizeSettings({ drawCount: 2 }), { drawCount: 1 });
-  assert.deepEqual(normalizeSettings({ drawCount: '3' }), { drawCount: 1 });
-  assert.deepEqual(normalizeSettings('nonsense'), { drawCount: 1 });
+  assert.deepEqual(normalizeSettings(null), { drawCount: 1, celebration: 'surprise' });
+  assert.deepEqual(normalizeSettings({ drawCount: 3 }), { drawCount: 3, celebration: 'surprise' });
+  assert.deepEqual(normalizeSettings({ drawCount: 2 }), { drawCount: 1, celebration: 'surprise' });
+  assert.deepEqual(normalizeSettings({ drawCount: '3' }), { drawCount: 1, celebration: 'surprise' });
+  assert.deepEqual(normalizeSettings('nonsense'), { drawCount: 1, celebration: 'surprise' });
 
   const storage = fakeStorage();
   save('settings', { drawCount: 3 }, storage);
-  assert.deepEqual(normalizeSettings(load('settings', storage)), { drawCount: 3 });
+  assert.deepEqual(normalizeSettings(load('settings', storage)), { drawCount: 3, celebration: 'surprise' });
   storage.setItem('solitaire.settings', '{broken');
-  assert.deepEqual(normalizeSettings(load('settings', storage)), { drawCount: 1 });
+  assert.deepEqual(normalizeSettings(load('settings', storage)), { drawCount: 1, celebration: 'surprise' });
 });
 
 test('a saved game can carry its whole id', () => {

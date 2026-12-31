@@ -84,6 +84,31 @@ to a random seed so the game still deals. The page never runs the solver. `?seed
 address and any seed passed to `game.newGame` or `store.newGame` still deal exactly that game,
 which may not be winnable.
 
+## Win celebrations: `src/celebration/`, `js/animations/`
+
+| File | Exports |
+| --- | --- |
+| `src/celebration/registry.js` | `CELEBRATIONS`: the list of `{ id, name, start }`, first `classic` / `Classic cascade` |
+| `js/animations/choice.js` | `SURPRISE`, `SURPRISE_NAME`, `LAST_CELEBRATION_KEY`, `celebrationChoices()`, `isValidCelebrationChoice()`, `normalizeCelebrationChoice()`, `pickCelebration()`, `createCelebrationChooser()` |
+
+Every celebration has the same interface as `startCelebration` in `src/celebration/celebration.js`:
+`startCelebration({ container, cards, origins, reducedMotion, onDone, drawCard })` returns
+`{ stop() }`. To add one, import its start function in `src/celebration/registry.js` and add one
+line to `CELEBRATIONS` with an `id`, a player-facing `name` and its `start` function. The settings
+panel lists the registry, so no other change is needed.
+
+On a win, `js/animations/index.js` asks the chooser for a celebration. The settings value
+`celebration` is `'surprise'` (the default; an unknown saved id falls back to it) or a celebration
+id. A named choice always plays itself. Surprise me picks at random and never repeats the last
+celebration while the list has more than one entry; the last id is kept in `localStorage` under
+`solitaire.lastCelebration` (with an in-memory fallback when storage is blocked), so it holds
+across reloads. A list of one always plays its only entry. Preview uses the same chooser.
+
+The settings panel's Preview button closes the panel and calls `game.animations.preview()`, which
+plays the chosen celebration over the table and returns `{ stop() }` or `null`. It does not touch
+the store, score, timer or statistics and never shows the win message. Any change to the game
+stops a preview; if the game was already won, the win message comes back after the preview ends.
+
 ## Store: `js/store.js`
 
 `createStore()` gives an empty store: `getState()` is `null` until the first game.
@@ -123,9 +148,9 @@ On an undo, `change.state` is the state before `change.move` and `change.previou
 | `game.slots` | `{ history, settings, score }`: places in the toolbar | main |
 | `game.announce(text)` | shows one sentence in the status line, which screen readers read out. Every change clears it | main |
 | `game.newGame({ seed, drawCount })` | deals; both are optional: without a seed it picks a proven winnable seed for the draw setting (recent ones avoided), without `drawCount` it uses the setting | main |
-| `game.settings` | `get(name)`, `set(name, value)`; `drawCount` is the one setting so far | (f) |
+| `game.settings` | `get(name)`, `set(name, value)`; `drawCount` (`1` or `3`) and `celebration` (`'surprise'` or a celebration id) | (f) |
 | `game.renderer` | `render(state)`, `cardElement(cardId)`, `pileElement(pileId)` | (b) |
-| `game.animations` | `beforeRender(change)`, `afterRender(change)` | (e) |
+| `game.animations` | `beforeRender(change)`, `afterRender(change)`, `preview()` → `{ stop() }` or `null` | (e) |
 | `game.history` | `undo()`, `redo()`, `canUndo()`, `canRedo()`, `snapshot()`, `restore(data)` | (c) |
 | `game.score` | `get()` → `{ score, moves, seconds }`, `snapshot()`, `restore(data)` | (d) |
 | `game.persistence` | `resume()` → `true` when a saved game was put in place | (f) |
@@ -186,9 +211,11 @@ Two parts are made apart from the pieces, in folders of their own: the card artw
 
 - Artwork: in `js/render/card-view.js`, put `cardFaceSvg({ suit, rank })` and `cardBackSvg()` in place of the
   simple drawing in `createCardElement`.
-- Celebration: in `js/animations/index.js`, call `startCelebration({ container, cards, origins, reducedMotion, onDone })`
-  where the win message is, and `stop()` when the next change comes. It wants `origins` in the order
-  clubs, diamonds, hearts, spades, but here any suit may be on any foundation, so sort them by the suit of each pile.
+- Celebration: `src/celebration/registry.js` lists the celebrations (today just Classic cascade);
+  `js/animations/index.js` picks one through `js/animations/choice.js` and starts it where the win
+  message is, and stops it when the next change comes. It wants `origins` in the order clubs,
+  diamonds, hearts, spades, but here any suit may be on any foundation, so sort them by the suit of
+  each pile. `js/persistence/settings.js` adds the "Win celebration" choice and the Preview button.
 
 Stay in your own files. Add new files beside them as you need. Every stub says what is left to do.
 
@@ -214,7 +241,9 @@ Where pieces meet:
 - **(d) and (f)**: call `restore(data)` *after* `store.replace(state, { cause: 'load' })`, for history
   and score alike, because `load` resets both.
 - **(e) and (f)**: a win is a change with cause `'move'` whose state passes `isWon`. After an undo
-  the same game can be won again.
+  the same game can be won again. The "Win celebration" choice is part of `solitaire.settings`; the
+  last celebration played is kept under `solitaire.lastCelebration`. The Preview button calls
+  `game.animations.preview()` without changing the store, score, timer or statistics.
 
 ## Tests
 

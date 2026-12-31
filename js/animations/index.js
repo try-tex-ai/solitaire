@@ -2,9 +2,11 @@
 import { isWon } from '../rules/win.js';
 import { RANKS, SUITS } from '../rules/cards.js';
 import { startCelebration } from '../../src/celebration/celebration.js';
+import { CELEBRATIONS } from '../../src/celebration/registry.js';
 import { drawCard as drawSimpleCard } from '../../src/celebration/card-art.js';
 import { cardFaceSvg } from '../../assets/cards/card-art.js';
 import { allCards, celebrationOrigins, planAnimations, winStep } from './plan.js';
+import { SURPRISE, createCelebrationChooser } from './choice.js';
 
 const REDUCE_MOTION = '(prefers-reduced-motion: reduce)';
 const WIN_TEXT = 'You won! Well played.';
@@ -63,9 +65,12 @@ export function installAnimations(game) {
   let generation = 0; // bumps whenever a win is cleared, so stale callbacks are ignored
   let winActive = false;
   let celebration = null; // { stop() } while the show is running
+  let preview = null; // { layer, handle } while a preview is running
   let winLayer = null; // the fixed layer under the toolbar that holds the canvas
   let panel = null; // the win message with its New game button
   let snappedOnPress = false; // pointerdown stopped a card in flight
+  const chooser = createCelebrationChooser({ celebrations: CELEBRATIONS });
+  const currentChoice = () => game.settings?.get('celebration') ?? SURPRISE;
 
   function cancelAnimations() {
     for (const [el, animation] of running) {
@@ -179,20 +184,18 @@ export function installAnimations(game) {
     panel.querySelector('button')?.focus({ preventScroll: true });
   }
 
-  function startWin(state) {
-    const mine = ++generation;
-    winActive = true;
-    announce(WIN_TEXT);
-
-    // A layer below the toolbar, so its buttons (New game, Undo) still work.
+  function createLayer() {
+    // A layer below the toolbar, so its buttons (New game, Undo, Settings) still work.
     const layer = document.createElement('div');
     layer.className = 'celebration-layer';
     const toolbar = document.querySelector('.toolbar');
     const toolbarBottom = toolbar ? toolbar.getBoundingClientRect().bottom : 0;
     if (toolbarBottom > 0) layer.style.top = `${toolbarBottom}px`;
     document.body.append(layer);
-    winLayer = layer;
+    return layer;
+  }
 
+  function sceneFor(layer, state) {
     const layerBox = layer.getBoundingClientRect();
     const boxes = state.foundations.map((_, i) => {
       const pile = renderer.pileElement(`foundation-${i}`);
@@ -204,7 +207,23 @@ export function installAnimations(game) {
         height: box.height,
       };
     });
-    const cards = allCards(state).map(({ suit, rank }) => ({ suit, rank }));
+    return {
+      cards: allCards(state).map(({ suit, rank }) => ({ suit, rank })),
+      origins: celebrationOrigins(state.foundations, boxes),
+    };
+  }
+
+  function startWin(state) {
+    const mine = ++generation;
+    winActive = true;
+    announce(WIN_TEXT);
+
+    const layer = createLayer();
+    winLayer = layer;
+
+    const { cards, origins } = sceneFor(layer, state);
+    const entry = chooser.next(currentChoice());
+    const start = typeof entry?.start === 'function' ? entry.start : startCelebration;
 
     let handle = null;
     const done = () => {
@@ -218,10 +237,10 @@ export function installAnimations(game) {
     };
 
     try {
-      handle = startCelebration({
+      handle = start({
         container: layer,
         cards,
-        origins: celebrationOrigins(state.foundations, boxes),
+        origins,
         reducedMotion: reduceMotion(),
         drawCard: drawCardArt,
         onDone: done,
@@ -236,7 +255,77 @@ export function installAnimations(game) {
     if (generation === mine) celebration = handle;
   }
 
+  function restoreWinMessage() {
+    if (winActive || panel || celebration) return;
+    const mine = generation;
+    queueMicrotask(() => {
+      if (generation !== mine) return;
+      if (winActive || panel || celebration) return;
+      if (!isWon(store.getState())) return;
+      winActive = true;
+      announce(WIN_TEXT);
+      showWinMessage(mine);
+    });
+  }
+
+  function stopPreview({ restore = false } = {}) {
+    const show = preview;
+    if (!show) return;
+    preview = null;
+    try {
+      show.handle?.stop();
+    } catch (error) {
+      console.error('Could not stop the celebration preview', error);
+    }
+    show.layer.remove();
+    if (restore) restoreWinMessage();
+  }
+
+  /** Play the chosen celebration over the table without changing the game. */
+  function previewCelebration(choice = currentChoice()) {
+    stopPreview();
+    const state = store.getState();
+    if (!state) return null;
+    const entry = chooser.next(choice);
+    if (!entry || typeof entry.start !== 'function') return null;
+    if (winActive || celebration || winLayer || panel) removeWin();
+
+    const layer = createLayer();
+    const show = { layer, handle: null };
+    const done = () => {
+      layer.remove();
+      if (preview !== show) return;
+      preview = null;
+      restoreWinMessage();
+    };
+    try {
+      const { cards, origins } = sceneFor(layer, state);
+      show.handle = entry.start({
+        container: layer,
+        cards,
+        origins,
+        reducedMotion: reduceMotion(),
+        drawCard: drawCardArt,
+        onDone: done,
+      });
+    } catch (error) {
+      console.error('The celebration preview could not start', error);
+      layer.remove();
+      if (preview === show) preview = null;
+      restoreWinMessage();
+      return null;
+    }
+    preview = show;
+    return {
+      stop() {
+        if (preview !== show) return;
+        stopPreview({ restore: true });
+      },
+    };
+  }
+
   function syncWin(change) {
+    stopPreview();
     const active = winActive;
     const step = winStep({ cause: change.cause, won: isWon(change.state), active });
     if (step === 'keep') return;
@@ -292,5 +381,8 @@ export function installAnimations(game) {
       }
       syncWin(change);
     },
+
+    /** Play the chosen celebration over the table straight away. Returns a handle or null. */
+    preview: previewCelebration,
   };
 }

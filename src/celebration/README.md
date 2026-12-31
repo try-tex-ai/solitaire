@@ -38,8 +38,26 @@ What to expect:
   error through.
 
 Files: `physics.js` (pure motion calculations), `card-art.js` (card drawing),
-`celebration.js` (canvas, input and clean-up) and `demo.html`. To see the demo,
+`celebration.js` (canvas, input and clean-up), `registry.js` (the list of celebrations)
+and `demo.html`. To see the demo,
 serve the repository (`python3 -m http.server`) and open
 `/src/celebration/demo.html`. Tests: `node --test tests/celebration.test.js`.
+
+## Adding a celebration
+
+`registry.js` is the list the game chooses from. Import the new start function and add one line
+to `CELEBRATIONS`:
+
+```js
+import { startCelebration as startFireworks } from './fireworks.js';
+
+export const CELEBRATIONS = [
+  { id: 'classic', name: 'Classic cascade', start: startCelebration },
+  { id: 'fireworks', name: 'Fireworks', start: startFireworks },
+];
+```
+
+Each entry has an `id` (unique, and not `surprise`), a player-facing `name` and a `start` using
+the interface above. The settings panel and the win chooser read the list from there.
 
 All the artwork is drawn by the code here; nothing is taken from elsewhere.

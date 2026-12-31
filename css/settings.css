@@ -43,6 +43,9 @@
 
 .settings-group { margin: 0; padding: 0; border: 0; }
 .settings-group legend { padding: 0; margin-bottom: 4px; font-weight: 600; }
+.celebration-row { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px 12px; }
+.celebration-choices { flex: 1 1 160px; }
+.celebration-row > button { flex: 0 0 auto; }
 .choice {
   display: flex;
   align-items: center;
