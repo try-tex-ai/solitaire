@@ -1,0 +1,47 @@
+/* The page around the table: shared by every piece, so change it as little as you can. */
+*, *::before, *::after { box-sizing: border-box; }
+
+:root {
+  --felt: #17643f;
+  --felt-dark: #0f4a2e;
+  --ink-on-felt: #f3f7f1;
+  --highlight: #ffd34d;
+  --pad: 8px;
+}
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--felt);
+  color: var(--ink-on-felt);
+  font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px max(var(--pad), env(safe-area-inset-right)) 8px max(var(--pad), env(safe-area-inset-left));
+  background: var(--felt-dark);
+}
+.toolbar h1 { margin: 0 8px 0 0; font-size: 1.1rem; }
+.slot { display: flex; align-items: center; gap: 8px; }
+.slot:empty { display: none; }
+
+button, select {
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid rgb(255 255 255 / 35%);
+  border-radius: 6px;
+  background: var(--felt);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+button:disabled { opacity: .45; cursor: default; }
+:focus-visible { outline: 3px solid var(--highlight); outline-offset: 2px; }
+
+.status { min-height: 1.4em; margin: 0; padding: 0 var(--pad) 12px; text-align: center; }
