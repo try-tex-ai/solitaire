@@ -1,7 +1,7 @@
 // Pixel Quest theme card artwork, returned as SVG strings.
 //
-// All artwork in this folder is original work made for this project and is
-// released under CC0-1.0. No third-party art, images, or fonts are used.
+// All artwork in this folder is original work made for this project.
+// No third-party art, images, or fonts are used.
 //
 // Everything is drawn on a 50 x 70 logical pixel grid (each pixel is five SVG
 // units), with neighbouring pixels merged into runs so the markup stays small.

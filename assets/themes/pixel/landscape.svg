@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" shape-rendering="crispEdges">
-  <!-- Original Pixel Quest landscape, released under CC0-1.0. -->
+  <!-- Original Pixel Quest landscape. -->
   <path fill="#7fcff0" d="M0 0h1600v40h-1600zM0 40h1300v20h-1300zM1380 40h220v20h-220zM0 60h1600v20h-1600zM0 80h1280v40h-1280zM1400 80h200v40h-200z"/>
   <path fill="#ffe37a" d="M1300 40h80v20h-80zM1280 80h120v20h-120zM1280 100h20v80h-20zM1380 100h20v80h-20zM1240 120h20v60h-20zM1420 120h20v60h-20zM1280 180h120v20h-120zM1300 220h80v20h-80z"/>
   <path fill="#fff1ad" d="M1300 100h80v80h-80z"/>

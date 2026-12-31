@@ -1,7 +1,7 @@
 /*
  * Pixel Quest theme for Klondike Solitaire.
  * Every selector is scoped to <html data-theme="pixel">. All artwork is original
- * and drawn in assets/themes/pixel/, released under CC0-1.0.
+ * and drawn in assets/themes/pixel/.
  */
 
 :root[data-theme="pixel"] {
