@@ -1,0 +1,146 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="780" height="1688" viewBox="0 0 780 1688" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="paper" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fdf6e6"/>
+      <stop offset=".56" stop-color="#f8eed8"/>
+      <stop offset="1" stop-color="#f1e3c7"/>
+    </linearGradient>
+    <linearGradient id="sun" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#d15a3a"/>
+      <stop offset="1" stop-color="#bd3a24"/>
+    </linearGradient>
+    <linearGradient id="ridge1" gradientUnits="userSpaceOnUse" x1="0" y1="840" x2="0" y2="1210">
+      <stop offset="0" stop-color="#c9d9da"/>
+      <stop offset=".58" stop-color="#dce6e4"/>
+      <stop offset="1" stop-color="#f2ead7"/>
+    </linearGradient>
+    <linearGradient id="ridge2" gradientUnits="userSpaceOnUse" x1="0" y1="980" x2="0" y2="1340">
+      <stop offset="0" stop-color="#a6c0c6"/>
+      <stop offset=".62" stop-color="#cddbd9"/>
+      <stop offset="1" stop-color="#ece8d8"/>
+    </linearGradient>
+    <linearGradient id="ridge3" gradientUnits="userSpaceOnUse" x1="0" y1="1136" x2="0" y2="1510">
+      <stop offset="0" stop-color="#7397a7"/>
+      <stop offset=".58" stop-color="#9fb9bd"/>
+      <stop offset="1" stop-color="#d6dfd9"/>
+    </linearGradient>
+    <linearGradient id="ridge4" gradientUnits="userSpaceOnUse" x1="0" y1="1292" x2="0" y2="1640">
+      <stop offset="0" stop-color="#3b687f"/>
+      <stop offset=".54" stop-color="#638b99"/>
+      <stop offset="1" stop-color="#b5c9c6"/>
+    </linearGradient>
+    <linearGradient id="ridge5" gradientUnits="userSpaceOnUse" x1="0" y1="1540" x2="0" y2="1690">
+      <stop offset="0" stop-color="#2c536b"/>
+      <stop offset="1" stop-color="#17344b"/>
+    </linearGradient>
+    <linearGradient id="pine" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#254754"/>
+      <stop offset="1" stop-color="#183442"/>
+    </linearGradient>
+    <linearGradient id="fog" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#faf2df" stop-opacity="0"/>
+      <stop offset=".15" stop-color="#faf2df" stop-opacity=".68"/>
+      <stop offset=".83" stop-color="#faf2df" stop-opacity=".64"/>
+      <stop offset="1" stop-color="#faf2df" stop-opacity="0"/>
+    </linearGradient>
+    <g id="needle-fan" fill="none" stroke="#102736" stroke-width="2.3" stroke-linecap="round">
+      <path d="M0 0c-8 2-14 7-19 13M0 0c-5 5-9 11-12 17M0 0c-3 7-4 13-4 20M0 0c0 7 0 14 2 20M0 0c3 8 6 14 11 19M0 0c6 6 12 10 19 13"/>
+    </g>
+    <g id="pine-spray">
+      <path d="M2 32C9 19 24 15 38 20C46 6 65 2 81 9C95 0 116 3 127 13C143 8 161 16 166 29C175 34 175 43 169 49C159 53 151 53 143 50C146 62 130 69 114 64C101 73 80 71 68 63C53 69 34 63 27 54C13 57 2 50 0 42C-3 38 -1 34 2 32Z" fill="url(#pine)" stroke="#102736" stroke-width="3.5" stroke-linejoin="round"/>
+      <path d="M22 36C36 27 52 26 66 32C80 22 100 22 114 30C128 25 145 30 154 39C139 41 127 41 117 38C102 47 83 46 71 40C55 46 36 44 22 36Z" fill="#477177" fill-opacity=".82"/>
+      <path d="M10 48c12 8 27 10 40 5M68 62c14 6 31 4 44-5M144 50c10 3 21 0 28-6" fill="none" stroke="#102736" stroke-width="5.2" stroke-linecap="round"/>
+      <g>
+        <use href="#needle-fan" transform="translate(34 60) rotate(-18) scale(.94)"/>
+        <use href="#needle-fan" transform="translate(96 69) scale(.98)"/>
+        <use href="#needle-fan" transform="translate(142 52) rotate(28) scale(.94)"/>
+      </g>
+    </g>
+  </defs>
+
+  <!-- Washi paper -->
+  <rect width="780" height="1688" fill="url(#paper)"/>
+
+  <!-- Sparse washi fibres -->
+  <g fill="none" stroke-linecap="round">
+    <g stroke="#b69661" stroke-width="1.5" stroke-opacity=".17">
+      <path d="M36 132c27-9 56-7 82 4M184 72c18 9 39 9 58 2M498 112c25 8 52 7 76-1M646 206c19 7 41 8 60 1M88 310c25-7 51-6 75 2M352 276c21 8 44 9 66 2M590 376c22-6 46-5 68 2M132 508c26-6 52-4 76 3M472 476c20 8 42 8 63 2M672 592c18-6 38-5 56 1M58 706c25-6 50-5 74 2M304 668c20 7 42 8 62 2M548 764c21-6 44-5 64 2M126 866c22-6 46-4 67 3M708 910c18-5 38-4 55 2"/>
+      <path d="M256 168c12-10 27-12 42-7M598 62c13 8 29 9 44 4M384 404c12-8 27-9 41-3M704 494c11-8 25-9 38-3M234 602c12 7 26 8 39 3M628 684c12-7 26-8 39-2M40 790c12 7 26 8 39 3"/>
+    </g>
+    <g stroke="#fffaf0" stroke-width="1.8" stroke-opacity=".46">
+      <path d="M238 96c18 5 37 5 55 0M428 56c20-6 42-6 62 0M668 142c19-5 40-5 60 0M142 242c17 5 36 5 54 0M402 342c20-5 41-5 61 0M622 442c18 5 38 5 57 0M70 570c18-5 38-5 57 0M318 556c19 5 39 5 58 0M548 634c17-5 36-5 54 0M250 748c18 5 38 5 57 0M702 806c19 5 39 5 58 0M90 930c18-5 38-5 57 0"/>
+    </g>
+  </g>
+
+  <!-- Vermilion sun, half set behind the far ridge -->
+  <circle cx="650" cy="900" r="62" fill="url(#sun)" stroke="#972f20" stroke-width="3"/>
+  <path d="M610 850c24-15 58-16 83-3" fill="none" stroke="#e07b57" stroke-width="2.8" stroke-linecap="round" stroke-opacity=".45"/>
+
+  <!-- Farthest range -->
+  <path d="M-20 948C52 916 112 882 172 850C224 824 270 824 318 848C368 874 412 904 462 914C514 924 558 914 600 900C620 893 636 895 650 902C666 911 680 930 704 948C736 972 770 980 802 976L802 1708L-20 1708Z" fill="url(#ridge1)"/>
+  <path d="M-16 947C52 916 112 882 172 850C224 824 270 824 318 848C368 874 412 904 462 914C514 924 558 914 600 900C620 893 636 895 650 902C666 911 680 930 704 948C736 972 770 980 800 976" fill="none" stroke="#7696a2" stroke-width="2.3" stroke-linecap="round" stroke-opacity=".76"/>
+  <path d="M152 862C184 842 218 834 250 842M570 906C608 892 638 898 664 916" fill="none" stroke="#5e8291" stroke-width="4" stroke-linecap="round" stroke-opacity=".72"/>
+  <path d="M334 860C358 870 380 884 400 900M726 968C752 978 778 981 796 978" fill="none" stroke="#a7bfc3" stroke-width="3.6" stroke-linecap="round" stroke-opacity=".68"/>
+
+  <!-- Second range -->
+  <path d="M-20 1076C56 1044 118 1012 186 990C240 972 286 976 328 1002C374 1030 412 1068 462 1092C514 1118 566 1112 610 1082C660 1048 704 1030 752 1036C774 1038 790 1044 802 1048L802 1708L-20 1708Z" fill="url(#ridge2)"/>
+  <path d="M-16 1075C56 1044 118 1012 186 990C240 972 286 976 328 1002C374 1030 412 1068 462 1092C514 1118 566 1112 610 1082C660 1048 704 1030 752 1036C774 1038 790 1044 800 1047" fill="none" stroke="#5f8392" stroke-width="2.6" stroke-linecap="round" stroke-opacity=".78"/>
+  <path d="M222 984C246 982 270 990 290 1006M668 1050C694 1038 724 1036 748 1044" fill="none" stroke="#416a7e" stroke-width="4.2" stroke-linecap="round" stroke-opacity=".72"/>
+  <path d="M62 1058C104 1034 148 1022 190 1020M420 1084C460 1104 506 1112 548 1108" fill="none" stroke="#cfddda" stroke-width="3.2" stroke-linecap="round" stroke-opacity=".64"/>
+
+  <!-- Third range -->
+  <path d="M-20 1228C56 1192 124 1158 194 1138C254 1120 310 1132 360 1168C408 1202 450 1246 500 1268C550 1290 602 1278 648 1244C700 1206 744 1178 802 1166L802 1708L-20 1708Z" fill="url(#ridge3)"/>
+  <path d="M-16 1227C56 1192 124 1158 194 1138C254 1120 310 1132 360 1168C408 1202 450 1246 500 1268C550 1290 602 1278 648 1244C700 1206 744 1178 800 1166" fill="none" stroke="#4d7386" stroke-width="3" stroke-linecap="round" stroke-opacity=".86"/>
+  <path d="M144 1156C178 1146 214 1148 244 1162M650 1242C684 1216 720 1198 752 1192" fill="none" stroke="#315a70" stroke-width="4.8" stroke-linecap="round" stroke-opacity=".8"/>
+  <path d="M40 1234C88 1208 140 1190 188 1184M392 1204C424 1230 462 1250 500 1262M690 1224C722 1202 752 1188 782 1182" fill="none" stroke="#cedbd8" stroke-width="3.2" stroke-linecap="round" stroke-opacity=".54"/>
+
+  <!-- Mist in the middle valley -->
+  <path d="M108 1288C168 1272 228 1274 282 1288C338 1276 396 1278 448 1292C504 1280 562 1284 614 1298C634 1294 654 1296 672 1304C626 1318 574 1320 520 1310C470 1322 414 1320 362 1310C306 1322 246 1318 194 1306C158 1312 130 1304 108 1288Z" fill="url(#fog)"/>
+  <path d="M230 1300C322 1308 414 1308 500 1300M552 1306C592 1310 626 1307 656 1298" fill="none" stroke="#8baab2" stroke-width="2.2" stroke-linecap="round" stroke-opacity=".48"/>
+
+  <!-- Fourth range: indigo shoulders around the central pass -->
+  <path d="M-20 1382C64 1348 130 1316 204 1300C270 1286 328 1304 380 1346C430 1388 474 1436 532 1458C584 1478 634 1462 676 1426C716 1392 756 1360 802 1350L802 1708L-20 1708Z" fill="url(#ridge4)"/>
+  <path d="M-16 1381C64 1348 130 1316 204 1300C270 1286 328 1304 380 1346C430 1388 474 1436 532 1458C584 1478 634 1462 676 1426C716 1392 756 1360 800 1350" fill="none" stroke="#21435a" stroke-width="3.4" stroke-linecap="round" stroke-opacity=".92"/>
+  <path d="M156 1316C192 1303 230 1307 260 1326M666 1426C698 1398 736 1378 770 1372" fill="none" stroke="#122e45" stroke-width="5" stroke-linecap="round" stroke-opacity=".82"/>
+  <path d="M48 1388C88 1360 136 1342 184 1340M414 1396C452 1424 494 1442 534 1450" fill="none" stroke="#aec5c7" stroke-width="3" stroke-linecap="round" stroke-opacity=".48"/>
+
+  <!-- Low mist before the foreground bank -->
+  <path d="M168 1548C224 1534 280 1536 330 1549C380 1538 438 1540 486 1554C532 1544 590 1548 640 1562C588 1576 536 1578 488 1568C438 1580 382 1578 334 1568C284 1578 226 1574 184 1562C174 1558 168 1554 168 1548Z" fill="url(#fog)" fill-opacity=".7"/>
+  <path d="M274 1560C354 1568 430 1568 504 1560" fill="none" stroke="#7899a2" stroke-width="2.2" stroke-linecap="round" stroke-opacity=".44"/>
+
+  <!-- Foreground indigo bank -->
+  <path d="M-20 1574C96 1542 198 1548 292 1574C386 1600 478 1604 564 1586C650 1568 732 1572 802 1590L802 1708L-20 1708Z" fill="url(#ridge5)"/>
+  <path d="M-16 1574C96 1542 198 1548 292 1574C386 1600 478 1604 564 1586C650 1568 732 1572 800 1590" fill="none" stroke="#112b40" stroke-width="3.6" stroke-linecap="round"/>
+  <path d="M356 1588C408 1598 462 1600 514 1596M658 1580C698 1575 738 1578 774 1587" fill="none" stroke="#4a7182" stroke-width="3" stroke-linecap="round" stroke-opacity=".68"/>
+  <g fill="#f6ecd6" fill-opacity=".48">
+    <path d="M306 1614c9-2 18-1 27 2-9 2-18 2-27-2Z"/>
+    <path d="M446 1624c9-2 18-1 26 2-8 2-17 2-26-2Z"/>
+    <path d="M594 1612c9-2 18-1 27 2-9 2-18 2-27-2Z"/>
+  </g>
+
+  <!-- Smaller windswept pine at the lower right -->
+  <g>
+    <path d="M668 1548C634 1548 600 1538 570 1518C604 1520 638 1524 676 1530Z" fill="#1b3544" stroke="#102736" stroke-width="2.6" stroke-linejoin="round"/>
+    <path d="M680 1544C714 1548 748 1550 786 1548L786 1564C750 1568 714 1566 682 1558Z" fill="#1b3544" stroke="#102736" stroke-width="2.7" stroke-linejoin="round"/>
+    <path d="M626 1688C648 1632 662 1584 654 1538C646 1488 666 1442 688 1398C702 1368 718 1338 742 1312L754 1320C732 1348 718 1378 704 1410C684 1452 664 1494 672 1540C682 1588 660 1640 656 1688Z" fill="#1b3544" stroke="#102736" stroke-width="3.2" stroke-linejoin="round"/>
+    <path d="M642 1670C656 1626 666 1588 660 1542C654 1498 674 1454 696 1410C710 1382 724 1354 740 1332" fill="none" stroke="#ad7a36" stroke-width="3.6" stroke-linecap="round" stroke-opacity=".68"/>
+    <use href="#pine-spray" transform="translate(594 1288) scale(.88)"/>
+    <use href="#pine-spray" transform="translate(504 1452) scale(.82)"/>
+    <use href="#pine-spray" transform="translate(624 1510) scale(.82)"/>
+  </g>
+
+  <!-- Main windswept pine at the lower left -->
+  <g>
+    <path d="M190 1274C218 1264 242 1250 268 1236C280 1229 294 1225 310 1226C292 1236 276 1247 260 1260C238 1278 214 1290 194 1292Z" fill="#1b3544" stroke="#102736" stroke-width="2.8" stroke-linejoin="round"/>
+    <path d="M128 1392C176 1396 222 1386 264 1370C292 1360 324 1354 358 1356C326 1366 298 1380 272 1394C228 1416 170 1424 134 1414Z" fill="#1b3544" stroke="#102736" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M122 1466C94 1468 68 1462 42 1454C22 1448 2 1446 -20 1452C6 1460 34 1470 62 1478C84 1484 106 1484 128 1478Z" fill="#1b3544" stroke="#102736" stroke-width="2.8" stroke-linejoin="round"/>
+    <path d="M120 1554C170 1564 220 1554 270 1540C320 1526 366 1518 416 1516C370 1538 330 1552 288 1566C234 1584 174 1590 122 1578Z" fill="#1b3544" stroke="#102736" stroke-width="3.1" stroke-linejoin="round"/>
+    <path d="M82 1688C104 1632 122 1584 115 1536C108 1488 132 1444 158 1400C184 1358 206 1312 236 1266C246 1250 256 1238 270 1228L283 1238C261 1256 246 1278 231 1304C204 1352 174 1396 155 1440C136 1484 126 1524 135 1562C144 1610 120 1660 116 1688Z" fill="#1b3544" stroke="#102736" stroke-width="3.8" stroke-linejoin="round"/>
+    <path d="M106 1668C122 1618 134 1578 128 1538C122 1494 146 1452 170 1408C190 1372 210 1332 236 1292C246 1276 256 1262 266 1252" fill="none" stroke="#af7c38" stroke-width="4.4" stroke-linecap="round" stroke-opacity=".7"/>
+    <path d="M105 1626C114 1602 124 1584 136 1570M132 1520C140 1500 152 1484 168 1470" fill="none" stroke="#5e7278" stroke-width="2.6" stroke-linecap="round" stroke-opacity=".72"/>
+    <use href="#pine-spray" transform="translate(164 1182) scale(1.24)"/>
+    <use href="#pine-spray" transform="translate(262 1288) scale(1.2) rotate(2)"/>
+    <use href="#pine-spray" transform="translate(-22 1376) scale(1.16) rotate(-2)"/>
+    <use href="#pine-spray" transform="translate(198 1460) scale(1.18) rotate(1)"/>
+  </g>
+</svg>
