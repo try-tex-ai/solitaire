@@ -1,2 +1,35 @@
 /* PIECE (d): the score, move count and timer in #slot-score. */
-#slot-score { margin-left: auto; font-variant-numeric: tabular-nums; }
+#slot-score {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+.score-panel {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 16px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.score-item {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+}
+.score-label {
+  font-size: .8rem;
+  opacity: .8;
+}
+.score-value {
+  display: inline-block;
+  text-align: right;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+/* Fixed widths stop the labels and the bar around them moving as digits change. */
+.score-value--score { min-width: 4ch; }
+.score-value--moves { min-width: 4ch; }
+.score-value--time { min-width: 5ch; }
+
+@media (max-width: 480px) {
+  .score-panel { gap: 10px; }
+}
