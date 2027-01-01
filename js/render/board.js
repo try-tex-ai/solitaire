@@ -10,27 +10,41 @@ import {
   columnSteps,
   fitScale,
   nextBoardScale,
+  statusReserve,
   WASTE_FAN_STEP,
 } from './layout.js';
 
 const LABELS = { stock: 'Stock', waste: 'Waste', foundation: 'Foundation', tableau: 'Column' };
 
-/** A one-line status message, including its vertical margins, in the active theme. */
-function statusRoom(status) {
+/** An element's height including its vertical margins. */
+function boxHeight(el) {
+  const style = getComputedStyle(el);
+  return el.getBoundingClientRect().height
+    + (parseFloat(style.marginTop) || 0)
+    + (parseFloat(style.marginBottom) || 0);
+}
+
+/** The room an empty status line and a one-line status line take in the active theme. */
+function probeStatus(status) {
   const host = status?.parentElement;
-  if (!host) return 0;
+  if (!host) return { empty: 0, oneLine: 0 };
   const probe = status.cloneNode(false);
   for (const name of ['id', 'role', 'aria-live', 'aria-atomic']) probe.removeAttribute(name);
   probe.setAttribute('aria-hidden', 'true');
   probe.textContent = '\u00a0';
   probe.style.cssText = 'position: fixed; left: 0; top: 0; visibility: hidden; pointer-events: none;';
   host.append(probe);
-  const style = getComputedStyle(probe);
-  const height = probe.getBoundingClientRect().height
-    + (parseFloat(style.marginTop) || 0)
-    + (parseFloat(style.marginBottom) || 0);
+  const oneLine = boxHeight(probe);
+  probe.textContent = '';
+  const empty = boxHeight(probe);
   probe.remove();
-  return height;
+  return { empty, oneLine };
+}
+
+/** The room the status line needs right now: its empty, one-line or wrapped height. */
+function statusRoom(status, probe) {
+  if (!status) return 0;
+  return statusReserve({ ...probe, actual: boxHeight(status) });
 }
 
 /** True for the opening position of a deal, which starts with the classic card size. */
@@ -62,8 +76,8 @@ export function createRenderer(root, { theme } = {}) {
   const table = root.parentElement;
   let resizeFrame = 0;
   let cardScale = 1;
-  let statusRoomCache = null;
-  let statusRoomKey = '';
+  let statusProbe = { empty: 0, oneLine: 0 };
+  let statusProbeKey = '';
 
   const row = (className, ids) => {
     const el = document.createElement('div');
@@ -96,11 +110,12 @@ export function createRenderer(root, { theme } = {}) {
     // measured from the real toolbar, table padding, gap and status line.
     const chromeAbove = tableauTop - appliedHeight;
     const statusKey = `${document.documentElement.dataset.theme ?? ''}|${status?.className ?? ''}`;
-    if (resetStatus || statusRoomCache === null || statusKey !== statusRoomKey) {
-      statusRoomCache = statusRoom(status);
-      statusRoomKey = statusKey;
+    if (resetStatus || statusKey !== statusProbeKey) {
+      statusProbe = probeStatus(status);
+      statusProbeKey = statusKey;
     }
-    const boardRoom = window.scrollY + window.innerHeight - chromeAbove - statusRoomCache - padBottom;
+    const statusHeight = statusRoom(status, statusProbe);
+    const boardRoom = window.scrollY + window.innerHeight - chromeAbove - statusHeight - padBottom;
 
     const columns = TABLEAUS.map((id) => {
       const pileEl = piles.get(id);
@@ -153,6 +168,20 @@ export function createRenderer(root, { theme } = {}) {
       lastBox = box;
       updateLayout();
     }).observe(toolbar);
+  }
+
+  // A message can wrap to a new line without a window resize. Keep the board in
+  // step with the real status height so the page never grows past the window.
+  const statusEl = document.querySelector('.status');
+  if (statusEl && typeof MutationObserver === 'function') {
+    new MutationObserver(() => updateLayout()).observe(statusEl, {
+      childList: true,
+      characterData: true,
+      subtree: true,
+    });
+  }
+  if (statusEl && typeof ResizeObserver === 'function') {
+    new ResizeObserver(() => updateLayout()).observe(statusEl);
   }
 
   theme?.onChange(({ art: nextArt }) => {

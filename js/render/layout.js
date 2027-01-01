@@ -29,6 +29,15 @@ export const WASTE_FAN_STEP = 0.53;
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 
 /**
+ * The vertical room to keep for the status line. The live line can differ from
+ * its one-line look: a theme may give the empty line a taller min-height, and a
+ * long message can wrap onto more lines. Reserve the largest of the three.
+ */
+export function statusReserve({ empty = 0, oneLine = 0, actual = 0 } = {}) {
+  return Math.max(0, Number(empty) || 0, Number(oneLine) || 0, Number(actual) || 0);
+}
+
+/**
  * Card and gap sizes for a board that has `width` px for the seven columns and
  * `height` px of viewport. The returned width never exceeds `width`.
  */
